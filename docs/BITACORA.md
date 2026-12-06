@@ -7647,6 +7647,9 @@ mapa) y D356 (la entrega).
 - El empaquetador: 126 archivos en el manifiesto, sin nada de prueba ni nada que parezca un secreto; los dos avisos ya
   revisados de entregas anteriores.
 - `npm test` en `servidor/` no se volvió a correr: el módulo no cambió desde el bloque 273 (128 de 128).
+- La entrega en `srp-sia` (commit `5cdb99a`, encima de la 1.0.6 del SIA, etiqueta `entrega-2026-12-06`), bajada otra vez
+  de GitHub por su etiqueta: 126 de 126 archivos con su suma, idéntica a la carpeta del paquete. Ya con el instructivo
+  del servidor en cero (abajo).
 
 **El servidor en cero con esta entrega.** Ya armada la entrega, Liber pidió que con ella el servidor quede en cero,
 porque lanza el sistema oficialmente. El instructivo cambió: la actualización es el código y, en seguida, el vaciado y
