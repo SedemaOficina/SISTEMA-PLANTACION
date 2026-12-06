@@ -106,7 +106,8 @@ D346) y aplicó la 1.0.1 el 03-11-2026 (D347). La primera prueba en campo fue el
 el equipo (D348 a D352, `docs/PRUEBA-CAMPO-2026-11-19.md`), está en `sia-backend` desde el 23-11-2026. La 1.0.6 la armó el
 SIA el 01-12-2026, con el mapa base de Google (D355). La 1.0.7 es esa más la clave de especie que no se repite y el
 catálogo de especies del 04-12-2026 (D353, D354 y D356): falta que el SIA la aplique.
-Después siguen el vaciado, con el catálogo de especies justo después, el piloto y la operación.
+Con ella el servidor queda en cero (el vaciado y, justo después, el catálogo de especies) y la Secretaría lanza el
+sistema oficialmente (D356).
 
 ## 5. Qué está listo y qué falta
 
@@ -194,8 +195,9 @@ Después siguen el vaciado, con el catálogo de especies justo después, el pilo
 ## 9. Siguiente paso
 
 Que el SIA aplique la versión 1.0.7 (D356): la entrega `entrega-2026-12-06` del repositorio privado `srp-sia`, con la
-sección «Actualizar de la 1.0.6 a la 1.0.7» de su instructivo: el código cuando quiera, y el catálogo de especies el día
-del vaciado. Con eso, otra prueba corta en campo y el vaciado del servidor (D337), con el guion del catálogo de especies
-justo después (D354); con el respaldo de las fotografías y la restauración de prueba confirmados, el piloto (fase 5). Girar el
+sección «Actualizar de la 1.0.6 a la 1.0.7» de su instructivo: el código y, en seguida, el servidor en cero, con el
+vaciado (D337) y el guion del catálogo de especies justo después (D354). Con eso, la Secretaría lanza el sistema
+oficialmente (D356). Lo que el SIA dejó como condición para operar con datos reales sigue abierto: el respaldo de la
+carpeta de las fotografías y la restauración de prueba. Girar el
 mapa y un mapa base de mayor resolución van en la 1.1.0 (M573, M574).
 La pantalla de entradas y la última actividad de cada cuenta van después del piloto (M532).

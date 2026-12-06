@@ -7648,5 +7648,12 @@ mapa) y D356 (la entrega).
   revisados de entregas anteriores.
 - `npm test` en `servidor/` no se volvió a correr: el módulo no cambió desde el bloque 273 (128 de 128).
 
-**Siguiente paso.** Que Liber mande el correo al SIA (la entrega va en `srp-sia`, etiqueta `entrega-2026-12-06`). El
-día del vaciado, el catálogo de especies justo después. Ver en campo si el mapa de Google basta (M574).
+**El servidor en cero con esta entrega.** Ya armada la entrega, Liber pidió que con ella el servidor quede en cero,
+porque lanza el sistema oficialmente. El instructivo cambió: la actualización es el código y, en seguida, el vaciado y
+el catálogo de especies, con una hora acordada con la Secretaría; «La prueba real y el vaciado» y «Lo que falta antes de
+operar» lo dicen igual. Otra vez empaquetado (126 archivos) y el ensayo en seco con el paquete y su instructivo: 43 de 43.
+El vaciado y el guion de especies son los mismos que el ensayo completo ya corrió.
+
+**Siguiente paso.** Que Liber mande el correo al SIA (la entrega va en `srp-sia`, etiqueta `entrega-2026-12-06`) y
+acuerde la hora del vaciado. Antes de capturar datos reales, el respaldo de la carpeta de fotografías y la restauración
+de prueba, que el SIA puso como condición. Ver en campo si el mapa de Google basta (M574).

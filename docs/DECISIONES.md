@@ -4998,5 +4998,12 @@
     instructivo, después del vaciado. En la instalación nueva, no cambia nada. Con `--anterior` (la 1.0.6 del SIA),
     sobre sus especies: sin cuenta y con una que no es de la Administración global, no toca nada; con una especie de la
     prueba en ESP-0080 se detiene, y eliminada ésta, deja las 83 iguales a los datos de arranque.
+  · **Con esta entrega el servidor queda en cero** (Liber, 06-12-2026): «con esta entrega ya el servidor debe quedar en
+    0, ya la lanzaré oficialmente». No habrá otra prueba corta en campo antes del vaciado: el instructivo pide al SIA el
+    código y, en seguida, el vaciado y el catálogo de especies, con una hora acordada con la Secretaría, que avisa al
+    personal que nadie capture hasta que el SIA diga que terminó. «Poner el 0» es lo de siempre: se conservan las
+    cuentas, los catálogos y la configuración, y se borran jornadas, árboles, fotografías y folios. Sigue abierto lo que
+    el SIA puso como condición para operar con datos reales: el respaldo de la carpeta de fotografías y la restauración
+    de prueba; el instructivo lo sigue diciendo en «Lo que falta antes de operar».
   · **Va a la etiqueta `entrega-2026-12-06`** del repositorio privado `srp-sia`. El correo para el SIA queda redactado
     en `servidor/local/borradores/` (privado); lo manda Liber.
