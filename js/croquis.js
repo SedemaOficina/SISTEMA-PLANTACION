@@ -2,7 +2,8 @@
 
    Una imagen con los puntos de la jornada numerados en el mismo orden que la tabla «Ejemplares
    registrados», para la vista previa y el PDF. Con conexión lleva de fondo la imagen de satélite
-   (los mismos mosaicos del mapa); sin ella, o si los mosaicos no llegan a tiempo o el servidor no
+   de Esri, aunque en pantalla el mapa sea de Google: las políticas de Google no permiten copiar
+   sus mosaicos a un documento (config.js, MAPA.GOOGLE); sin ella, o si los mosaicos no llegan a tiempo o el servidor no
    permite copiarlos a un lienzo, va sobre fondo liso y lo dice. En los dos casos: puntos, números,
    barra de escala y norte.
 
@@ -213,7 +214,7 @@ SRP.croquis = {
     if (!conImagen) this.fondoLiso(ctx);
     this.puntos(ctx, registros, enc);
     this.escalaYNorte(ctx, enc, conImagen);
-    const credito = SRP.CONFIG.MAPA.CAPAS.filter(c => c.atribucion).map(c => c.atribucion).concat(SRP.CONFIG.MAPA.CREDITO_PROVEEDOR).join(' · ');
+    const credito = SRP.CONFIG.MAPA.CAPAS.filter(c => c.atribucion).map(c => c.atribucion).concat(SRP.CONFIG.MAPA.CREDITO_ESRI).join(' · ');
     // El crédito y el aviso de «sin imagen» van en el texto bajo el croquis (`nota`), no también sobre la imagen
     let valor;
     try {

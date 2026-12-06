@@ -411,7 +411,7 @@ with sync_playwright() as p:
        'el mapa siempre dice cómo colocar el punto: '+msj[:60]+'…')
     capas=pg.evaluate("SRP.CONFIG.MAPA.CAPAS.map(c=>c.url)")
     ok('World_Imagery' in capas[0] and len(capas)==3,'la capa de abajo es satélite, con nombres encima')
-    ok('Esri' in pg.text_content('.leaflet-control-attribution'),'se muestra la atribución del proveedor')
+    ok('Google Maps' in pg.text_content('.leaflet-control-attribution'),'se muestra la atribución del proveedor (Google sin cuenta, el de arranque)')
     cred=pg.evaluate("(() => { const a=document.querySelector('.leaflet-control-attribution'); const h1=a.getBoundingClientRect().height; a.click(); const h2=a.getBoundingClientRect().height; a.click(); return { un_renglon: h1 < 22, se_abre: h2 > h1, bandera: !!a.querySelector('svg') }; })()")
     ok(cred=={'un_renglon':True,'se_abre':True,'bandera':False},'en teléfono el crédito del mapa ocupa un renglón y al tocarlo se ve completo: %s' % cred)
     ok(pg.locator('#acceso-clave').count()==0 and pg.get_attribute('#campo-comentarios','autocomplete')=='off' and pg.get_attribute('#form-plantacion','autocomplete')=='off',
@@ -2475,12 +2475,12 @@ with sync_playwright() as p:
     pg12.evaluate("SRP.mapa.colocar(19.4326, -99.1332, 'x', { origen: 'gps', precision: 6 })"); pg12.wait_for_timeout(150)
     # Créditos completos en todos los mapas
     cred=pg12.inner_text('#mapa .leaflet-control-attribution')
-    ok('Powered by Esri' in cred and 'Vantor' in cred and 'OpenStreetMap' in cred and 'Maxar' not in cred,'el mapa de captura acredita a Esri («Powered by Esri»), Vantor y OpenStreetMap: '+cred)
+    ok('Google Maps' in cred and 'Imagen y datos del mapa: © Google' in cred and 'Esri' not in cred,'el mapa de captura acredita a Google («Google Maps» y «© Google»): '+cred)
     # Se guarda un árbol y se revisa su detalle: celda, capas y cinco decimales
     pg12.fill('#campo-especie','aile'); pg12.wait_for_timeout(200); pg12.dispatch_event('.combo-opcion[data-id="ESP-0002"]','mousedown'); pg12.wait_for_timeout(150)
     pg12.click('#form-plantacion button[type=submit]'); pg12.wait_for_timeout(900)
     if pg12.is_visible('#dlg-resumen'):
-        ok('Powered by Esri' in pg12.inner_text('#revision-mapa .leaflet-control-attribution'),'la ficha de revisión también muestra el crédito')
+        ok('Google Maps' in pg12.inner_text('#revision-mapa .leaflet-control-attribution'),'la ficha de revisión también muestra el crédito')
         pg12.click('#btn-resumen-guardar'); pg12.wait_for_timeout(700)
     rid12=pg12.evaluate("SRP.formulario.estado.ultimoGuardado")
     r12=pg12.evaluate("async () => await SRP.almacen.uno('plantaciones', '%s')" % rid12)
@@ -2490,7 +2490,7 @@ with sync_playwright() as p:
     det=pg12.inner_text('#dlg-detalle-cuerpo')
     ok('Celda UGA' not in det and 'del borde de la celda' not in det and pg12.evaluate("SRP.ref.textoCapas('%s')" % r12['capa_version'].replace("'", "")) == 'Alcaldías sia-2026-01-01 · UGA sia-2026-09-22 · Colonias iecm-2022',
        'el detalle no dice la celda ni las capas: van a la base; la versión de las capas se sigue leyendo igual')
-    ok('Powered by Esri' in pg12.inner_text('#detalle-mapa .leaflet-control-attribution'),'y su mapa lleva el crédito')
+    ok('Google Maps' in pg12.inner_text('#detalle-mapa .leaflet-control-attribution'),'y su mapa lleva el crédito')
     pg12.click('#btn-detalle-cerrar'); pg12.wait_for_timeout(200)
     # El folio, sólo con territorio
     fol=pg12.evaluate("""async () => { const f = SRP.folio;
@@ -5350,12 +5350,22 @@ with sync_playwright() as p:
     b60=pg60.evaluate("[document.querySelectorAll('#mapa path.pri-colonia').length, String(document.querySelector('#mapa [data-pri=ver]').checked)]")
     ok(a60==[0, 'false', False, True, True] and b60==[1, 'true'] and pg60.evaluate("[SRP.mapa.lat, SRP.mapa.lng]")==p60,'la casilla apaga el polígono y su simbología, sigue a la vista para encenderlo y lo elegido se recuerda; usarla no mueve el punto: %s %s' % (a60, b60))
     # Mapa base: calles en lugar de la imagen; vale para todos los mapas y se recuerda
-    capas60=lambda: pg60.evaluate("(() => { const u = []; SRP.mapa.mapa.eachLayer(l => { if (l._url) u.push(l._url.split('/services/')[1].split('/MapServer')[0]); }); return u; })()")
+    capas60=lambda: pg60.evaluate("(() => { const u = []; SRP.mapa.mapa.eachLayer(l => { if (l._url) u.push((l._url.indexOf('/services/') > 0 ? l._url.split('/services/')[1].split('/MapServer')[0] : 'google:' + l._url.split('lyrs=')[1].split('&')[0])); }); return u; })()")
     sat60=capas60()
     pg60.click('#mapa [data-pri=base][value=calles]'); pg60.wait_for_timeout(400)
-    cal60=[capas60(), pg60.evaluate("localStorage.getItem('srp_mapa_base')"), 'Calles: Esri' in pg60.inner_text('#mapa .leaflet-control-attribution'), pg60.evaluate("[SRP.mapa.lat, SRP.mapa.lng]")==p60, pg60.evaluate("document.querySelectorAll('#mapa path.pri-colonia').length")]
-    ok(sat60==['World_Imagery','Reference/World_Transportation','Reference/World_Boundaries_and_Places'] and cal60==[['World_Street_Map'],'calles',True,True,1],
-       'con «Calles» el mapa cambia la imagen por el plano de calles, con su crédito; el punto y la colonia siguen en su lugar y lo elegido se recuerda: %s' % cal60)
+    cred60=lambda: pg60.inner_text('#mapa .leaflet-control-attribution')
+    cal60=[capas60(), pg60.evaluate("localStorage.getItem('srp_mapa_base')"), 'Datos del mapa: © Google' in cred60() and 'Imagen' not in cred60(), pg60.evaluate("[SRP.mapa.lat, SRP.mapa.lng]")==p60, pg60.evaluate("document.querySelectorAll('#mapa path.pri-colonia').length")]
+    ok(sat60==['google:y'] and cal60==[['google:m'],'calles',True,True,1],
+       'con «Calles» el mapa cambia la imagen por el plano de calles, con su crédito; el punto y la colonia siguen en su lugar y lo elegido se recuerda: %s %s' % (sat60, cal60))
+    # Sin Google sin cuenta (SIN_CUENTA: null, la salida que dice config.js) el mapa vuelve a Esri, con sus créditos completos
+    pg60.evaluate("() => { window._sinCuenta60 = SRP.CONFIG.MAPA.GOOGLE.SIN_CUENTA; SRP.CONFIG.MAPA.GOOGLE.SIN_CUENTA = null; SRP.mapa.cambiarBase('satelite'); }"); pg60.wait_for_timeout(400)
+    esri60=[capas60(), cred60()]
+    pg60.evaluate("SRP.mapa.cambiarBase('calles')"); pg60.wait_for_timeout(400)
+    esri60+=[capas60(), cred60()]
+    pg60.evaluate("() => { SRP.CONFIG.MAPA.GOOGLE.SIN_CUENTA = window._sinCuenta60; SRP.mapa.cambiarBase('calles'); }"); pg60.wait_for_timeout(400)
+    ok(esri60[0]==['World_Imagery','Reference/World_Transportation','Reference/World_Boundaries_and_Places'] and all(x in esri60[1] for x in ['Powered by Esri','Vantor','OpenStreetMap']) and 'Maxar' not in esri60[1] and 'Google' not in esri60[1]
+       and esri60[2]==['World_Street_Map'] and 'Calles: Esri' in esri60[3] and capas60()==['google:m'],
+       'con SIN_CUENTA en null el mapa vuelve a Esri: satélite con nombres o calles, con «Powered by Esri», Vantor y OpenStreetMap; al reponerlo vuelve Google: %s' % esri60)
     pg60.keyboard.press('Escape'); pg60.wait_for_timeout(200)
     ok(pg60.evaluate("document.querySelector('#mapa .pri-capas-panel').hidden"),'Escape cierra el panel de capas')
     pg60.fill('#campo-especie','ahuehu'); pg60.wait_for_timeout(200); pg60.dispatch_event('.combo-opcion[data-id="ESP-0070"]','mousedown'); pg60.wait_for_timeout(150)
@@ -5366,8 +5376,8 @@ with sync_playwright() as p:
     j60=pg60.evaluate("SRP.activa.jornada.id")
     pg60.evaluate("async (id) => { SRP.app.mostrarVista('jornadas'); await SRP.jornadas.abrir(id); }", j60); pg60.wait_for_timeout(1800)
     jf60=pg60.evaluate("[!!document.getElementById('jornada-prioridad'), !!document.querySelector('#jornada-mapa .pri-capas-boton') && !document.querySelector('#jornada-mapa [data-pri=nivel]'), document.querySelectorAll('#jornada-mapa path.pri-colonia').length, document.querySelectorAll('#jornada-lista .punto-prioridad').length, document.getElementById('jornada-sub').textContent]")
-    base60=pg60.evaluate("(() => { const u = []; SRP.jornadas.mapa.eachLayer(l => { if (l._url) u.push(l._url.split('/services/')[1].split('/MapServer')[0]); }); return [u, document.querySelector('#jornada-mapa [data-pri=base][value=calles]').checked, document.getElementById('jornada-simbologia').textContent.trim()]; })()")
-    ok(base60==[['World_Street_Map'], True, ''],'el mapa de la ficha usa el mapa base elegido y, con una sola colonia, tampoco lleva simbología: %s' % base60)
+    base60=pg60.evaluate("(() => { const u = []; SRP.jornadas.mapa.eachLayer(l => { if (l._url) u.push((l._url.indexOf('/services/') > 0 ? l._url.split('/services/')[1].split('/MapServer')[0] : 'google:' + l._url.split('lyrs=')[1].split('&')[0])); }); return [u, document.querySelector('#jornada-mapa [data-pri=base][value=calles]').checked, document.getElementById('jornada-simbologia').textContent.trim()]; })()")
+    ok(base60==[['google:m'], True, ''],'el mapa de la ficha usa el mapa base elegido y, con una sola colonia, tampoco lleva simbología: %s' % base60)
     pg60.evaluate("SRP.mapa.cambiarBase('satelite')")
     ok(jf60[:4]==[False, True, 1, 0] and 'prioridad alta' in jf60[4].lower(),'la ficha de la jornada dice su prioridad, sin desglose ni prioridad por punto, y su mapa pinta su colonia con el mismo botón: %s' % jf60[4])
     # Supervisión: árboles por nivel de prioridad, en pantalla, en el informe y en la tabla
@@ -7288,12 +7298,18 @@ with sync_playwright() as p:
     f94 = pg94.evaluate("[[...document.querySelectorAll('#jornada-sub .ficha-renglon')].map(x => x.textContent), SRP.ref.nombreUsuario('u-cabo-1')]")
     ok(len(f94[0]) == 2 and f94[1] in f94[0][0] and 'abierta' not in f94[0][0] and f94[0][1].endswith('abierta'),
        'la ficha de la jornada dice cuándo y quién en un renglón, y dónde y su estado en otro: %s' % f94[0])
-    # El crédito del mapa, plegado en un renglón también en computadora; al tocarlo se despliega
+    # El crédito del mapa, plegado en un renglón también en computadora; al tocarlo se despliega. El de Google sin
+    # cuenta cabe completo en un renglón: entonces no esconde nada. Con el de Esri, largo, se despliega.
     esperar(pg94, "!!document.querySelector('#jornada-mapa .leaflet-control-attribution')", 6000)
-    k94 = pg94.evaluate("""() => { const a = document.querySelector('#jornada-mapa .leaflet-control-attribution'), m = document.getElementById('jornada-mapa');
-      const h1 = a.getBoundingClientRect().height; a.click(); const h2 = a.getBoundingClientRect().height; a.click();
-      return [Math.round(h1), Math.round(h2), a.getBoundingClientRect().width < m.getBoundingClientRect().width]; }""")
-    ok(k94[0] < 22 and k94[1] > k94[0] and k94[2], 'en computadora el crédito del mapa ocupa un renglón y se despliega al tocarlo: %s' % k94)
+    credito94 = """() => { const a = document.querySelector('#jornada-mapa .leaflet-control-attribution'), m = document.getElementById('jornada-mapa');
+      const h1 = a.getBoundingClientRect().height, cabe = a.scrollWidth <= a.clientWidth; a.click(); const h2 = a.getBoundingClientRect().height; a.click();
+      return [Math.round(h1), Math.round(h2), a.getBoundingClientRect().width < m.getBoundingClientRect().width, cabe]; }"""
+    k94 = pg94.evaluate(credito94)
+    ok(k94[0] < 22 and (k94[1] > k94[0] or k94[3]) and k94[2], 'en computadora el crédito del mapa ocupa un renglón y, si no cabe, se despliega al tocarlo: %s' % k94)
+    pg94.evaluate("() => { window._sinCuenta94 = SRP.CONFIG.MAPA.GOOGLE.SIN_CUENTA; SRP.CONFIG.MAPA.GOOGLE.SIN_CUENTA = null; SRP.mapa.cambiarBase(SRP.mapa.baseElegida()); }"); pg94.wait_for_timeout(400)
+    e94 = pg94.evaluate(credito94)
+    pg94.evaluate("() => { SRP.CONFIG.MAPA.GOOGLE.SIN_CUENTA = window._sinCuenta94; SRP.mapa.cambiarBase(SRP.mapa.baseElegida()); }"); pg94.wait_for_timeout(400)
+    ok(e94[0] < 22 and not e94[3] and e94[1] > e94[0] and e94[2], 'con el crédito largo de Esri, en computadora ocupa un renglón y al tocarlo se despliega: %s' % e94)
     ok(err94 == [], 'sin errores de consola: %s' % err94[:2])
     ctx94.close()
 

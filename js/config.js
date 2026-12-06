@@ -12,7 +12,7 @@ SRP.CONFIG = {
     const m = src.match(/[?&]v=([^&]+)/);
     return m ? decodeURIComponent(m[1]) : 'sin marca de versión';
   })(),
-  ETAPA: 'Bloque 273',
+  ETAPA: 'Bloque 274',
 
   // Mientras sea true: aviso visible de datos ficticios y herramientas de prueba
   // (cambiar de perfil, restablecer datos). En producción debe ser false.
@@ -95,15 +95,57 @@ SRP.CONFIG = {
     // al límite puede caer unos metros afuera; ese punto toma la alcaldía más cercana y se avisa
     MARGEN_AMBITO_M: 100,
 
-    /* CAPAS DEL MAPA BASE, en orden de dibujo: la imagen de satélite abajo y, encima, una capa
-       transparente con los nombres de calles y lugares. En campo se ubica el árbol por lo que se
-       ve —la banqueta, el camellón, el árbol vecino—, no por el trazo de la calle, pero sin los
-       nombres nadie sabe dónde está parado.
-       [pendiente] Proveedor para producción (Norma 6.8): el servicio de Esri se usa aquí con su
-       atribución, pero su uso gratuito tiene límites que hay que revisar antes de operar con
-       cientos de personas en campo.
-       Si cambia el dominio del proveedor, se cambia también en la política de seguridad de
-       index.html (img-src), o el mapa dejará de verse. */
+    /* MAPA BASE EN PANTALLA: Google Map Tiles API (decisión de SEDEMA, 01-12-2026, sabiendo que
+       se cobra por uso: 100,000 mosaicos al mes sin costo y después por cada mil).
+       «satelite» es la imagen con calles y nombres encima (lo que Google llama híbrido): en campo
+       el árbol se ubica por lo que se ve —la banqueta, el camellón, el árbol vecino—, pero sin los
+       nombres nadie sabe dónde está parado. «calles» es sólo el plano.
+       LLAVE: la crea SEDEMA en su proyecto de Google Cloud, con su cuenta de facturación. Va a la
+       vista en el navegador, como en todo mapa web; la protegen sus restricciones en Google Cloud:
+       sólo la Map Tiles API y sólo el dominio del SIA. Por eso las peticiones a Google sí dicen el
+       sitio (sólo el origen, sin la ruta), aunque el resto del SRP no lo diga.
+       Sin llave, el mapa usa Google sin cuenta (SIN_CUENTA, abajo). Con llave, si Google no da la
+       sesión (llave mal restringida, cuota agotada), vuelve a las capas de Esri: no se queda sin mapa.
+       Si cambia el dominio de Google, se cambia también en la política de seguridad de
+       index.html y de servidor-web/srp-cabeceras.conf (img-src y connect-src). */
+    GOOGLE: {
+      LLAVE: '',
+      IDIOMA: 'es-419',
+      REGION: 'MX',
+      URL_SESION: 'https://tile.googleapis.com/v1/createSession',
+      URL_MOSAICO: 'https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}',   // x antes que y: al revés que Esri
+      URL_VISTA: 'https://tile.googleapis.com/tile/v1/viewport',
+      // Lo que se pide para cada mapa base; cada uno es su propia sesión
+      SESIONES: {
+        satelite: { mapType: 'satellite', layerTypes: ['layerRoadmap'], overlay: false },
+        calles: { mapType: 'roadmap' }
+      },
+      /* La sesión dura unas dos semanas (Google lo dice en `expiry` y puede cambiarlo). Se guarda en
+         el dispositivo y se pide otra cuando le falta menos que esto, para no estrenarla a medias. */
+      RENOVAR_ANTES_MS: 24 * 60 * 60 * 1000,
+      ESPERA_MS: 10000,
+      // Google pide su logotipo; donde no cabe, el texto «Google Maps» [pendiente: el logotipo oficial]
+      CREDITO_PROVEEDOR: 'Google Maps',
+
+      /* SIN CUENTA (decisión del 01-12-2026): mientras LLAVE esté vacía, el mapa en pantalla usa los
+         mosaicos que usa la propia página de Google Maps. NO es un servicio público: no tiene llave,
+         contrato ni soporte, y usarlo así va contra los términos de Google. Puede dejar de responder
+         o bloquearse sin aviso; entonces el mapa se queda sin imagen (el punto se coloca igual o a
+         mano). Salidas: poner LLAVE (Map Tiles API, arriba) o poner aquí null para volver a Esri.
+         Los dominios mt0–mt3 van en img-src de index.html y de servidor-web/srp-cabeceras.conf.
+         lyrs: y = satélite con calles y nombres, m = plano de calles. */
+      SIN_CUENTA: {
+        satelite: { url: 'https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&hl=es-419&gl=MX',
+          atribucion: 'Imagen y datos del mapa: © Google', base: true, opciones: { subdomains: ['mt0', 'mt1', 'mt2', 'mt3'] } },
+        calles: { url: 'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=es-419&gl=MX',
+          atribucion: 'Datos del mapa: © Google', base: true, opciones: { subdomains: ['mt0', 'mt1', 'mt2', 'mt3'] } }
+      }
+    },
+
+    /* CAPAS DE ESRI, en orden de dibujo: la imagen de satélite abajo y, encima, capas
+       transparentes con los nombres de calles y lugares. Se usan en el croquis del PDF siempre
+       (las políticas de Google no permiten copiar sus mosaicos a un documento) y en pantalla sólo
+       si Google no está disponible. Su uso gratuito tiene límites que hay que confirmar (LEEME). */
     CAPAS: [
       /* Créditos tal como los declara cada servicio en su copyrightText (consultado el 24-09-2026),
          con «y» en lugar de «and». Se muestran en todos los mapas, con «Powered by Esri», y en el pie
@@ -116,15 +158,14 @@ SRP.CONFIG = {
       { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
         atribucion: 'Lugares: Esri, HERE, Garmin, © OpenStreetMap contributors y GIS User Community', base: false }
     ],
-    /* El otro mapa base, que se elige con el botón de capas: sólo calles, sin imagen. Es del mismo
-       proveedor y del mismo dominio, así que la política de seguridad no cambia. Crédito según su
-       copyrightText (consultado el 05-10-2026). */
+    /* «Calles» de Esri: sólo si Google no está disponible. Crédito según su copyrightText
+       (consultado el 05-10-2026). */
     CAPAS_CALLES: [
       { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
         atribucion: 'Calles: Esri, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), NGCC, © OpenStreetMap contributors y GIS User Community',
         base: true }
     ],
-    CREDITO_PROVEEDOR: 'Powered by Esri',
+    CREDITO_ESRI: 'Powered by Esri',
     GPS_ESPERA_MS: 15000,
     /* El GPS se escucha hasta este tiempo, contado desde que se toca el botón, y se queda con la mejor
        lectura; para antes si llega a «buena». Eran 8 s: en la prueba en campo (25-10-2026) tres Android se

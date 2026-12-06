@@ -313,7 +313,7 @@ versión se escribe en un solo lugar del código.
 **El archivo `VERSION`, en la raíz, lleva el mismo número** (lo pide la guía del SIA, sección 8); la prueba
 falla si no coincide con la marca. Ese número se ve siempre en la franja fija de arriba. Hasta la 0.9.78 decía
 «Versión de prueba 0.9.N»; desde la versión 1 dice «Versión» y el número de `VERSION`. Al armar el paquete para el SIA,
-la numeración volvió a empezar en la 1.0.0, la primera que se instala (hoy, «Versión 1.0.6»).
+la numeración volvió a empezar en la 1.0.0, la primera que se instala (hoy, «Versión 1.0.7»).
 
 **Las pruebas de GitHub, en verde.** Cada subida corre la prueba completa en GitHub (`.github/workflows/pruebas.yml`;
 el indicador de arriba dice cómo salió la última). Antes de cerrar un bloque se revisa que la corrida del commit
@@ -388,13 +388,22 @@ tarea del servidor y de su cola de envío (`js/cola.js`).
 
 ## Mapa
 
-Hay dos mapas base, los dos de Esri: «Satélite», la imagen con los nombres de vías y lugares encima, y
-«Calles». Sus capas se declaran en `CAPAS` y `CAPAS_CALLES`, dentro de `js/config.js`; cambiar de proveedor es cambiar esa lista
-y el dominio en la política de seguridad de `index.html`. Cada mapa —captura, jornada, ficha de
-revisión y detalle— muestra el crédito de cada capa tal como lo declara su servicio y «Powered by
-Esri»; el croquis del PDF lo lleva al pie. Para producción está decidido CARTO para «Calles», con su clave en
-el servidor, y Esri en su modalidad gratuita para «Satélite» (D251). Falta el paso de CARTO por el servidor
-y confirmar los límites de uso de Esri.
+Hay dos mapas base: «Satélite», la imagen con los nombres de vías y lugares encima, y «Calles». Desde la 1.0.7 son de
+Google, como los puso el SIA en su 1.0.6 (decisión de la Secretaría del 01-12-2026, anotada en `docs/DECISIONES.md`). El
+proveedor se elige en `MAPA.GOOGLE`, dentro de `js/config.js`:
+
+- **Sin llave** (`LLAVE: ''`, como está): los mosaicos que usa la propia página de Google Maps (`SIN_CUENTA`). No es un
+  servicio público: no tiene llave, contrato ni soporte, va contra los términos de Google y puede dejar de responder o
+  bloquearse sin aviso. Entonces el mapa se queda sin imagen y el punto se coloca igual, con el GPS o a mano.
+- **Con llave** de la Map Tiles API, que crea SEDEMA en su proyecto de Google Cloud: el servicio oficial, que se cobra
+  por uso. Si Google no da la sesión, el mapa vuelve a Esri.
+- **`SIN_CUENTA: null`**: vuelve a Esri, las capas de `CAPAS` y `CAPAS_CALLES`.
+
+Cada mapa —captura, jornada, ficha de revisión y detalle— muestra el crédito del proveedor («Google Maps» o «Powered by
+Esri») y el de lo que se ve. El croquis del PDF sigue siempre con la imagen de Esri y su crédito al pie: las políticas
+de Google no permiten copiar sus mosaicos a un documento. Cambiar de dominio es cambiarlo también en la política de
+seguridad de `index.html` y de `servidor/servidor-web/srp-cabeceras.conf`. Lo decidido antes para producción (CARTO
+para «Calles» y Esri para «Satélite», D251) queda como la salida si Google deja de responder.
 
 ## Sin señal
 

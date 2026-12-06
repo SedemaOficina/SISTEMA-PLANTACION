@@ -4,7 +4,9 @@ la entrada estándar (srp-instalar-por-stdin.sql); sia-backend, en el commit sob
 de humo pasa por /srp/api, como la traduce el servidor web, y revisa además el sello de los datos, el vaciado tras la
 prueba y que un cuerpo roto o de más responda { codigo, mensaje } detrás del lector global de JSON del SIA. Con
 --anterior, también la actualización: sobre lo que dejó la entrega anterior, el diff de la actualización debe dejar
-sia-backend igual que esta entrega.
+sia-backend igual que esta entrega. Si el paquete trae un guion del catálogo de especies (db/srp/especies-*.sql), lo
+corre con psql después del vaciado, como lo dice el LEEME: en la instalación nueva no cambia nada; con --anterior, sobre
+las especies de la entrega anterior (las que tiene el SIA) y con una especie de la prueba en una de sus claves.
 
 !! BORRA EL ESQUEMA srp DE srp_local (y lo restaura al final). Sólo se corre con --ejecutar cuando nadie más usa la
 !! base: ni las pruebas del servidor, ni la de conexión, ni los programas de los manuales.
@@ -173,6 +175,9 @@ def paquete():
     ok('CALL srp.recalcular_calles();' in texto, 'el LEEME dice que se corre CALL srp.recalcular_calles(); después de la capa de calles')
     for orden in ('< db/srp/srp-instalar-por-stdin.sql', '< datos/srp-datos-arranque.sql', '-v confirmar=VACIAR-SRP < db/srp/vaciar-tras-prueba.sql', 'git apply <paquete>/backend/srp.diff',
                   'node deploy/srp-cuenta-inicial.mjs', 'entrega-2026-10-29'):
+        ok(orden in texto, 'el LEEME trae la orden «%s»' % orden)
+    for guion in sorted(glob.glob(os.path.join(PKG, 'db', 'srp', 'especies-*.sql'))):
+        orden = '-v cuenta=<correo de una cuenta activa de la Administración global> < db/srp/%s' % os.path.basename(guion)
         ok(orden in texto, 'el LEEME trae la orden «%s»' % orden)
     ok('{VERIFICADO}' not in texto and '[POR LLENAR' not in texto and '[POR CONFIRMAR' not in texto, 'el LEEME no tiene nada por llenar')
     ok('calles' in texto and 'territorio.calles' in texto, 'el LEEME dice que la capa territorio.calles va primero')
@@ -493,6 +498,78 @@ def humo(correo, temporal):
     ok(s == 409 and (j or {}).get('codigo') == 'SELLO_DISTINTO', 'después del vaciado, lo que llega sin sello tampoco entra: 409 SELLO_DISTINTO (%s %s)' % (s, (j or {}).get('codigo')))
     s, j = pedir('GET', '/srp/api/acceso/yo')
     ok(s == 200 and (j or {}).get('sello', '') > sello, 'y la sesión sigue: acceso/yo da el sello nuevo')
+    especies(pedir, jar, correo, nueva)
+
+
+CAMPOS_ESPECIE = ['id', 'nombre', 'nombre_cientifico', 'otros_nombres_comunes', 'tipo_distribucion', 'formadecrecimiento', 'paleta_vegetal',
+                  'fruto_comestible', 'id_snib', 'id_enciclovida', 'activo']
+
+
+def especies_de_arranque(raiz):
+    """Las especies de los datos de arranque de un paquete, y su INSERT tal cual."""
+    insert = [r for r in open(os.path.join(raiz, 'datos', 'srp-datos-arranque.sql'), encoding='utf-8').read().splitlines() if r.startswith('INSERT INTO srp.especies ')]
+    assert len(insert) == 1, 'los datos de arranque de %s no traen un solo INSERT de especies' % raiz
+    lista = json.loads(re.search(r'\$srp\$(.*)\$srp\$', insert[0]).group(1))
+    return sorted(({k: e.get(k) for k in CAMPOS_ESPECIE} for e in lista), key=lambda e: e['id']), insert[0]
+
+
+def especies(pedir, jar, correo, contrasena):
+    """El guion del catálogo de especies (db/srp/especies-*.sql), como lo dice el LEEME: después del vaciado, con psql y
+    -v cuenta=<correo de la Administración global>. Primero en la instalación nueva, cuyos datos de arranque ya traen el
+    catálogo; con --anterior, sobre las especies como las dejó la entrega anterior (las que tiene hoy el SIA), con una
+    especie de la prueba en la primera clave nueva: se detiene, se elimina desde Catálogos y se vuelve a correr."""
+    guiones = sorted(glob.glob(os.path.join(PKG, 'db', 'srp', 'especies-*.sql')))
+    if not guiones: return
+    nombre, texto = os.path.basename(guiones[-1]), open(guiones[-1], encoding='utf-8').read()
+
+    def guion(cuenta=None):
+        return correr([PSQL, '-w', '-X', '-v', 'ON_ERROR_STOP=on'] + (['-v', 'cuenta=' + cuenta] if cuenta is not None else []), entrada=texto)
+    huella_esp = lambda: uno("SELECT count(*) || '|' || md5(string_agg(md5(e::text), '' ORDER BY e.id)) FROM srp.especies e")
+    en_base = lambda: json.loads(uno("SELECT jsonb_agg(jsonb_build_object(%s) ORDER BY id) FROM srp.especies" % ', '.join("'%s', %s" % (k, k) for k in CAMPOS_ESPECIE)))
+    esperadas, _ = especies_de_arranque(PKG)
+    info('El catálogo de especies, %s, después del vaciado' % nombre)
+    antes = huella_esp()
+    c, _, e = guion(correo)
+    ok(c == 0 and 'ya tenía estos cambios' in e and huella_esp() == antes,
+       'en la instalación nueva, cuyos datos de arranque ya traen las %d especies, el guion no cambia nada («ya tenía estos cambios») %s' % (len(esperadas), e.strip()[-160:]))
+    if not A.anterior:
+        info('sin --anterior no se prueba el guion sobre las especies que tiene hoy el SIA'); return
+    viejas, insert = especies_de_arranque(os.path.abspath(A.anterior))
+    c, _, e = psql('BEGIN; DELETE FROM srp.especies; %s COMMIT;' % insert)
+    ok(c == 0 and en_base() == viejas, 'las especies quedan como en los datos de arranque de la entrega anterior (%d), como las tiene el SIA %s' % (len(viejas), e.strip()[-160:]))
+    antes = huella_esp()
+    c, _, e = guion()
+    ok(c != 0 and 'falta -v cuenta' in e and huella_esp() == antes, 'sin -v cuenta=<correo>, el guion se detiene sin tocar nada')
+    c, _, e = guion('coordinacion.ensayo@ejemplo.local')
+    ok(c != 0 and 'no es una cuenta activa de la Administración global' in e and huella_esp() == antes, 'con una cuenta que no es de la Administración global, tampoco')
+    # Una especie dada de alta en la prueba, con la primera clave que el guion agrega
+    jar.clear()
+    pedir('POST', '/srp/api/acceso/entrar', {'correo': correo, 'contrasena': contrasena})
+    sello = (pedir('GET', '/srp/api/acceso/yo')[1] or {}).get('sello')
+    nuevas = sorted(set(x['id'] for x in esperadas) - set(x['id'] for x in viejas))
+    editadas = [x['id'] for x in esperadas if x['id'] not in nuevas and x != next(v for v in viejas if v['id'] == x['id'])]
+    prueba = {'nombre': 'Especie de la prueba', 'nombre_cientifico': 'Pruebus ensayi', 'tipo_distribucion': 'Nativa', 'paleta_vegetal': 'No', 'fruto_comestible': 'No'}
+    s, fila = pedir('POST', '/srp/api/catalogos/especies', prueba, sello=sello)
+    ok(s == 201 and (fila or {}).get('clave') == nuevas[0], 'la Administración da de alta una especie, como en la prueba en campo: queda con %s' % (fila or {}).get('clave', s))
+    antes = huella_esp()
+    c, _, e = guion(correo)
+    ok(c != 0 and ('%s ya es de «Especie de la prueba»' % nuevas[0]) in e and huella_esp() == antes,
+       'el guion se detiene sin tocar nada y dice cuál: %s' % (re.search(r'No se cambió nada: [^\n]*', e) or [e.strip()[-160:]])[0])
+    s, _ = pedir('DELETE', '/srp/api/catalogos/especies/' + nuevas[0], sello=sello)
+    ok(s == 200, 'se elimina desde Catálogos: después del vaciado ningún árbol la usa')
+    desde = uno('SELECT clock_timestamp()')
+    c, _, e = guion(correo)
+    hechas = re.search(r'(\d+) especies cambiadas y (\d+) nuevas', e)
+    ok(c == 0 and hechas and hechas.groups() == (str(len(editadas)), str(len(nuevas))) and en_base() == esperadas,
+       'y otra vez: %s; las %d especies quedan idénticas a las de los datos de arranque de esta entrega' % (hechas.group(0) if hechas else e.strip()[-160:], len(esperadas)))
+    renglones = uno("SELECT count(*) || '|' || count(*) FILTER (WHERE u.correo = '%s') FROM srp.bitacora b LEFT JOIN srp.usuarios u ON u.id = b.usuario_id WHERE b.fecha >= '%s'" % (correo, desde))
+    ok(renglones == '%d|%d' % ((len(editadas) + len(nuevas),) * 2), 'cada cambio con su renglón en la bitácora, a nombre de la cuenta dada: %s' % renglones)
+    antes = huella_esp()
+    c, _, e = guion(correo)
+    ok(c == 0 and 'ya tenía estos cambios' in e and huella_esp() == antes, 'correrlo otra vez no cambia nada')
+    siguiente = 'ESP-%04d' % (max(int(x['id'][4:]) for x in esperadas) + 1)
+    s, fila = pedir('POST', '/srp/api/catalogos/especies', dict(prueba, nombre='Otra especie de la prueba', nombre_cientifico='Pruebus alter'), sello=sello)
+    ok(s == 201 and (fila or {}).get('clave') == siguiente, 'la siguiente especie que se da de alta queda con %s: %s' % (siguiente, (fila or {}).get('clave', s)))
 
 
 def navegador(version):

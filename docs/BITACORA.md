@@ -7579,3 +7579,74 @@ catálogo nuevo llega con el guion. El día del cambio, en este orden: respaldo 
 `SRP_FOTOS_DIR`. El instructivo de la entrega debe decirlo así.
 
 **Siguiente paso.** Los mismos del bloque 272, más llevar esto al SIA con la siguiente entrega.
+
+## Bloque 274 — El mapa de Google del SIA en el proyecto, y la entrega 1.0.7 (06-12-2026)
+
+**Versión 1.0.7.** La entrega del bloque 273 iba a ser la 1.0.6, pero al armarla apareció que el SIA ya había publicado
+su propia 1.0.6 el 01-12-2026: el mapa base de Google sin cuenta, por decisión de la Secretaría de ese día. Liber
+decidió conservar el mapa de Google y entregar todo como 1.0.7, encima de la 1.0.6 del SIA. Lo decidido va en D355 (el
+mapa) y D356 (la entrega).
+
+| Qué | 1.0.6 del SIA (publicada) | 1.0.7 (esta entrega) |
+|---|---|---|
+| El mapa en pantalla | Google sin cuenta; Esri si se quita | El mismo: `mapa.js`, `croquis.js` y la política de seguridad, idénticos |
+| La aplicación | La 1.0.5 más el mapa | 7 archivos distintos: la clave de especie y el catálogo de 83 especies |
+| `sia-backend` | El módulo de la 1.0.5 (`642b02f`) | `catalogos.ts`, por `backend/srp-1.0.6-a-1.0.7.diff` |
+| La base | — | El esquema no cambia; `especies-2026-12-04.sql`, el día del vaciado |
+| Datos de arranque | 79 especies | 83 especies, para una instalación nueva |
+| Servidor web, variables, `manual/` | — | Nada |
+
+**Qué cambió en el proyecto: el mapa de Google.** Traído de la etiqueta `entrega-2026-12-01` de `srp-sia`:
+- `js/mapa.js`, `js/croquis.js` y `servidor/servidor-web/srp-cabeceras.conf`, tal cual.
+- `js/config.js`: `MAPA.GOOGLE` (llave, sesión, `SIN_CUENTA` con `lyrs=y` y `lyrs=m`), los comentarios de `CAPAS` y
+  `CAPAS_CALLES` y `CREDITO_ESRI` en lugar de `CREDITO_PROVEEDOR`; la etapa es la del proyecto.
+- `index.html`: la política de seguridad con los dominios de Google (`mt0`–`mt3.google.com` y `tile.googleapis.com`) y
+  su comentario.
+- `pruebas/prueba.py`: los créditos y las capas esperan Google sin cuenta en los mapas de captura, revisión, detalle y
+  jornada, y una prueba nueva pone `SIN_CUENTA: null` y espera las tres capas de Esri con «Powered by Esri», Vantor y
+  OpenStreetMap, y «Calles: Esri» en el plano; al reponerlo vuelve Google. El crédito en computadora: si cabe en un
+  renglón, como el de Google, no esconde nada; el largo de Esri se despliega al tocarlo.
+- El README (sección «Mapa»), `docs/FASE2-Y-TRASPASO.md`, `docs/PLAN-TRASPASO-SIA.md` y `docs/MEJORAS.md` (M574, en
+  curso): el mapa en pantalla es de Google, con el riesgo de sus términos.
+
+**Qué cambió en el proyecto: la entrega.**
+- Fuera de este repositorio: la entrega en `C:/sia-rev/tmp/b274/srp-sia-1.0.7` (126 archivos, con su manifiesto, su
+  ZIP y su suma) y su instructivo, que parte del LEEME de la 1.0.6 del SIA y abre con «Actualizar de la 1.0.6 a la
+  1.0.7»; los guiones con que se armó (`armar_backend.py`, `armar_actualizacion.py`, `leeme_107.py`), en la misma
+  carpeta; el correo para el SIA, en `servidor/local/borradores/correo-1.0.7.md`.
+- `pruebas/ensayo_instalacion.py`: el ensayo corre también el guion de especies con psql, después del vaciado, como lo
+  dice el instructivo, y comprueba que el LEEME traiga su orden con `-v cuenta=`.
+- `docs/PLAN-TRASPASO-SIA.md`, `docs/FASE2-Y-TRASPASO.md`, `docs/ALINEACION-SIA.md` y `servidor/README.md`, al día con la
+  entrega; `docs/DECISIONES.md` (D355 y D356).
+
+**Otros.** `VERSION`, las 65 marcas de `index.html`, la etapa de `js/config.js` y el README.
+
+**Verificación.**
+- `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos (compara la política de seguridad de `index.html` con la de
+  `srp-cabeceras.conf`: las dos son las del SIA).
+- `pruebas/prueba.py` completa, con `pruebas/por_tramos.py` en tres corridas: los tramos del mapa (1, 2 y 44), 701 de
+  701; los otros 85, 884 de 885. La que falló (tramo 77) esperaba que, en computadora, el crédito del mapa de la
+  jornada se desplegara al tocarlo: el de Esri no cabía en un renglón, pero el de Google sí, y entonces no hay nada que
+  desplegar. La prueba ahora dice eso: si cabe, que no esconda nada; y con `SIN_CUENTA: null`, el crédito largo de
+  Esri se despliega. Otra vez, 11 de 11. En total, 1,587 de 1,587 (eran 1,585: entran las dos de Esri).
+- `pruebas/prueba_conexion.py --app` con la aplicación del paquete: 153 de 153. La copia abre en «Versión 1.0.7», con
+  Google sin cuenta de arranque.
+- El ensayo de instalación con el paquete y su instructivo (`pruebas/ensayo_instalacion.py --anterior` con la 1.0.6 del
+  SIA, sacada de `entrega-2026-12-01`): 100 de 100. Sobre la 1.0.6, el diff de la actualización aplica limpio y deja
+  `sia-backend` idéntico, byte por byte, a los archivos completos de ésta, y deshecho vuelve a su commit; entre las dos
+  entregas cambian sólo `app/`, `backend/`, `db/` y `datos/`. El guion de especies, después del vaciado: en la
+  instalación nueva no cambia nada; sobre las 79 especies de la 1.0.6, sin cuenta o con una que no es de la
+  Administración global no toca nada, con una especie de la prueba en ESP-0080 se detiene y dice cuál, y eliminada ésta
+  cambia 7 y agrega 4, con 11 renglones de bitácora; la siguiente alta queda con ESP-0084. Al terminar, la base local
+  quedó idéntica.
+- El diff de la actualización es el mismo, byte por byte, que se probó sobre el `main` actual del SIA (`c113b68`, sin
+  cambios después de `git fetch`): aplica limpio, toca sólo `catalogos.ts`, `npm run typecheck` sin errores y
+  `npm run build` termina, con su propio `npm ci`.
+- La aplicación del paquete frente a la de la 1.0.6 del SIA: `js/mapa.js` y `js/croquis.js` idénticos; `index.html`,
+  sólo las marcas `?v=`; `js/config.js`, sólo la etapa. `servidor-web/` idéntico.
+- El empaquetador: 126 archivos en el manifiesto, sin nada de prueba ni nada que parezca un secreto; los dos avisos ya
+  revisados de entregas anteriores.
+- `npm test` en `servidor/` no se volvió a correr: el módulo no cambió desde el bloque 273 (128 de 128).
+
+**Siguiente paso.** Que Liber mande el correo al SIA (la entrega va en `srp-sia`, etiqueta `entrega-2026-12-06`). El
+día del vaciado, el catálogo de especies justo después. Ver en campo si el mapa de Google basta (M574).

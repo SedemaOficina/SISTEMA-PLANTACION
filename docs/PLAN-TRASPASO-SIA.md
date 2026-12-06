@@ -20,7 +20,7 @@ versiones exactas de los servidores: esos datos viven en la documentación inter
 | Base de datos | PostgreSQL con PostGIS, conexiones cifradas obligatorias, un esquema por sistema, respaldos diarios y semanales con restauración probada | El esquema `srp`, con las diez tablas del SRP más las de usuarios y sesiones |
 | Correo | No hay servicio de correo | Nada: el restablecimiento de contraseñas lo hace la Administración global |
 | Marco territorial | Esquema `territorio` compartido: alcaldías, colonias del IECM 2022, malla UGA y 1,817 unidades territoriales | Lee alcaldías, colonias y malla UGA, con `territorio_lectura` (D277). La aplicación lleva copias iguales para trabajar sin señal (apartado 3) |
-| Servidor de mapas | GeoServer con servicios WMS, WFS y WMTS públicos | Nada por ahora. El mapa base decidido es CARTO para calles y Esri para satélite (D251); hoy los dos son de Esri |
+| Servidor de mapas | GeoServer con servicios WMS, WFS y WMTS públicos | Nada por ahora. El mapa base decidido era CARTO para calles y Esri para satélite (D251); desde la 1.0.7, en pantalla, Google sin cuenta (la 1.0.6 del SIA, D355), y el croquis del PDF, Esri |
 | Acceso de administración | Sólo por la red privada de gobierno | Lo opera el SIA; el SRP no requiere acceso de administración desde fuera |
 
 Ya existe en el SIA un módulo y un esquema de plantación. **El SRP no los reutiliza** (decisión del
@@ -101,10 +101,12 @@ Cada fase tiene un criterio de salida; no se pasa a la siguiente sin cumplirlo.
 | **5. Piloto** | Una cuadrilla, una semana, datos reales. Teléfonos iPhone y Android. Revisión diaria de lo recibido contra lo capturado. Antes de empezar, el SIA confirma por escrito el respaldo diario del esquema `srp`, con su restauración de prueba, y el de la carpeta de fotografías. Cada día: la Coordinación descarga la tabla de Supervisión en CSV y las fotografías en ZIP a una carpeta de la Secretaría; nadie termina el día sin que la pastilla diga «Al día»; en iPhone, la aplicación va en la pantalla de inicio (D323) | Oficina de la Secretaría, Reforestación Urbana y SIA | Cero árboles perdidos o duplicados; folios consecutivos por celda; reporte de jornada conforme |
 | **6. Operación** | Alta de cuentas y catálogos reales, vehículos incluidos. Carga del histórico. Monitoreo de disco de fotografías. Archivo del repositorio público | SIA | Todas las cuadrillas capturan en producción; el repositorio de GitHub queda privado y archivado |
 
-Al 22-11-2026, lo que toca al SRP de las fases 2 a 4 está hecho. El SIA instaló la versión 1.0.0 el 30-10-2026 (D337,
-D346) y aplicó la 1.0.1 el 03-11-2026 (D347). La primera prueba en campo fue el 19-11-2026, y la 1.0.5 trae lo que pidió
-el equipo (D348 a D351, `docs/PRUEBA-CAMPO-2026-11-19.md`): falta que el SIA la aplique. Después siguen el vaciado, el
-piloto y la operación.
+Al 06-12-2026, lo que toca al SRP de las fases 2 a 4 está hecho. El SIA instaló la versión 1.0.0 el 30-10-2026 (D337,
+D346) y aplicó la 1.0.1 el 03-11-2026 (D347). La primera prueba en campo fue el 19-11-2026; la 1.0.5, con lo que pidió
+el equipo (D348 a D352, `docs/PRUEBA-CAMPO-2026-11-19.md`), está en `sia-backend` desde el 23-11-2026. La 1.0.6 la armó el
+SIA el 01-12-2026, con el mapa base de Google (D355). La 1.0.7 es esa más la clave de especie que no se repite y el
+catálogo de especies del 04-12-2026 (D353, D354 y D356): falta que el SIA la aplique.
+Después siguen el vaciado, con el catálogo de especies justo después, el piloto y la operación.
 
 ## 5. Qué está listo y qué falta
 
@@ -135,7 +137,7 @@ piloto y la operación.
 - Paquete de traspaso (apartado 7 de `FASE2-Y-TRASPASO.md`): la especificación consolidada
   (`ESPECIFICACION.md`) y la documentación de proceso al archivo (`docs/historial/`). Los comentarios sin
   historia ya están (D275, D276). Se hace al terminar las correcciones de la auditoría del 19-10-2026.
-- El paso de las teselas de CARTO por el servidor, con su clave (D251). Hoy «Calles» es de Esri.
+- El paso de las teselas de CARTO por el servidor, con su clave (D251), si se deja Google. Desde la 1.0.7 el mapa en pantalla es de Google sin cuenta (D355).
 - Prueba en iPhone y Android reales.
 - Las pruebas automáticas también en WebKit (Safari).
 
@@ -151,7 +153,7 @@ piloto y la operación.
 |---|---|---|---|
 | 1 | Nombre del proyecto, ruta y esquema | — | **Decidido: `srp`** para los tres (D249) |
 | 2 | Proveedor de identidad | Llave CDMX, directorio institucional o cuentas propias | **Decidido: cuentas propias** con correo y contraseña, en una base de usuarios que construye el SRP; alta y restablecimiento por la Administración global, sin servicio de correo (D249). El SIA se inclina por el esquema propio. Quién opera las cuentas lo decidió Liber el 27-10-2026: dos cuentas de Administración global de la Secretaría (D337); falta que el SIA lo deje por escrito (`docs/ALINEACION-SIA.md`, decisión 3). Hay precedente: el Tablero de Categorías de Protección, instalado el 21-10-2026 con cuentas que opera la Secretaría (D324) |
-| 3 | Mapa base | Esri con cuenta y clave restringida al dominio; ortofoto propia por GeoServer; OpenStreetMap de respaldo | **Decidido: CARTO para calles y Esri gratuito para satélite**; la clave de CARTO la guarda el servidor (D251) |
+| 3 | Mapa base | Esri con cuenta y clave restringida al dominio; ortofoto propia por GeoServer; OpenStreetMap de respaldo | **Decidido: CARTO para calles y Esri gratuito para satélite**; la clave de CARTO la guarda el servidor (D251). **Cambió el 01-12-2026: Google sin cuenta en pantalla**, decisión de la Secretaría que el SIA instaló como su 1.0.6 (D355) |
 | 4 | Fotografías | Volumen de datos del servidor de aplicaciones; almacenamiento de objetos de la ADIP | **Decidido: archivos en el servidor de aplicaciones**, fuera de lo publicado (D295); la ampliación se solicita antes de la operación plena (apartado 7) |
 | 5 | Colonias | Las 1,837 del IECM 2022 o las 1,817 de `territorio` | **Decidido: las 1,837 del IECM 2022**, confirmadas con el archivo que entregó el SIA (D251) |
 | 6 | Módulo de plantación existente | Conservar, archivar o migrar su contenido | **Decidido: convive con el SRP** hasta que éste opere; entonces se carga como histórico (fila 16) o se archiva (D251) |
@@ -191,8 +193,9 @@ piloto y la operación.
 
 ## 9. Siguiente paso
 
-Que el SIA aplique la versión 1.0.5 (D352): la entrega `entrega-2026-11-22` del repositorio privado `srp-sia`, con la
-sección «Actualizar de la 1.0.1 a la 1.0.5» de su instructivo. Con eso, otra prueba corta en campo y el vaciado del
-servidor (D337); con el respaldo de las fotografías y la restauración de prueba confirmados, el piloto (fase 5). Girar el
+Que el SIA aplique la versión 1.0.7 (D356): la entrega `entrega-2026-12-06` del repositorio privado `srp-sia`, con la
+sección «Actualizar de la 1.0.6 a la 1.0.7» de su instructivo: el código cuando quiera, y el catálogo de especies el día
+del vaciado. Con eso, otra prueba corta en campo y el vaciado del servidor (D337), con el guion del catálogo de especies
+justo después (D354); con el respaldo de las fotografías y la restauración de prueba confirmados, el piloto (fase 5). Girar el
 mapa y un mapa base de mayor resolución van en la 1.1.0 (M573, M574).
 La pantalla de entradas y la última actividad de cada cuenta van después del piloto (M532).

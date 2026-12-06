@@ -575,7 +575,7 @@ anterior, GitHub no termina de publicar: esperar un par de minutos y volver a ab
 | # | Origen | Mejora | Prioridad | Estado | Nota |
 |---|---|---|---|---|---|
 | M573 | Prueba en campo (19-11-2026) | Girar el mapa con dos dedos, con una brújula para volver al norte | Media | Pendiente | Segunda etapa (1.1.0) |
-| M574 | Prueba en campo (19-11-2026) | Mapa base de mayor resolución y con más acercamiento | Media | Pendiente | Segunda etapa. Espera saber si el SIA tiene una ortofoto de la Ciudad y si se acepta un proveedor con clave y costo; ver M168 |
+| M574 | Prueba en campo (19-11-2026) | Mapa base de mayor resolución y con más acercamiento | Media | En curso | Desde el 01-12-2026 el mapa en pantalla es de Google sin cuenta (la 1.0.6 del SIA; en el proyecto, 1.0.7, D355). Falta ver en campo si basta, y la salida si Google lo bloquea: una llave de la Map Tiles API, con costo, o la ortofoto del SIA; ver M168 |
 | M46 | Android | Revisión corta en Android: versión, botón «atrás» con ventanas abiertas, calendario y hora, especies con teclado, precisión, foto, compartir PDF, aviso | Alta | Pendiente | Espera capturas |
 | M168 | Auditoría 360 | Bloque «Publicación ligera», lo que queda: capas con su propia versión (que no se vuelvan a descargar con cada versión de la app) y aligeradas; licencia del mapa base (M2, M4) | Media | Pendiente | Decisiones 3 y 5 de la lista del 26-09-2026. Originales y jsPDF, hechos en B102 |
 | M170 | Auditoría 360 | Bloque «Pruebas en iPhone»: GitHub Actions con Chromium y WebKit, pruebas de migración e integridad (M17, M18) | Media | En curso | Desde la 1.0.5 (B240, D320) las pruebas corren en GitHub en cada subida, con Chromium. Falta WebKit |

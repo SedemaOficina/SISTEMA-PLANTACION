@@ -4937,3 +4937,66 @@
     real: se conservan las cuentas y la configuración, y se borran los registros y las jornadas (el vaciado).
   · **El correo de la cuenta no va al repositorio**: el instructivo dice `-v cuenta=<correo>` y el SIA pone el suyo.
   · El comentario de la tabla `srp.especies` sigue diciendo «79 de arranque», para no meter un cambio de base.
+
+- **D355. El mapa base de Google que puso el SIA en su 1.0.6 pasa al proyecto, y el bloque 273 se entrega como 1.0.7
+  (bloque 274).** 06-12-2026.
+  · **Lo que se encontró al armar la entrega.** El SIA publicó el 01-12-2026, por su cuenta, una «1.0.6» en `srp-sia`
+    (etiqueta `entrega-2026-12-01`): el mapa base en pantalla pasa de Esri a Google sin cuenta, por decisión de la
+    Secretaría de ese día. Cambió `index.html` (la política de seguridad), `js/config.js` (`MAPA.GOOGLE`), `js/mapa.js`
+    (`pintarBase` elige el proveedor), `js/croquis.js` (el PDF sigue con Esri, con `CREDITO_ESRI`) y
+    `servidor-web/srp-cabeceras.conf` (`img-src` con `mt0`–`mt3.google.com` y `tile.googleapis.com`; `connect-src` con
+    `tile.googleapis.com`). El sitio ya dice 1.0.6. El proyecto no tenía nada de eso, y la entrega del bloque 273, que
+    iba a ser la 1.0.6, lo habría quitado al copiar `app/` encima.
+  · **Liber decidió conservar el mapa de Google** y entregar todo como **1.0.7**, encima de `entrega-2026-12-01`: la
+    1.0.6 del SIA fue el mapa de Google, y la nuestra pasó a 1.0.7. Los cinco archivos se trajeron tal cual, byte por
+    byte, de esa etiqueta (en `config.js` e `index.html`, sólo lo del mapa: su etapa y sus marcas `?v=` son las del
+    proyecto).
+  · **El riesgo, como lo dice el LEEME del SIA.** Los mosaicos sin llave son los que usa la propia página de Google
+    Maps: no es un servicio público, no tiene contrato ni soporte, **va contra los términos de Google** y puede dejar de
+    responder o bloquearse sin aviso. Ese día el mapa se queda sin imagen y el punto se coloca igual, con el GPS o a
+    mano. Las salidas ya están en `config.js`: una llave de la Map Tiles API (con cuenta de facturación de SEDEMA y
+    costo por uso) o `SIN_CUENTA: null` para volver a Esri. Con llave, si Google no da la sesión, también vuelve a Esri.
+    Lo decidido en D251 (CARTO para «Calles» y Esri para «Satélite») queda como la salida.
+  · **Las pruebas siguen al proveedor.** `pruebas/prueba.py` esperaba Esri en los créditos y en las capas; ahora espera
+    Google sin cuenta (`lyrs=y` y `lyrs=m`, «Google Maps» y «© Google») en los mapas de captura, revisión, detalle y
+    jornada, y comprueba aparte que con `SIN_CUENTA: null` vuelven las tres capas de Esri con «Powered by Esri», Vantor
+    y OpenStreetMap, y «Calles: Esri» en el plano. En computadora el crédito de Google cabe en un renglón y ya no hay
+    nada que desplegar: la prueba pide que, si cabe, no esconda nada, y prueba el despliegue con el de Esri. La
+    auditoría sigue comparando la política de seguridad de
+    `index.html` con la de `srp-cabeceras.conf`: las dos son las del SIA.
+  · M574 (mapa de mayor resolución) pasa a «En curso»: falta ver en campo si Google basta.
+
+- **D356. La entrega 1.0.7 al SIA: la 1.0.6 del SIA más la clave de especie y el catálogo de especies (bloque 274).**
+  06-12-2026.
+  · **Qué lleva.** Sobre `entrega-2026-12-01`: la aplicación (7 archivos distintos de la 1.0.6 del SIA, los mismos que
+    cambió el bloque 273; `mapa.js`, `croquis.js` y la política de seguridad, idénticos), `catalogos.ts` por el diff de
+    la actualización y el guion `db/srp/especies-2026-12-04.sql` (D353 y D354). El esquema de la base, las variables,
+    el servidor web y los manuales no cambian. La 1.0.6 del SIA no tocó el backend, así que la actualización se llama
+    `backend/srp-1.0.6-a-1.0.7.diff` y va sobre el `main` de `sia-backend` (después de `git fetch`, en `c113b68`), que
+    trae el módulo de la 1.0.5 (`642b02f`, 23-11-2026) con sus 22 archivos idénticos a los de esa entrega; sólo
+    `catalogos.ts` difiere del proyecto. Ese `main` ya trae dependencias nuevas del SIA (`@aws-sdk`), así que la
+    actualización se compiló en una copia con su propio `npm ci`.
+  · **Los datos de arranque, con las 83 especies.** `datos/srp-datos-arranque.sql` se generó otra vez con
+    `servidor/datos-arranque.js`, para que una instalación nueva tenga el mismo catálogo que la aplicación. Frente al de
+    la 1.0.6 cambian sólo las especies y su conteo; a los vehículos se les dejó la fecha de alta anterior (el generador
+    pone la del momento), para que esa parte quede idéntica. En la base ya instalada no se vuelven a correr: agregarían
+    las cuatro altas sin bitácora, y el guion se detendría. El instructivo lo dice. En una instalación nueva el guion no
+    hace falta: dice «ya tenía estos cambios».
+  · **Los manuales no cambian.** Dicen que la clave «la sugiere o la pone el sistema» y que una especie nueva «toma la
+    clave ESP siguiente», lo que sigue siendo cierto, y no nombran al proveedor del mapa. Su portada dice 1.0.5, y el
+    instructivo lo aclara.
+  · **El instructivo** parte del LEEME de la 1.0.6 del SIA y abre con «Actualizar de la 1.0.6 a la 1.0.7», en dos
+    partes. El código, cuando se quiera; el orden entre backend y aplicación no importa, porque la aplicación nueva manda
+    la clave que muestra y el backend de antes la toma, y la de antes guarda la que le devuelve el backend nuevo. El
+    catálogo, el día del cambio: respaldo → `vaciar-tras-prueba.sql` → `especies-2026-12-04.sql` con
+    `-v cuenta=<correo de una cuenta activa de la Administración global>` → vaciar `SRP_FOTOS_DIR`. Dice qué hacer si
+    una clave de ESP-0080 a ESP-0083 ya es de una especie de la prueba: eliminarla desde Catálogos y volver a correr el
+    guion. «La prueba real y el vaciado» lleva el mismo orden. Revertir es volver a publicar la `app/` de
+    `entrega-2026-12-01`, con el mismo mapa. La sección de la 1.0.6 queda como historia, con su riesgo, y la de la 1.0.1
+    a la 1.0.5 sale, porque su diff ya no viaja en el paquete.
+  · **El ensayo de instalación prueba el guion** (`pruebas/ensayo_instalacion.py`), con psql, como lo dice el
+    instructivo, después del vaciado. En la instalación nueva, no cambia nada. Con `--anterior` (la 1.0.6 del SIA),
+    sobre sus especies: sin cuenta y con una que no es de la Administración global, no toca nada; con una especie de la
+    prueba en ESP-0080 se detiene, y eliminada ésta, deja las 83 iguales a los datos de arranque.
+  · **Va a la etiqueta `entrega-2026-12-06`** del repositorio privado `srp-sia`. El correo para el SIA queda redactado
+    en `servidor/local/borradores/` (privado); lo manda Liber.

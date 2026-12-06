@@ -10,7 +10,7 @@ aquí, además de en `DECISIONES.md`. El detalle técnico de cada campo está en
 `datos/DICCIONARIO-DATOS.md`, que se genera de él); las reglas de la Fase 2 del esquema son las `S-nn`
 que se citan abajo.
 
-**La Etapa 1 quedó cerrada con la versión 0.9.41 (D249).** Estado al 22-11-2026: versión 1.0.5. El SIA instaló la 1.0.0 el 30-10-2026 y aplicó la 1.0.1 el 03-11-2026 (D337, D346, D347); la 1.0.5 trae lo que pidió la prueba en campo del 19-11-2026 (D348 a D352). Base del teléfono versión 12: `srp_db` en pruebas, `srp_sia` en la real.
+**La Etapa 1 quedó cerrada con la versión 0.9.41 (D249).** Estado al 06-12-2026: versión 1.0.7. El SIA instaló la 1.0.0 el 30-10-2026 y aplicó la 1.0.1 el 03-11-2026 (D337, D346, D347) y la 1.0.5, con lo que pidió la prueba en campo del 19-11-2026 (D348 a D352); la 1.0.6 la armó el SIA el 01-12-2026, con el mapa base de Google, y la 1.0.7 la trae al proyecto con la clave de especie que no se repite y el catálogo de especies del 04-12-2026 (D353 a D356). Base del teléfono versión 12: `srp_db` en pruebas, `srp_sia` en la real.
 
 **El servidor se construye en este proyecto**, en la carpeta `servidor/`, como módulo del backend central
 del SIA (`src/modulos/srp/`), con la forma de sus módulos (D277). Se
@@ -74,7 +74,7 @@ Ver `servidor/README.md`.
 
 ## 1. Qué construir en el servidor
 
-Lo que dice «Hecho» ya está en el servidor y en el paquete de la versión 1.0.5; el detalle, en
+Lo que dice «Hecho» ya está en el servidor y en el paquete de la versión 1.0.7; el detalle, en
 `servidor/README.md`. La última columna dice dónde vive cada regla en la aplicación.
 
 | # | Tema | Qué debe hacer el servidor | Estado | Dónde está hoy en el código |
@@ -146,7 +146,7 @@ no envía con la app cerrada: los datos salen cuando el cabo abre la app con se�
 ## 4. Qué debe entregar el SIA antes de operar
 
 - Las tres capas son definitivas y **están verificadas contra las del SIA** (D251): alcaldías y UGA del SIA, y colonias del IECM 2022 (1,837), que son la unidad oficial de reporte. Las claves de las ocho celdas UGA con prefijo distinto a su alcaldía son correctas (D249). Una capa nueva se carga con `herramientas/generar_capas.py`.
-- Mapa base de producción (D251): **CARTO para «Calles»** y **Esri, en su modalidad gratuita, para «Satélite»**; confirmar los términos de uso de cada uno. La clave de CARTO la guardará el servidor, en su configuración fuera del repositorio, y la app pedirá las teselas a través de él: nunca va en el código de la app ni en el repositorio. Ese paso falta en el servidor; hoy los dos mapas son de Esri. El dominio de cada proveedor que llegue directo al teléfono se agrega a la política de seguridad de `index.html`.
+- Mapa base de producción (D251): **CARTO para «Calles»** y **Esri, en su modalidad gratuita, para «Satélite»**; confirmar los términos de uso de cada uno. La clave de CARTO la guardará el servidor, en su configuración fuera del repositorio, y la app pedirá las teselas a través de él: nunca va en el código de la app ni en el repositorio. Ese paso falta en el servidor. **Desde la 1.0.7 el mapa en pantalla es de Google sin cuenta**, como lo puso el SIA en su 1.0.6 por decisión de la Secretaría del 01-12-2026 (D355): va contra los términos de Google y puede dejar de responder; las salidas son una llave de la Map Tiles API o volver a Esri (`SIN_CUENTA: null`), y lo de CARTO y Esri queda para entonces. El croquis del PDF sigue con Esri. El dominio de cada proveedor que llegue directo al teléfono se agrega a la política de seguridad de `index.html` y de `servidor-web/srp-cabeceras.conf`.
 - Convenio o carta responsiva con cada institución externa antes de darle cuentas; el sistema no guarda su referencia (D188), vive en el expediente.
 - Dónde viven las fotografías (archivo y disco) y su respaldo: viven fuera de la base y no entran a su respaldo. El espacio disponible alcanza para el piloto, no para la operación plena.
 - Límites del servidor web: tamaño de subida y peticiones por minuto.
@@ -167,7 +167,7 @@ no envía con la app cerrada: los datos salen cuando el cabo abre la app con se�
 | Cuentas de las personas (fila 31) | Cada proyecto guarda las suyas (lo construido: `srp.usuarios` con contraseñas) o el SIA tiene una tabla común con un solo acceso, y el SRP guarda sólo el perfil | Preguntar al SIA. El módulo Usuarios ya está conectado a las cuentas propias (D312); si el SIA elige la tabla común, se cambia como dice la fila 31. Quién las opera ya está decidido: dos cuentas de Administración global de la Secretaría (D337) |
 | Frutales (M343) | La marca ya está en el catálogo, «fruto comestible» (D252). Falta contar esos árboles en Supervisión y en los informes | Contarlos con el periodo y los filtros de siempre |
 
-Ya decididas (D249 a D251): colonias del IECM 2022 y capas verificadas; mapa base con CARTO y Esri; doble conteo entre instituciones (fila 8), histórico cargado a nombre de la
+Ya decididas (D249 a D251): colonias del IECM 2022 y capas verificadas; mapa base con CARTO y Esri (desde la 1.0.7, en pantalla, Google sin cuenta: D355); doble conteo entre instituciones (fila 8), histórico cargado a nombre de la
 Administración global (fila 16), prioridad congelada con el árbol y con la jornada (fila 19, D250), acceso con cuentas propias
 y restablecimiento sólo por la Administración global (fila 28, D250). Repositorio: el nuevo y limpio, con el
 mismo nombre, existe desde el 02-10-2026 (Bloque 148); su historial no trae archivos originales del SIA ni

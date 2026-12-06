@@ -78,14 +78,14 @@ SRP.mapa = {
       intervenidas: () => { const j = SRP.activa && SRP.activa.jornada; return j ? SRP.prioritarias.coloniaDeJornada(Object.values(this.plantados).map(p => p.registro), j) : {}; } });
   },
 
-  /* CRÉDITO DEL MAPA, en todos los mapas: Leaflet, «Powered by Esri» —que Esri pide
-     no ocultar— y el crédito de cada capa tal como lo declara su servicio. En teléfono va en un
-     renglón que termina en «…»; al tocarlo se ve completo. */
   /* ---------- Mapa base: satélite o calles ---------- */
 
   /* Todos los mapas usan el mismo mapa base, el que la persona eligió con el botón de capas:
      «satelite» (imagen con nombres de calles y lugares) o «calles» (sólo el plano). Se recuerda en
-     el dispositivo. `op`: { capa: opciones de Leaflet para cada capa, alCrearBase(capa) }. */
+     el dispositivo. `op`: { capa: opciones de Leaflet para cada capa, alCrearBase(capa) }.
+     PROVEEDOR (config.js, MAPA.GOOGLE). Con llave, la API de Google, que pide una sesión por la red:
+     el mapa base se pinta un momento después que el mapa, y si no llega va Esri. Sin llave, Google
+     sin cuenta; si eso también se quita (SIN_CUENTA: null), Esri. */
   CLAVE_BASE: 'srp_mapa_base',
   bases: new Map(),
   base: null,
@@ -94,18 +94,33 @@ SRP.mapa = {
     return this.base === 'calles' ? 'calles' : 'satelite';
   },
   ponerBase(m, op) {
-    this.bases.set(m, { capas: [], op: op || {} });
+    const reg = { capas: [], op: op || {}, vuelta: 0, proveedor: null };
+    this.bases.set(m, reg);
+    // Un mapa quitado (la ficha se cerró) se suelta: la sesión que aún venga en camino ya no lo pinta
+    m.on('unload', () => { clearTimeout(reg.esperaVista); if (this.bases.get(m) === reg) this.bases.delete(m); });
+    this.vigilarConexion();
     this.pintarBase(m);
   },
-  pintarBase(m) {
+  async pintarBase(m) {
     const reg = this.bases.get(m), c = SRP.CONFIG.MAPA;
     if (!reg) return;
+    const tipo = this.baseElegida(), vuelta = ++reg.vuelta;
+    const sesion = await this.sesionGoogle(tipo);
+    // Mientras llegaba la sesión se eligió otra base o se cerró el mapa: esta vuelta ya no vale
+    if (reg.vuelta !== vuelta || this.bases.get(m) !== reg) return;
     reg.capas.forEach(capa => m.removeLayer(capa));
-    reg.capas = (this.baseElegida() === 'calles' ? c.CAPAS_CALLES : c.CAPAS).map(def => {
-      const capa = L.tileLayer(def.url, Object.assign({ attribution: def.atribucion, maxZoom: c.ZOOM_MAX }, reg.op.capa || {}));
+    this.soltarCreditoGoogle(m, reg);
+    // Con llave, la API de Google; sin llave, Google sin cuenta (config.js explica el riesgo); si no, Esri
+    const libre = !sesion && !c.GOOGLE.LLAVE && c.GOOGLE.SIN_CUENTA ? c.GOOGLE.SIN_CUENTA[tipo] : null;
+    reg.proveedor = sesion ? 'google' : libre ? 'google-sin-cuenta' : 'esri';
+    m.attributionControl.setPrefix(this.PREFIJO + ' | ' + (sesion || libre ? c.GOOGLE.CREDITO_PROVEEDOR : c.CREDITO_ESRI));
+    const defs = sesion ? [this.capaGoogle(sesion)] : libre ? [libre] : (tipo === 'calles' ? c.CAPAS_CALLES : c.CAPAS);
+    reg.capas = defs.map(def => {
+      const capa = L.tileLayer(def.url, Object.assign({ attribution: def.atribucion, maxZoom: c.ZOOM_MAX }, def.opciones || {}, reg.op.capa || {}));
       if (def.base && reg.op.alCrearBase) reg.op.alCrearBase(capa);
       return capa.addTo(m);
     });
+    if (sesion) this.seguirCreditoGoogle(m, reg, sesion);
   },
   // Cambia el mapa base de todos los mapas abiertos; los que ya no están en pantalla se sueltan
   cambiarBase(base) {
@@ -113,9 +128,120 @@ SRP.mapa = {
     try { localStorage.setItem(this.CLAVE_BASE, this.base); } catch (e) { /* sin almacenamiento: vale mientras la página siga abierta */ }
     this.bases.forEach((reg, m) => { if (m._container && document.body.contains(m._container)) this.pintarBase(m); else this.bases.delete(m); });
   },
+  // Un mapa que se quedó en Esri porque no había red vuelve a Google en cuanto la hay
+  vigilarConexion() {
+    if (this._vigila) return;
+    this._vigila = true;
+    window.addEventListener('online', () => {
+      if (!SRP.CONFIG.MAPA.GOOGLE.LLAVE) return;
+      this.bases.forEach((reg, m) => { if (reg.proveedor === 'esri') this.pintarBase(m); });
+    });
+  },
 
+  /* ---------- Google: sesión, mosaicos y crédito ---------- */
+
+  /* Las peticiones a Google dicen el origen del sitio (sin la ruta): la llave está restringida a
+     ese dominio y, con el «no-referrer» del resto del SRP, Google la rechazaría. */
+  REFERENTE_GOOGLE: 'strict-origin',
+  CLAVE_SESION: 'srp_google_sesion_',
+  _memoria: {},     // la sesión vigente de cada tipo, por si el dispositivo no deja guardar
+  _pedidas: {},     // la petición en curso de cada tipo: varios mapas a la vez piden una sola
+
+  // Devuelve { session, vence, llave } o null (sin llave, sin red o Google la negó: va Esri)
+  sesionGoogle(tipo) {
+    const g = SRP.CONFIG.MAPA.GOOGLE;
+    if (!g.LLAVE || typeof fetch !== 'function') return Promise.resolve(null);
+    const vigente = this.sesionGuardada(tipo);
+    if (vigente) return Promise.resolve(vigente);
+    if (!this._pedidas[tipo]) {
+      this._pedidas[tipo] = this.pedirSesion(tipo).then(s => { delete this._pedidas[tipo]; return s; });
+    }
+    return this._pedidas[tipo];
+  },
+  sesionGuardada(tipo) {
+    const g = SRP.CONFIG.MAPA.GOOGLE;
+    let s = this._memoria[tipo];
+    if (!s) { try { s = JSON.parse(localStorage.getItem(this.CLAVE_SESION + tipo) || 'null'); } catch (e) { s = null; } }
+    // La de otra llave no sirve; la que está por vencer tampoco
+    if (!s || s.llave !== g.LLAVE || !s.session || !(s.vence - Date.now() > g.RENOVAR_ANTES_MS)) return null;
+    this._memoria[tipo] = s;
+    return s;
+  },
+  async pedirSesion(tipo) {
+    const g = SRP.CONFIG.MAPA.GOOGLE, ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), g.ESPERA_MS);
+    try {
+      const r = await fetch(g.URL_SESION + '?key=' + encodeURIComponent(g.LLAVE), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ language: g.IDIOMA, region: g.REGION }, g.SESIONES[tipo])),
+        referrerPolicy: this.REFERENTE_GOOGLE, cache: 'no-store', signal: ctrl.signal
+      });
+      if (!r.ok) { console.warn('[SRP] Google no dio la sesión del mapa (' + r.status + '); se usa Esri.'); return null; }
+      const d = await r.json();
+      if (!d || !d.session) return null;
+      // `expiry` son segundos desde 1970, en texto. Si no viniera, la sesión se usa sólo hoy
+      const vence = Number(d.expiry) * 1000 || Date.now() + 2 * g.RENOVAR_ANTES_MS;
+      const s = { session: d.session, vence, llave: g.LLAVE };
+      this._memoria[tipo] = s;
+      try { localStorage.setItem(this.CLAVE_SESION + tipo, JSON.stringify(s)); } catch (e) { /* sin almacenamiento: vale mientras la página siga abierta */ }
+      return s;
+    } catch (e) {
+      return null;   // sin red o se agotó la espera
+    } finally {
+      clearTimeout(t);
+    }
+  },
+  capaGoogle(sesion) {
+    const g = SRP.CONFIG.MAPA.GOOGLE;
+    return {
+      url: g.URL_MOSAICO + '?session=' + encodeURIComponent(sesion.session) + '&key=' + encodeURIComponent(g.LLAVE),
+      atribucion: '', base: true, opciones: { referrerPolicy: this.REFERENTE_GOOGLE }
+    };
+  },
+
+  /* El crédito de los datos de Google depende de lo que se ve: se le pregunta cada vez que el mapa
+     se detiene (con una pausa, para no preguntar en cada arrastre) y se cambia en el pie del mapa. */
+  seguirCreditoGoogle(m, reg, sesion) {
+    const g = SRP.CONFIG.MAPA.GOOGLE;
+    reg.sesion = sesion;
+    const preguntar = async () => {
+      if (this.bases.get(m) !== reg || reg.sesion !== sesion) return;
+      const b = m.getBounds();
+      const url = g.URL_VISTA + '?session=' + encodeURIComponent(sesion.session) + '&key=' + encodeURIComponent(g.LLAVE) +
+        '&zoom=' + Math.round(m.getZoom()) + '&north=' + b.getNorth().toFixed(5) + '&south=' + b.getSouth().toFixed(5) +
+        '&east=' + b.getEast().toFixed(5) + '&west=' + b.getWest().toFixed(5);
+      if (url === reg.urlVista) return;
+      reg.urlVista = url;
+      try {
+        const r = await fetch(url, { referrerPolicy: this.REFERENTE_GOOGLE, cache: 'no-store' });
+        if (!r.ok) return;
+        const d = await r.json();
+        if (this.bases.get(m) !== reg || reg.sesion !== sesion) return;
+        if (reg.textoGoogle) m.attributionControl.removeAttribution(reg.textoGoogle);
+        reg.textoGoogle = d && d.copyright ? SRP.mapa.escapar(String(d.copyright)) : null;
+        if (reg.textoGoogle) m.attributionControl.addAttribution(reg.textoGoogle);
+      } catch (e) { reg.urlVista = null; /* sin red: se vuelve a preguntar en el siguiente movimiento */ }
+    };
+    reg.alMover = () => { clearTimeout(reg.esperaVista); reg.esperaVista = setTimeout(preguntar, 400); };
+    m.on('moveend resize', reg.alMover);
+    preguntar();
+  },
+  soltarCreditoGoogle(m, reg) {
+    if (reg.alMover) m.off('moveend resize', reg.alMover);
+    clearTimeout(reg.esperaVista);
+    if (reg.textoGoogle) m.attributionControl.removeAttribution(reg.textoGoogle);
+    reg.alMover = reg.textoGoogle = reg.urlVista = reg.sesion = null;
+  },
+  // El crédito entra al pie como HTML: lo que manda Google va como texto
+  escapar(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); },
+
+  /* CRÉDITO DEL MAPA, en todos los mapas: Leaflet, el del proveedor («Google Maps» o
+     «Powered by Esri», que ninguno permite ocultar) y el de los datos que se ven. En teléfono va
+     en un renglón que termina en «…»; al tocarlo se ve completo. El del proveedor lo pone
+     pintarBase, porque depende de cuál respondió. */
+  PREFIJO: '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>',
   ponerCredito(m) {
-    m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a> | ' + SRP.CONFIG.MAPA.CREDITO_PROVEEDOR);
+    m.attributionControl.setPrefix(this.PREFIJO);
     const credito = m.attributionControl.getContainer();
     credito.setAttribute('title', 'Toque para ver el crédito completo');
     credito.addEventListener('click', (e) => {
