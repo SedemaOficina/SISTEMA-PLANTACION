@@ -15,10 +15,10 @@ import openpyxl
 import openpyxl.utils
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FUENTE = os.path.join(RAIZ, 'originales', '16._Registro_plantaciones_catalogos_05_10_2026.xlsx')
+FUENTE = os.path.join(RAIZ, 'originales', '16._Registro_plantaciones_catalogos_04_12_2026.xlsx')
 SALIDA = os.path.join(RAIZ, 'assets', 'catalogos', 'catalogo-especies.js')
 FECHA_CORTE = '2026-09-22'          # fecha de verificación contra EncicloVida, según el diccionario
-VERSION = '2026-10-05'              # se sube cada vez que cambia el Excel
+VERSION = '2026-12-04'              # se sube cada vez que cambia el Excel
 
 CAMPOS = ['id_especie', 'genero', 'especie', 'nombre_cientifico', 'nombre_comun', 'otros_nombres_comunes',
           'tipo_distribucion', 'id_snib', 'formadecrecimiento', 'paleta_vegetal', 'fruto_comestible', 'id_enciclovida',

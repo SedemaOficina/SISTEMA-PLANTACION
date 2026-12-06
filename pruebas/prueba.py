@@ -602,8 +602,8 @@ with sync_playwright() as p:
 
     pg.fill('#campo-especie','fraxinus'); pg.wait_for_timeout(120)
     ok(pg.locator('.combo-opcion').count()==2 and 'Fresno' in pg.inner_text('#lista-especies'),'el autocompletado busca por nombre científico')
-    # Catálogo real: 79 especies con clave ESP-0000, y se busca también por los otros nombres comunes
-    ok(pg.evaluate("SRP.ref.deTipo('especie', true).length")==79 and pg.evaluate("SRP.CATALOGO_ESPECIES.meta.total")==79,'el catálogo es el real del SIA: 79 especies')
+    # Catálogo real: 83 especies con clave ESP-0000, y se busca también por los otros nombres comunes
+    ok(pg.evaluate("SRP.ref.deTipo('especie', true).length")==83 and pg.evaluate("SRP.CATALOGO_ESPECIES.meta.total")==83,'el catálogo es el real del SIA: 83 especies')
     pg.fill('#campo-especie','acecintle'); pg.wait_for_timeout(120)
     ok(pg.locator('.combo-opcion[data-id="ESP-0001"]').count()==1 and 'también: Acecintle' in pg.inner_text('#lista-especies'),'busca por otro nombre común y dice por cuál coincidió: '+pg.inner_text('.combo-opcion[data-id="ESP-0001"]').replace('\n',' '))
     pg.fill('#campo-especie','fresno'); pg.wait_for_timeout(120)
@@ -1561,7 +1561,7 @@ with sync_playwright() as p:
     ok(pg.locator('#cat-errores li').count()==2,'se bloquean nombre y clave repetidos')
     pg.click('#btn-cat-cerrar'); pg.wait_for_timeout(200)
     pg.click('#cat-tipos .chip[data-tipo=especie]'); pg.wait_for_timeout(400)
-    ok(pg.locator('#tabla-catalogo tbody tr').count()==79 and 'Distribución' in pg.inner_text('#tabla-catalogo thead'),'la tabla lista las 79 especies con su distribución')
+    ok(pg.locator('#tabla-catalogo tbody tr').count()==83 and 'Distribución' in pg.inner_text('#tabla-catalogo thead'),'la tabla lista las 83 especies con su distribución')
     # Forma de crecimiento con botones de opción múltiple
     pg.click('#btn-cat-agregar'); pg.wait_for_timeout(300)
     ok(pg.locator('#cat-forma-botones .chip').count()==6 and pg.locator('#cat-forma-botones .chip[aria-pressed=true]').count()==0,'la forma de crecimiento se elige con seis botones, ninguno marcado al dar de alta')
@@ -1581,7 +1581,7 @@ with sync_playwright() as p:
     pg.evaluate("SRP.app.mostrarVista('catalogos')"); pg.wait_for_timeout(300)
     pg.fill('#cat-buscar','quercus'); pg.wait_for_timeout(200)
     ok(pg.locator('#tabla-catalogo tbody tr').count()==4,'el buscador de especies encuentra los cuatro Quercus')
-    ok(pg.inner_text('#cat-cuenta').strip()=='4 de 79 especies','y el contador dice cuántos coinciden: '+pg.inner_text('#cat-cuenta'))
+    ok(pg.inner_text('#cat-cuenta').strip()=='4 de 83 especies','y el contador dice cuántos coinciden: '+pg.inner_text('#cat-cuenta'))
     pg.click('#tabla-catalogo tbody tr >> nth=0 >> .c-titulo'); pg.wait_for_timeout(300)
     ok(pg.is_visible('#dlg-catalogo') and pg.evaluate("!!document.getElementById('btn-cat-guardar').closest('.dialogo-pie')"),'tocar la tarjeta abre la edición, con Guardar al pie')
     pg.click('#btn-cat-cerrar'); pg.wait_for_timeout(200)
@@ -1591,7 +1591,7 @@ with sync_playwright() as p:
     pg.fill('#cat-buscar',''); pg.wait_for_timeout(200)
     # Alta de especie: clave consecutiva fija, campos del SNIB opcionales, género y epíteto derivados
     pg.click('#btn-cat-agregar'); pg.wait_for_timeout(200)
-    ok(pg.input_value('#cat-clave')=='ESP-0080' and pg.evaluate("document.getElementById('cat-clave').readOnly"),'la clave de una especie nueva es el consecutivo ESP-0080 y no se escribe')
+    ok(pg.input_value('#cat-clave')=='ESP-0084' and pg.evaluate("document.getElementById('cat-clave').readOnly"),'la clave de una especie nueva es el consecutivo ESP-0084 y no se escribe')
     pg.fill('#cat-nombre','Especie de prueba'); pg.fill('#cat-cientifico','quercus mala')
     pg.fill('#cat-snib','12345'); pg.fill('#cat-enciclovida','abc')
     pg.click('#form-catalogo button[type=submit]'); pg.wait_for_timeout(300)
@@ -1600,8 +1600,8 @@ with sync_playwright() as p:
     pg.fill('#cat-cientifico','Genus prueba'); pg.fill('#cat-snib','99999angio'); pg.fill('#cat-enciclovida','123456')
     pg.select_option('#cat-distribucion','Exótica'); pg.fill('#cat-otros-nombres','Nombre uno,  Nombre dos ,'); pg.fill('#cat-forma','Árbol, Arbusto')
     pg.click('#form-catalogo button[type=submit]'); pg.wait_for_timeout(400)
-    nueva=pg.evaluate("SRP.ref.catalogoPorId['ESP-0080']")
-    ok(nueva and nueva['id']=='ESP-0080' and nueva['clave']=='ESP-0080' and nueva['paleta_vegetal']=='No' and nueva['fruto_comestible']=='Por determinar' and nueva['nombre_cientifico']=='Genus prueba' and 'genero' not in nueva and 'especie' not in nueva and nueva['tipo_distribucion']=='Exótica'
+    nueva=pg.evaluate("SRP.ref.catalogoPorId['ESP-0084']")
+    ok(nueva and nueva['id']=='ESP-0084' and nueva['clave']=='ESP-0084' and nueva['paleta_vegetal']=='No' and nueva['fruto_comestible']=='Por determinar' and nueva['nombre_cientifico']=='Genus prueba' and 'genero' not in nueva and 'especie' not in nueva and nueva['tipo_distribucion']=='Exótica'
        and nueva['otros_nombres_comunes']=='Nombre uno, Nombre dos' and nueva['id_snib']=='99999ANGIO' and nueva['id_enciclovida']==123456 and nueva['formadecrecimiento']=='Árbol, Arbusto',
        'la especie nueva se guarda con id = clave, su nombre científico (sin copiar género ni epíteto) y los campos del SNIB limpios: %s' % (nueva and {k:nueva.get(k) for k in ('id','nombre_cientifico','id_snib','id_enciclovida','otros_nombres_comunes')}))
     pg.fill('#cat-buscar','prueba'); pg.wait_for_timeout(200)
@@ -1610,6 +1610,20 @@ with sync_playwright() as p:
     ok(pg.locator('.estado-texto[data-activo=false]').count()>=1 and getComputedStyle_punto(pg)=='8px','una especie se puede desactivar, y su marca «Inactivo» lleva su punto')
     ok(pg.evaluate("(() => { const f=SRP.formulario; f.el('campo-especie').value='Genus prueba'; f.estado.especieId=null; f.filtrarEspecies(); const t=f.el('lista-especies').innerText; f.cerrarCombo(); f.el('campo-especie').value=''; return !t.includes('Genus prueba'); })()"),'y una especie inactiva no se ofrece en el formulario')
     pg.fill('#cat-buscar',''); pg.wait_for_timeout(200)
+    # La clave de una especie eliminada no se vuelve a dar, aunque fuera la última: la recuerda la bitácora
+    pg.click('#btn-cat-agregar'); pg.wait_for_timeout(200)
+    sugerida=pg.input_value('#cat-clave')
+    pg.fill('#cat-nombre','Especie para eliminar'); pg.fill('#cat-cientifico','Genus eliminanda')
+    pg.click('#cat-paleta-botones .chip[data-valor="No"]'); pg.click('#cat-fruto-botones .chip[data-valor="No"]')
+    pg.click('#form-catalogo button[type=submit]'); pg.wait_for_timeout(400)
+    dada=pg.evaluate("id => !!SRP.ref.catalogoPorId[id]", sugerida)
+    pg.evaluate("id => { SRP.catalogos.eliminar(SRP.ref.catalogoPorId[id]); }", sugerida); pg.wait_for_selector('#dlg-confirmar[open]', timeout=8000)
+    confirmar_escribiendo(pg, 'ELIMINAR'); pg.wait_for_timeout(800)
+    pg.click('#btn-cat-agregar'); pg.wait_for_timeout(300)
+    otra=pg.input_value('#cat-clave')
+    ok(re.match(r'^ESP-\d{4}$', sugerida) and dada and not pg.evaluate("id => !!SRP.ref.catalogoPorId[id]", sugerida) and otra=='ESP-%04d' % (int(sugerida[4:])+1),
+       'eliminada la última especie (%s), el alta siguiente no vuelve a dar su clave: %s' % (sugerida, otra))
+    pg.click('#btn-cat-cerrar'); pg.wait_for_timeout(200)
 
     # ---------- ADMINISTRACIÓN: usuarios ----------
     pg.click('.pestana[data-vista=configuracion]'); pg.wait_for_timeout(300); pg.click('.cfg-tarjeta[data-ir=usuarios]'); pg.wait_for_timeout(500)   # desde el menú de la cuenta
@@ -4480,7 +4494,7 @@ with sync_playwright() as p:
     ok(dup50==[True,'registros'],'con datos de prueba no hay tarjeta de posibles duplicados, y su vista no se abre: %s' % dup50)
     ok('Configuración' not in m50 and 'Catálogos' not in m50 and 'Usuarios' not in m50,'el menú de la cuenta no trae Configuración, Catálogos ni Usuarios: se entra por la barra: %s' % m50)
     ok([x[:2] for x in t50]==[['usuarios','Usuarios'],['catalogos','Catálogos'],['parametros','Parámetros'],['cambios','Registro de cambios'],['carga','Carga masiva'],['acerca','Acerca del sistema']]
-       and t50[0][2]=='13 cuentas' and t50[1][2]=='7 programas · 7 instituciones · 79 especies' and t50[2][2]=='11 valores · sólo consulta' and t50[3][2]=='Sin cambios todavía' and t50[4][2]=='Plantilla, revisión y carga' and t50[5][2].startswith('Versión '),
+       and t50[0][2]=='13 cuentas' and t50[1][2]=='7 programas · 7 instituciones · 83 especies' and t50[2][2]=='11 valores · sólo consulta' and t50[3][2]=='Sin cambios todavía' and t50[4][2]=='Plantilla, revisión y carga' and t50[5][2].startswith('Versión '),
        'Configuración muestra seis tarjetas con su resumen al día: %s' % t50)
     # Cada tarjeta lleva a su apartado y éste vuelve a Configuración
     ida50=[]
@@ -4555,7 +4569,7 @@ with sync_playwright() as p:
     with pg51.expect_download() as d51: pg51.click('#btn-cat-excel')
     d51.value.save_as(sal('especies51.xlsx')); w51=_xl51.load_workbook(sal('especies51.xlsx')); h51=w51['especies']
     # El libro de origen vive en originales/, fuera de git: en un equipo sin esa carpeta (GitHub) no se compara
-    ruta_o51=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'originales','16._Registro_plantaciones_catalogos_05_10_2026.xlsx')
+    ruta_o51=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'originales','16._Registro_plantaciones_catalogos_04_12_2026.xlsx')
     if os.path.exists(ruta_o51):
         o51=_xl51.load_workbook(ruta_o51)
         val51=lambda h: [[('' if c is None else c) for c in r] for r in h.iter_rows(values_only=True)]
@@ -4563,12 +4577,12 @@ with sync_playwright() as p:
         ok(ex51 and d51.value.suggested_filename.startswith('CGO_ESPECIES_REFORESTACION_URBANA_') and w51.sheetnames==o51.sheetnames==['especies','diccionario_datos','catalogos'],
            'Catálogos › Especies descarga el catálogo con el nombre y las tres hojas del libro de origen; en otros catálogos no aparece el botón: %s' % w51.sheetnames)
         ok(val51(h51)==lim51(val51(o51['especies'])) and [h51.column_dimensions[l].width for l in 'ABCDEFGHIJKLM']==[o51['especies'].column_dimensions[l].width for l in 'ABCDEFGHIJKLM'],
-           'la hoja «especies» sale igual que la del original: mismas trece columnas, mismos nombres de campo, las 79 especies con género, especie, paleta vegetal, fruto comestible y nota de discrepancia, y los mismos anchos')
+           'la hoja «especies» sale igual que la del original: mismas trece columnas, mismos nombres de campo, las 83 especies con género, especie, paleta vegetal, fruto comestible y nota de discrepancia, y los mismos anchos')
         ok(val51(w51['diccionario_datos'])==val51(o51['diccionario_datos']) and [r[:4] for r in val51(w51['catalogos']) if any(r)]==[r[:4] for r in val51(o51['catalogos']) if any(r)],
            'las hojas «diccionario_datos» y «catalogos» van como en el original, con la cuenta de especies por valor al día')
     else:
-        ok(ex51 and d51.value.suggested_filename.startswith('CGO_ESPECIES_REFORESTACION_URBANA_') and w51.sheetnames==['especies','diccionario_datos','catalogos'] and h51.max_row==80,
-           'Catálogos › Especies descarga el catálogo con su nombre, sus tres hojas y las 79 especies: %s' % w51.sheetnames)
+        ok(ex51 and d51.value.suggested_filename.startswith('CGO_ESPECIES_REFORESTACION_URBANA_') and w51.sheetnames==['especies','diccionario_datos','catalogos'] and h51.max_row==84,
+           'Catálogos › Especies descarga el catálogo con su nombre, sus tres hojas y las 83 especies: %s' % w51.sheetnames)
         ok(True, 'sin originales/ en este equipo: la hoja «especies» no se compara con el libro de origen')
         ok(True, 'sin originales/ en este equipo: «diccionario_datos» y «catalogos» no se comparan con el libro de origen')
     # Plantilla
@@ -4576,12 +4590,12 @@ with sync_playwright() as p:
     with pg51.expect_download() as d51: pg51.click('#btn-carga-plantilla')
     d51.value.save_as(sal('plantilla51.xlsx')); w51=_xl51.load_workbook(sal('plantilla51.xlsx'))
     ok(w51.sheetnames==['Árboles','Instrucciones','Especies','Programas','Instituciones'] and [c.value for c in w51['Árboles'][1]]==['Latitud','Longitud','Nombre científico','Fecha de plantación','Programa','Tipo de institución','Institución']
-       and w51['Árboles'].max_row==1 and w51['Especies'].max_row==80 and w51['Programas'].max_row==7 and w51['Instituciones'].max_row==8,
+       and w51['Árboles'].max_row==1 and w51['Especies'].max_row==84 and w51['Programas'].max_row==7 and w51['Instituciones'].max_row==8,
        'la plantilla trae la hoja para llenar, las instrucciones y las listas válidas de especies, programas e instituciones: %s' % w51.sheetnames)
     va51=w51['Árboles'].data_validations.dataValidation
     ins51=' '.join(str(c.value) for f in w51['Instrucciones'].iter_rows() for c in f if c.value)
     ok(len(va51)==4 and sorted(str(v.sqref) for v in va51)==['C2:C5001','E2:E5001','F2:F5001','G2:G5001'] and all(v.errorStyle=='warning' for v in va51)
-       and any("'Especies'!$A$2:$A$80" in v.formula1 for v in va51) and w51['Árboles'].auto_filter.ref=='A1:G1'
+       and any("'Especies'!$A$2:$A$84" in v.formula1 for v in va51) and w51['Árboles'].auto_filter.ref=='A1:G1'
        and '5,000 renglones: es la carga histórica, de una sola vez' in ins51 and 'carga histórica' in ins51 and 'se eligen de una lista' in ins51,
        'en «Árboles», nombre científico, programa, tipo e institución se eligen de una lista (avisa sin impedir), la hoja trae filtro y las instrucciones dicen el límite y a nombre de quién quedan: %s' % [str(v.sqref) for v in va51])
     # Revisión de un Excel con renglones buenos y malos
@@ -6840,8 +6854,8 @@ with sync_playwright() as p:
     d84 = pg84.evaluate("""() => { const e = SRP.ref.deTipo('especie', false), x = id => SRP.ref.catalogoPorId[id];
       return [e.length, e.filter(c => c.paleta_vegetal === 'No').map(c => c.id).sort().join(','), e.filter(c => c.fruto_comestible === 'Sí').length,
         e.every(c => ['Sí', 'No'].includes(c.paleta_vegetal) && ['Sí', 'No', 'Por determinar'].includes(c.fruto_comestible)), x('ESP-0078').nombre, x('ESP-0078').fruto_comestible]; }""")
-    ok(d84 == [79, 'ESP-0077,ESP-0078,ESP-0079', 16, True, 'Peral', 'Sí'],
-       'el catálogo trae 79 especies: tres fuera de la paleta (Níspero, Peral y Ciruelo), 16 con fruto comestible, y todas con las dos respuestas: %s' % d84)
+    ok(d84 == [83, 'ESP-0077,ESP-0078,ESP-0079,ESP-0080,ESP-0081,ESP-0082,ESP-0083', 17, True, 'Peral', 'Sí'],
+       'el catálogo trae 83 especies: siete fuera de la paleta (Níspero, Peral, Ciruelo y las cuatro altas del vivero), 17 con fruto comestible, y todas con las dos respuestas: %s' % d84)
     pg84.evaluate("SRP.app.mostrarVista('catalogos')"); pg84.wait_for_timeout(400)
     pg84.click('#cat-tipos .chip[data-tipo=especie]'); pg84.wait_for_timeout(500)
     m84 = pg84.evaluate("""() => { const fila = id => document.querySelector('#tabla-catalogo tr[data-id="' + id + '"]');
@@ -6858,7 +6872,7 @@ with sync_playwright() as p:
     f84 += [pg84.is_hidden('#caja-cat-filtro-especie')]
     pg84.click('#cat-tipos .chip[data-tipo=especie]'); pg84.wait_for_timeout(400)
     f84 += [pg84.input_value('#cat-filtro-especie'), pg84.locator('#tabla-catalogo tbody tr').count()]
-    ok(f84 == [16, '16 de 79 especies', 3, '3 de 79 especies', True, '', 79],
+    ok(f84 == [17, '17 de 83 especies', 7, '7 de 83 especies', True, '', 83],
        '«Mostrar» deja sólo las de fruto comestible o sólo las de fuera de la paleta, con su cuenta; en otro catálogo no aparece y al volver empieza en «Todas»: %s' % f84)
     # Alta: las dos preguntas sin respuesta de inicio; las dos son obligatorias
     pg84.click('#btn-cat-agregar'); pg84.wait_for_timeout(300)
@@ -6870,7 +6884,7 @@ with sync_playwright() as p:
     pg84.click('#cat-paleta-botones .chip[data-valor="Sí"]'); pg84.click('#cat-fruto-botones .chip[data-valor="No"]'); pg84.click('#cat-fruto-botones .chip[data-valor="Sí"]'); pg84.wait_for_timeout(100)
     e84 += [pg84.is_visible('#cat-paleta-error'), pg84.locator('#cat-fruto-botones .chip[aria-pressed=true]').count(), pg84.input_value('#cat-fruto')]
     pg84.click('#form-catalogo button[type=submit]'); pg84.wait_for_timeout(500)
-    n84 = pg84.evaluate("(() => { const e = SRP.ref.catalogoPorId['ESP-0080']; return e && [e.nombre, e.paleta_vegetal, e.fruto_comestible]; })()")
+    n84 = pg84.evaluate("(() => { const e = SRP.ref.catalogoPorId['ESP-0084']; return e && [e.nombre, e.paleta_vegetal, e.fruto_comestible]; })()")
     ok(a84 == [['Sí', 'No'], ['Sí', 'No', 'Por determinar'], 0] and e84 == [2, True, True, False, 1, 'Sí'] and n84 == ['Especie B179', 'Sí', 'Sí'],
        'al dar de alta, paleta vegetal (Sí, No) y fruto comestible (Sí, No, Por determinar) empiezan sin respuesta y son obligatorias; se elige una por pregunta y se guarda: %s · %s · %s' % (a84, e84, n84))
     # Editar: la respuesta guardada viene marcada y el cambio queda en la bitácora con su nombre de pantalla
@@ -6884,11 +6898,11 @@ with sync_playwright() as p:
     # Un teléfono que ya tenía capturas recibe las especies nuevas y las dos respuestas sin perder nada
     c84 = pg84.evaluate("""async () => {
       const vieja = Object.assign({}, SRP.ref.catalogoPorId['ESP-0029']); delete vieja.paleta_vegetal; delete vieja.fruto_comestible;
-      const propia = Object.assign({}, SRP.ref.catalogoPorId['ESP-0080']); delete propia.paleta_vegetal; delete propia.fruto_comestible;
+      const propia = Object.assign({}, SRP.ref.catalogoPorId['ESP-0084']); delete propia.paleta_vegetal; delete propia.fruto_comestible;
       await SRP.almacen._tx(SRP.almacen.TABLAS_CATALOGO, 'readwrite', tx => { SRP.almacen.ponerCatalogo(tx, vieja); SRP.almacen.ponerCatalogo(tx, propia); SRP.almacen.quitarCatalogo(tx, SRP.ref.catalogoPorId['ESP-0079']); });
       await SRP.almacen.completarCatalogos(); await SRP.ref.recargar();
       const x = id => SRP.ref.catalogoPorId[id];
-      return [x('ESP-0029').paleta_vegetal, x('ESP-0029').fruto_comestible, !!x('ESP-0079') && x('ESP-0079').paleta_vegetal, x('ESP-0080').paleta_vegetal, x('ESP-0080').fruto_comestible]; }""")
+      return [x('ESP-0029').paleta_vegetal, x('ESP-0029').fruto_comestible, !!x('ESP-0079') && x('ESP-0079').paleta_vegetal, x('ESP-0084').paleta_vegetal, x('ESP-0084').fruto_comestible]; }""")
     ok(c84 == ['Sí', 'No', 'No', '', 'Por determinar'],
        'en un teléfono con capturas, las especies del catálogo toman sus respuestas y la que falta se agrega; la que dio de alta la Administración queda con el fruto «Por determinar» y la paleta por declarar: %s' % c84)
     # Captura: una especie fuera de la paleta se avisa en la lista, y se registra igual

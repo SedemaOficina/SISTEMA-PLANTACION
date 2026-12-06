@@ -1,14 +1,14 @@
 /* CATÁLOGO DE ESPECIES. Generado por herramientas/generar_especies.py a partir de
-   originales/16._Registro_plantaciones_catalogos_05_10_2026.xlsx: no se edita a mano. */
+   originales/16._Registro_plantaciones_catalogos_04_12_2026.xlsx: no se edita a mano. */
 window.SRP = window.SRP || {};
 SRP.CATALOGO_ESPECIES = {
  "meta": {
-  "fuente": "16._Registro_plantaciones_catalogos_05_10_2026.xlsx",
+  "fuente": "16._Registro_plantaciones_catalogos_04_12_2026.xlsx",
   "fecha_corte": "2026-09-22",
-  "version": "2026-10-05",
-  "total": 79,
+  "version": "2026-12-04",
+  "total": 83,
   "verificado_contra": "EncicloVida (CONABIO)",
-  "siguiente_clave": "ESP-0080",
+  "siguiente_clave": "ESP-0084",
   "anchos": [
    12.0,
    19.0,
@@ -25,15 +25,21 @@ SRP.CATALOGO_ESPECIES = {
    80.0
   ],
   "notas_discrepancia": {
-   "ESP-0015": "CORREGIDO. Antes decía «Citrus x aurantifolia»; esa grafía no se conserva en el catálogo. CONABIO lo tiene como Citrus x aurantiifolia, con doble i, que es la grafía correcta porque el epíteto se forma de aurantium + folium. La búsqueda fallaba por eso, no por ser híbrido. Ficha localizada: id 170941, IdCAT 35131ANGIO.",
-   "ESP-0032": "CORREGIDO. Antes decía «Hesperocyparis lusitanica». Se adopta el nombre de CONABIO (id 155213), que es también el de GBIF y el de uso corriente en la literatura mexicana. POWO acepta Hesperocyparis y trata Cupressus como sinónimo, pero la segregación del género no tiene consenso. Por decisión de la Secretaría, el nombre anterior no se conserva como sinónimo.",
-   "ESP-0033": "CORREGIDO, con advertencia sobre el dato de origen. Antes decía «Hesperocyparis macrocarpa». Se adopta el nombre de CONABIO (id 171613) por la misma razón que ESP-0032, y el anterior no se conserva como sinónimo. ADVERTENCIA: su tipo_distribucion «Nativa» se conserva tal como lo publica CONABIO, por decisión de la Secretaría de no corregir el catálogo nacional por cuenta propia, pero el dato es erróneo: el área natural de la especie es un endemismo puntual de Monterey, California, y en México sólo existe cultivada. Al contar especies nativas para cualquier reporte, descontar ésta.",
+   "ESP-0074": "CORREGIDO (04-12-2026). A solicitud de la Secretaría cambia de Vachellia farnesiana a «Acacia farnesiana», el nombre que usa el personal y el que acepta CONABIO (id 155101, el mismo de antes). Son sinónimos: POWO, WFO, GBIF y eFloraMex aceptan Vachellia farnesiana desde que el Congreso de Melbourne (2011) dejó Acacia para el grupo australiano.",
+   "ESP-0003": "CORREGIDO (04-12-2026). Antes decía «Bauhinia variegata». A solicitud de la Secretaría queda sólo el género, «Bauhinia sp.», porque de los árboles que hay en vivero no se tiene certeza de la especie. id_enciclovida pasa a 142049, la ficha del género; id_snib queda vacío porque esa ficha no trae IdCAT. Se conservan la distribución (Exótica), la forma de crecimiento y los otros nombres de B. variegata: revisarlos al identificar la especie, porque el género también tiene especies nativas de México.",
+   "ESP-0015": "CORREGIDO (04-12-2026). A solicitud de la Secretaría cambia de Citrus x aurantiifolia (limón mexicano, id 170941) a Citrus x limon (limón real o amarillo), el que usa el personal: id_enciclovida 170943, IdCAT 35133ANGIO, Exótica, Árbol y Arbusto, como su ficha en EncicloVida; los otros nombres son los de esa ficha. Antes, el 05-10-2026, se había corregido la grafía «Citrus x aurantifolia» por «Citrus x aurantiifolia».",
+   "ESP-0082": "ALTA NUEVA (04-12-2026), a solicitud de la Secretaría: hay ejemplares en vivero que se van a plantar. Fuera de la paleta vegetal. Sin discrepancia de nombre: el propuesto coincide con CONABIO (Cojoba arborea (L.) Britton & Rose, 1928; Fabaceae). Los otros nombres son cinco de los nombres en español del SNIB. Fruto comestible «No», según la Secretaría (04-12-2026).",
+   "ESP-0083": "ALTA NUEVA (04-12-2026), a solicitud de la Secretaría: hay ejemplares en vivero que se van a plantar. Fuera de la paleta vegetal. Sin discrepancia de nombre: el propuesto coincide con CONABIO (Enterolobium cyclocarpum (Jacq.) Griseb., 1860; Fabaceae). Los otros nombres son cinco de los nombres en español del SNIB. Fruto comestible «No», como los guajes (ESP-0038 y ESP-0039): de la Parota se comen sobre todo las semillas tostadas, no el fruto. Lo decidió la Secretaría el 04-12-2026.",
+   "ESP-0077": "CORREGIDO (04-12-2026). A solicitud de la Secretaría cambia a «Eriobotrya japonica», el nombre tradicional que usa el personal. CONABIO acepta Rhaphiolepis bibas (id 279829) y registra Eriobotrya japonica como sinónimo; POWO sigue aceptando Eriobotrya japonica. Los id de CONABIO se conservan. Fue ALTA NUEVA el 05-10-2026, cargada entonces con el nombre de CONABIO.",
+   "ESP-0080": "ALTA NUEVA (04-12-2026), a solicitud de la Secretaría: hay ejemplares en vivero que se van a plantar. Fuera de la paleta vegetal. Sin discrepancia de nombre: el propuesto coincide con CONABIO (Ficus petiolaris Kunth, 1817; Moraceae). Los otros nombres son cinco de los nombres en español del SNIB. Fruto comestible «Sí», según la Secretaría (04-12-2026). EncicloVida la da como Endémica y Nativa: se conserva Endémica.",
+   "ESP-0032": "CORREGIDO (04-12-2026). A solicitud de la Secretaría vuelve a «Hesperocyparis lusitanica», el nombre que usa el personal. Es sinónimo aceptable de Cupressus lusitanica: POWO y WFO aceptan Hesperocyparis desde 2009; el SNIB-CONABIO mantiene Cupressus y registra éste como sinónimo. Los id de CONABIO (155213, 19282GIMNO) se conservan: apuntan a la ficha que CONABIO tiene como Cupressus lusitanica. Antes, el 05-10-2026, se había adoptado el nombre de CONABIO.",
+   "ESP-0033": "CORREGIDO (04-12-2026). A solicitud de la Secretaría vuelve a «Hesperocyparis macrocarpa», el nombre que usa el personal; POWO y WFO lo aceptan y el SNIB-CONABIO acepta Cupressus macrocarpa sin registrar esta combinación. Los id de CONABIO (171613, 35817GIMNO) se conservan. ADVERTENCIA: su tipo_distribucion «Nativa» se conserva tal como lo publica CONABIO, pero el dato es erróneo: la especie es endémica de Monterey, California, y en México sólo existe cultivada. Al contar especies nativas para cualquier reporte, descontar ésta.",
+   "ESP-0081": "ALTA NUEVA (04-12-2026), a solicitud de la Secretaría: hay ejemplares en vivero que se van a plantar. Fuera de la paleta vegetal. Sin discrepancia de nombre: el propuesto coincide con CONABIO (Ipomoea arborescens (Humb. & Bonpl. ex Willd.) G. Don, 1838; Convolvulaceae). Los otros nombres son cinco de los nombres en español del SNIB. Fruto comestible «No», según la Secretaría (04-12-2026). Ojo: «Cazahuate», «Cazahuate blanco» y «Palo bobo» también señalan a Ipomoea murucoides (ESP-0034): la búsqueda ofrece las dos.",
+   "ESP-0045": "CORREGIDO (04-12-2026). Antes decía «Melaleuca citrina». A solicitud de la Secretaría queda sólo el género, «Melaleuca sp.», porque los árboles que hay en vivero aún no están identificados a especie. id_enciclovida pasa a 143450, la ficha del género; id_snib queda vacío porque esa ficha no trae IdCAT. Se conserva Exótica-Invasora, el valor de M. citrina, por precaución: el análisis de invasividad es por especie, así que hay que revisarlo al identificar la especie.",
    "ESP-0079": "ALTA NUEVA, tomada de tu listado. Sin discrepancia de nombre: CONABIO y POWO coinciden. No confundir con Prunus cerasifera (ESP-0055), el ciruelo rojo que ya estaba en el catálogo.",
    "ESP-0059": "CORREGIDO. Antes decía «Psidium cattleianum»; esa grafía no se conserva en el catálogo. La grafía correcta es cattleyanum: el epíteto conmemora a William Cattley y el Código de Nomenclatura obliga a respetar la grafía del apellido (Art. 60.7); IPNI registra la corrección expresamente. POWO y CONABIO ya usan cattleyanum; GBIF conserva la forma antigua.",
    "ESP-0078": "ALTA NUEVA, tomada de tu listado. Sin discrepancia de nombre: CONABIO y POWO coinciden.",
-   "ESP-0076": "SIN REGISTRO EN EL CATÁLOGO TAXONÓMICO DE CONABIO, ausencia confirmada. Se recorrió el listado completo del género Quercus en EncicloVida (212 entradas): la secuencia pasa de resinosa a rubramenta a rugosa, sin rubra. No es falla de búsqueda ni regla sobre exóticas (Quercus virginiana sí está registrada). Sí aparece en iNaturalist/Naturalista, taxón 49005, pero esa es la plataforma de observaciones ciudadanas, cuyo respaldo taxonómico viene de POWO y Wikipedia: no es el Catálogo Taxonómico de la Biota y no genera IdCAT. Los nombres comunes de esta fila provienen de ahí, no de CONABIO. POWO la registra como aceptada y nativa del centro y este de Norteamérica, sin distribución natural en México; en la CDMX sólo existe cultivada. Por esa razón se le asignó tipo_distribucion = Exótica: es el único valor de esa columna cuya fuente es POWO y no el Catálogo Taxonómico de CONABIO. Por la misma razón y con la misma fuente se le asignó formadecrecimiento = Árbol: POWO la describe como árbol, y «árbol» equivale al valor del dominio de CONABIO.",
-   "ESP-0077": "ALTA NUEVA, con cambio de nombre. En tu listado venía como «Eriobotrya japonica», pero CONABIO la tiene catalogada como Rhaphiolepis bibas (id 279829) y lista Eriobotrya japonica, Photinia japonica, Mespilus japonica y Crataegus bibas como sinónimos; por eso la búsqueda por el binomio clásico no la encontraba. POWO, en cambio, sigue aceptando Eriobotrya japonica: las dos autoridades no coinciden. Se cargó con el nombre de CONABIO aplicando el mismo criterio que decidiste para Cupressus lusitanica y Cupressus macrocarpa. Si prefieres el nombre de POWO, se revierte.",
-   "ESP-0074": "SIN CAMBIO: tu nombre es el correcto y CONABIO es el atrasado. El Congreso de Melbourne (2011) conservó Acacia para el grupo australiano y las especies americanas pasaron a Vachellia y Senegalia. POWO, GBIF y eFloraMex (Instituto de Biología, UNAM) aceptan Vachellia farnesiana; CONABIO sigue con Acacia farnesiana (id 155101). El id_enciclovida mantiene el enlace con el registro de CONABIO, que sigue bajo Acacia farnesiana."
+   "ESP-0076": "SIN REGISTRO EN EL CATÁLOGO TAXONÓMICO DE CONABIO, ausencia confirmada. Se recorrió el listado completo del género Quercus en EncicloVida (212 entradas): la secuencia pasa de resinosa a rubramenta a rugosa, sin rubra. No es falla de búsqueda ni regla sobre exóticas (Quercus virginiana sí está registrada). Sí aparece en iNaturalist/Naturalista, taxón 49005, pero esa es la plataforma de observaciones ciudadanas, cuyo respaldo taxonómico viene de POWO y Wikipedia: no es el Catálogo Taxonómico de la Biota y no genera IdCAT. Los nombres comunes de esta fila provienen de ahí, no de CONABIO. POWO la registra como aceptada y nativa del centro y este de Norteamérica, sin distribución natural en México; en la CDMX sólo existe cultivada. Por esa razón se le asignó tipo_distribucion = Exótica: es el único valor de esa columna cuya fuente es POWO y no el Catálogo Taxonómico de CONABIO. Por la misma razón y con la misma fuente se le asignó formadecrecimiento = Árbol: POWO la describe como árbol, y «árbol» equivale al valor del dominio de CONABIO."
   },
   "hojas_referencia": {
    "diccionario_datos": {
@@ -69,7 +75,7 @@ SRP.CATALOGO_ESPECIES = {
       "varchar(8)",
       "Sí",
       "ESP-0000 (prefijo fijo + consecutivo de cuatro dígitos)",
-      "Llave primaria del catálogo, propiedad de la Secretaría. Se asigna al dar de alta la especie, no cambia nunca, no se reutiliza y no codifica nada: ni género, ni estrato, ni origen. Es el único campo por el que se enlazan las plantaciones. Las altas futuras continúan en ESP-0080 sin importar el orden alfabético.",
+      "Llave primaria del catálogo, propiedad de la Secretaría. Se asigna al dar de alta la especie, no cambia nunca, no se reutiliza y no codifica nada: ni género, ni estrato, ni origen. Es el único campo por el que se enlazan las plantaciones. Las altas futuras continúan en ESP-0084 sin importar el orden alfabético.",
       "SEDEMA / Coordinación del SIA"
      ],
      [
@@ -77,15 +83,15 @@ SRP.CATALOGO_ESPECIES = {
       "varchar(60)",
       "Sí",
       "Una palabra, inicial mayúscula",
-      "Género del taxón. Se conserva el de la base original salvo donde la verificación obligó a corregirlo.",
+      "Género del taxón. Se conserva el de la base original salvo donde la verificación obligó a corregirlo o donde la Secretaría pidió otro nombre (ver nota_discrepancia).",
       "Base original SEDEMA, verificada contra CONABIO"
      ],
      [
       "especie",
       "varchar(80)",
       "Sí",
-      "Minúsculas; admite rango infraespecífico (p. ej. «serotina var. salicifolia»)",
-      "Epíteto específico. Dos se corrigieron por ortografía: ESP-0015 y ESP-0059. Ver nota_discrepancia.",
+      "Minúsculas; admite rango infraespecífico (p. ej. «serotina var. salicifolia») y «sp.» cuando sólo se conoce el género",
+      "Epíteto específico, o «sp.» cuando la especie no está identificada (hoy ESP-0003 y ESP-0045). Dos se corrigieron por ortografía: ESP-0015 (que el 04-12-2026 cambió a Citrus x limon) y ESP-0059. Ver nota_discrepancia.",
       "Base original SEDEMA, verificada contra CONABIO e IPNI"
      ],
      [
@@ -93,7 +99,7 @@ SRP.CATALOGO_ESPECIES = {
       "varchar(140)",
       "Sí",
       "Género + epíteto. Sin autoría y sin paréntesis de subgénero",
-      "Nombre con el que la Secretaría opera el taxón. Se eliminaron los paréntesis de subgénero que CONABIO intercala en su catálogo (p. ej. «Quercus (Quercus) (Quercus) rugosa» quedó «Quercus rugosa»). No usar este campo para empatar contra CONABIO: usar id_enciclovida.",
+      "Nombre con el que la Secretaría opera el taxón. Se eliminaron los paréntesis de subgénero que CONABIO intercala en su catálogo (p. ej. «Quercus (Quercus) (Quercus) rugosa» quedó «Quercus rugosa»). No usar este campo para empatar contra CONABIO: usar id_enciclovida. Desde el 04-12-2026, tres llevan el nombre que usa el personal aunque CONABIO acepte otro: ESP-0032 y ESP-0033 (Hesperocyparis; CONABIO: Cupressus) y ESP-0077 (Eriobotrya japonica; CONABIO: Rhaphiolepis bibas). Sus id de CONABIO no cambian.",
       "Base original SEDEMA, verificada contra CONABIO, POWO e IPNI"
      ],
      [
@@ -125,7 +131,7 @@ SRP.CATALOGO_ESPECIES = {
       "varchar(16)",
       "No",
       "IdCAT: número + ANGIO (angiospermas) o + GIMNO (coníferas)",
-      "Identificador del Catálogo Taxonómico de la Biota. Llave externa para interoperar con el SNIB. Puede venir vacío y eso no impide dar de alta la especie: hoy lo está en ESP-0076, ausente del catálogo de CONABIO. La regla de formación está al pie de la hoja catalogos.",
+      "Identificador del Catálogo Taxonómico de la Biota. Llave externa para interoperar con el SNIB. Puede venir vacío y eso no impide dar de alta la especie: hoy lo está en ESP-0076, ausente del catálogo de CONABIO, y en ESP-0003 y ESP-0045, que llevan sólo el género. La regla de formación está al pie de la hoja catalogos.",
       "CONABIO, Catálogo Taxonómico de la Biota"
      ],
      [
@@ -133,7 +139,7 @@ SRP.CATALOGO_ESPECIES = {
       "varchar(100)",
       "No",
       "Árbol · Arbusto · Palma · Liana · Hierba · Sufrútice, separados por coma y espacio",
-      "Valor literal de la ficha técnica. Una misma especie puede traer varios: 54 de las 79 están registradas a la vez como Árbol y Arbusto. No se depuró ni se eligió uno.",
+      "Valor literal de la ficha técnica. Una misma especie puede traer varios: 55 de las 83 están registradas a la vez como Árbol y Arbusto. No se depuró ni se eligió uno.",
       "EncicloVida, campo e_caracteristicas. Excepción ESP-0076: POWO"
      ],
      [
@@ -141,7 +147,7 @@ SRP.CATALOGO_ESPECIES = {
       "enum",
       "Sí",
       "Sí · No",
-      "Indica si la especie pertenece a la paleta vegetal de la Secretaría. «Sí»: las 76 especies del catálogo original (ESP-0001 a ESP-0076). «No»: especies fuera de la paleta que se dieron de alta porque aparecen en el histórico de plantaciones o porque ya se tenían los ejemplares y se plantaron; hoy son tres: ESP-0077 (Níspero), ESP-0078 (Peral) y ESP-0079 (Ciruelo). Toda alta nueva debe declarar este campo. Estar fuera de la paleta no impide registrar la plantación.",
+      "Indica si la especie pertenece a la paleta vegetal de la Secretaría. «Sí»: las 76 especies del catálogo original (ESP-0001 a ESP-0076). «No»: especies fuera de la paleta que se dieron de alta porque aparecen en el histórico de plantaciones o porque ya se tienen los ejemplares y se plantan; hoy son siete: ESP-0077 (Níspero), ESP-0078 (Peral), ESP-0079 (Ciruelo), ESP-0080 (Amate amarillo), ESP-0081 (Cazahuate blanco), ESP-0082 (Coralillo) y ESP-0083 (Parota). Toda alta nueva debe declarar este campo. Estar fuera de la paleta no impide registrar la plantación.",
       "SEDEMA / Coordinación del SIA"
      ],
      [
@@ -149,7 +155,7 @@ SRP.CATALOGO_ESPECIES = {
       "enum",
       "Sí",
       "Sí · No · Por determinar",
-      "CAPTURA MANUAL del área técnica. Indica si el fruto del árbol se consume por humanos. No proviene de CONABIO: se revisó su campo de usos y no sirve: responde «¿tiene uso alimentario documentado?», no «¿es frutal comestible?». Deja fuera al capulín, al manzano, al limón, a la higuera, al guayabo japónico y al ciruelo, y en cambio marca especies cuya parte comestible es la flor, la vaina, la semilla o la bellota. Capturado en las 79 especies: 16 «Sí» y 63 «No». Toda alta nueva debe declarar este campo; si el área técnica aún no lo ha revisado, se declara «Por determinar». Al cambiar un valor, anotar la fuente en nota_discrepancia o en un registro aparte.",
+      "CAPTURA MANUAL del área técnica. Indica si el fruto del árbol se consume por humanos. No proviene de CONABIO: se revisó su campo de usos y no sirve: responde «¿tiene uso alimentario documentado?», no «¿es frutal comestible?». Deja fuera al capulín, al manzano, al limón, a la higuera, al guayabo japónico y al ciruelo, y en cambio marca especies cuya parte comestible es la flor, la vaina, la semilla o la bellota. Capturado en las 83 especies: 17 «Sí» y 66 «No». Toda alta nueva debe declarar este campo; si el área técnica aún no lo ha revisado, se declara «Por determinar». Al cambiar un valor, anotar la fuente en nota_discrepancia o en un registro aparte.",
       "SEDEMA / Coordinación del SIA — captura del área técnica"
      ],
      [
@@ -157,7 +163,7 @@ SRP.CATALOGO_ESPECIES = {
       "integer",
       "No",
       "Número entero",
-      "Identificador interno de EncicloVida. Es la llave para volver a consultar la ficha por API (enciclovida.mx/especies/{id}.json) y resincronizar el catálogo, y para enlazar a la ficha pública. Más completo que id_snib. No sustituirlo por una búsqueda por nombre: CONABIO intercala el subgénero y la búsqueda devuelve coincidencias difusas en vez de vacío, produciendo falsos negativos silenciosos.",
+      "Identificador interno de EncicloVida. Es la llave para volver a consultar la ficha por API (enciclovida.mx/especies/{id}.json) y resincronizar el catálogo, y para enlazar a la ficha pública. Más completo que id_snib. No sustituirlo por una búsqueda por nombre: CONABIO intercala el subgénero y la búsqueda devuelve coincidencias difusas en vez de vacío, produciendo falsos negativos silenciosos. En ESP-0003 y ESP-0045 apunta a la ficha del género.",
       "CONABIO / EncicloVida"
      ],
      [
@@ -165,7 +171,7 @@ SRP.CATALOGO_ESPECIES = {
       "varchar(700)",
       "No",
       "Texto. Inicia con una de cinco etiquetas: CORREGIDO · PENDIENTE DE DECISIÓN · SIN CAMBIO · SIN REGISTRO · ALTA NUEVA",
-      "Sólo se llena en filas con hallazgo; hoy son nueve de 79. Registra qué se modificó respecto de la fuente, qué queda por decidir y de dónde proviene un dato cuando no viene de CONABIO. Es el rastro de auditoría del catálogo: no borrar una nota al resolver el caso, sino actualizar su etiqueta.",
+      "Sólo se llena en filas con hallazgo; hoy son 15 de 83. Registra qué se modificó respecto de la fuente, qué queda por decidir y de dónde proviene un dato cuando no viene de CONABIO. Es el rastro de auditoría del catálogo: no borrar una nota al resolver el caso, sino actualizar su etiqueta.",
       "SEDEMA / Coordinación del SIA"
      ],
      [
@@ -177,7 +183,7 @@ SRP.CATALOGO_ESPECIES = {
       ""
      ],
      [
-      "Catálogo de especies del Sistema de Plantación de Arbolado Urbano. 79 especies, 13 campos. Los campos del SNIB se verificaron ficha por ficha contra EncicloVida (CONABIO) el 22-SEP-2026.",
+      "Catálogo de especies del Sistema de Plantación de Arbolado Urbano. 83 especies, 13 campos. Los campos del SNIB se verificaron ficha por ficha contra EncicloVida (CONABIO) el 22-SEP-2026; las altas y los cambios del 04-DIC-2026 se consultaron ese día.",
       "",
       "",
       "",
@@ -217,13 +223,13 @@ SRP.CATALOGO_ESPECIES = {
      [
       "tipo_distribucion",
       "Endémica",
-      5,
+      6,
       "EncicloVida devuelve «Endémica, Nativa» en estas especies; se conserva Endémica por ser el valor específico (toda endémica es nativa)."
      ],
      [
       "tipo_distribucion",
       "Nativa",
-      52,
+      55,
       "Nativa de México. No distingue si la especie pertenece a la Cuenca de México."
      ],
      [
@@ -241,13 +247,13 @@ SRP.CATALOGO_ESPECIES = {
      [
       "formadecrecimiento",
       "Árbol",
-      78,
+      82,
       "Valor tomado literal de la ficha técnica. Una especie puede traer varios; se separan con coma y espacio."
      ],
      [
       "formadecrecimiento",
       "Arbusto",
-      54,
+      55,
       "Valor tomado literal de la ficha técnica. Una especie puede traer varios; se separan con coma y espacio."
      ],
      [
@@ -283,19 +289,19 @@ SRP.CATALOGO_ESPECIES = {
      [
       "paleta_vegetal",
       "No",
-      3,
-      "Fuera de la paleta. Se conserva en el catálogo porque aparece en el histórico de plantaciones o porque ya se tenían los ejemplares: ESP-0077, ESP-0078 y ESP-0079."
+      7,
+      "Fuera de la paleta. Se conserva en el catálogo porque aparece en el histórico de plantaciones o porque ya se tienen los ejemplares en vivero: ESP-0077, ESP-0078, ESP-0079 y, desde el 04-12-2026, ESP-0080 a ESP-0083."
      ],
      [
       "fruto_comestible",
       "Sí",
-      16,
+      17,
       "El fruto se consume por humanos. Captura manual del área técnica."
      ],
      [
       "fruto_comestible",
       "No",
-      63,
+      66,
       "El fruto no se consume, o lo comestible es otra parte de la planta (flor, vaina, semilla o bellota)."
      ],
      [
@@ -329,7 +335,7 @@ SRP.CATALOGO_ESPECIES = {
       ""
      ],
      [
-      "Última consulta al SNIB: 22-SEP-2026.",
+      "Última consulta al SNIB: 04-DIC-2026, para las altas ESP-0080 a ESP-0083 y los cambios de nombre de ese día; el resto, 22-SEP-2026.",
       "",
       "",
       ""
@@ -339,6 +345,25 @@ SRP.CATALOGO_ESPECIES = {
   }
  },
  "especies": [
+  {
+   "id": "ESP-0074",
+   "tipo": "especie",
+   "clave": "ESP-0074",
+   "nombre": "Huizache",
+   "nombre_cientifico": "Acacia farnesiana",
+   "otros_nombres_comunes": "Espino blanco, Aroma, Huizache blanco, Acacia",
+   "tipo_distribucion": "Nativa",
+   "formadecrecimiento": "Árbol, Arbusto",
+   "paleta_vegetal": "Sí",
+   "fruto_comestible": "No",
+   "id_snib": "19170ANGIO",
+   "id_enciclovida": 155101,
+   "activo": true,
+   "creado_por_id": null,
+   "fecha_creacion": "2026-09-22T00:00:00-06:00",
+   "editado_por_id": null,
+   "fecha_ultima_edicion": null
+  },
   {
    "id": "ESP-0001",
    "tipo": "especie",
@@ -382,14 +407,14 @@ SRP.CATALOGO_ESPECIES = {
    "tipo": "especie",
    "clave": "ESP-0003",
    "nombre": "Pata de vaca",
-   "nombre_cientifico": "Bauhinia variegata",
+   "nombre_cientifico": "Bauhinia sp.",
    "otros_nombres_comunes": "Pata de vaca asiática, Orquídea de pobre",
    "tipo_distribucion": "Exótica",
    "formadecrecimiento": "Árbol, Arbusto",
    "paleta_vegetal": "Sí",
    "fruto_comestible": "No",
-   "id_snib": "53076ANGIO",
-   "id_enciclovida": 188780,
+   "id_snib": null,
+   "id_enciclovida": 142049,
    "activo": true,
    "creado_por_id": null,
    "fecha_creacion": "2026-09-22T00:00:00-06:00",
@@ -610,14 +635,14 @@ SRP.CATALOGO_ESPECIES = {
    "tipo": "especie",
    "clave": "ESP-0015",
    "nombre": "Limón",
-   "nombre_cientifico": "Citrus x aurantiifolia",
-   "otros_nombres_comunes": "Lima chichona, Limón agrio, Limón liso, Limón real, Lima de castilla",
+   "nombre_cientifico": "Citrus x limon",
+   "otros_nombres_comunes": "Limón real, Limón agrio",
    "tipo_distribucion": "Exótica",
    "formadecrecimiento": "Árbol, Arbusto",
    "paleta_vegetal": "Sí",
    "fruto_comestible": "Sí",
-   "id_snib": "35131ANGIO",
-   "id_enciclovida": 170941,
+   "id_snib": "35133ANGIO",
+   "id_enciclovida": 170943,
    "activo": true,
    "creado_por_id": null,
    "fecha_creacion": "2026-09-22T00:00:00-06:00",
@@ -637,6 +662,25 @@ SRP.CATALOGO_ESPECIES = {
    "fruto_comestible": "No",
    "id_snib": "27359ANGIO",
    "id_enciclovida": 163259,
+   "activo": true,
+   "creado_por_id": null,
+   "fecha_creacion": "2026-09-22T00:00:00-06:00",
+   "editado_por_id": null,
+   "fecha_ultima_edicion": null
+  },
+  {
+   "id": "ESP-0082",
+   "tipo": "especie",
+   "clave": "ESP-0082",
+   "nombre": "Coralillo",
+   "nombre_cientifico": "Cojoba arborea",
+   "otros_nombres_comunes": "Frijolillo, Cola de mico, Barba de jolote, Camaronero, Tamarindillo",
+   "tipo_distribucion": "Nativa",
+   "formadecrecimiento": "Árbol",
+   "paleta_vegetal": "No",
+   "fruto_comestible": "No",
+   "id_snib": "36035ANGIO",
+   "id_enciclovida": 171829,
    "activo": true,
    "creado_por_id": null,
    "fecha_creacion": "2026-09-22T00:00:00-06:00",
@@ -675,44 +719,6 @@ SRP.CATALOGO_ESPECIES = {
    "fruto_comestible": "Sí",
    "id_snib": "30962ANGIO",
    "id_enciclovida": 166836,
-   "activo": true,
-   "creado_por_id": null,
-   "fecha_creacion": "2026-09-22T00:00:00-06:00",
-   "editado_por_id": null,
-   "fecha_ultima_edicion": null
-  },
-  {
-   "id": "ESP-0032",
-   "tipo": "especie",
-   "clave": "ESP-0032",
-   "nombre": "Cedro blanco",
-   "nombre_cientifico": "Cupressus lusitanica",
-   "otros_nombres_comunes": "Ciprés mexicano, Ciprés, Cedro, Tascate",
-   "tipo_distribucion": "Nativa",
-   "formadecrecimiento": "Árbol, Arbusto",
-   "paleta_vegetal": "Sí",
-   "fruto_comestible": "No",
-   "id_snib": "19282GIMNO",
-   "id_enciclovida": 155213,
-   "activo": true,
-   "creado_por_id": null,
-   "fecha_creacion": "2026-09-22T00:00:00-06:00",
-   "editado_por_id": null,
-   "fecha_ultima_edicion": null
-  },
-  {
-   "id": "ESP-0033",
-   "tipo": "especie",
-   "clave": "ESP-0033",
-   "nombre": "Cedro limón",
-   "nombre_cientifico": "Cupressus macrocarpa",
-   "otros_nombres_comunes": "Ciprés Monterrey, Ciprés, Macrocarpa",
-   "tipo_distribucion": "Nativa",
-   "formadecrecimiento": "Árbol",
-   "paleta_vegetal": "Sí",
-   "fruto_comestible": "No",
-   "id_snib": "35817GIMNO",
-   "id_enciclovida": 171613,
    "activo": true,
    "creado_por_id": null,
    "fecha_creacion": "2026-09-22T00:00:00-06:00",
@@ -815,6 +821,44 @@ SRP.CATALOGO_ESPECIES = {
    "fecha_ultima_edicion": null
   },
   {
+   "id": "ESP-0083",
+   "tipo": "especie",
+   "clave": "ESP-0083",
+   "nombre": "Parota",
+   "nombre_cientifico": "Enterolobium cyclocarpum",
+   "otros_nombres_comunes": "Guanacaste, Orejón, Oreja de elefante, Nacaste, Conacaste",
+   "tipo_distribucion": "Nativa",
+   "formadecrecimiento": "Árbol",
+   "paleta_vegetal": "No",
+   "fruto_comestible": "No",
+   "id_snib": "19210ANGIO",
+   "id_enciclovida": 155141,
+   "activo": true,
+   "creado_por_id": null,
+   "fecha_creacion": "2026-09-22T00:00:00-06:00",
+   "editado_por_id": null,
+   "fecha_ultima_edicion": null
+  },
+  {
+   "id": "ESP-0077",
+   "tipo": "especie",
+   "clave": "ESP-0077",
+   "nombre": "Níspero",
+   "nombre_cientifico": "Eriobotrya japonica",
+   "otros_nombres_comunes": "Níspero japonés",
+   "tipo_distribucion": "Exótica",
+   "formadecrecimiento": "Árbol, Arbusto",
+   "paleta_vegetal": "No",
+   "fruto_comestible": "Sí",
+   "id_snib": "279829ANGIO",
+   "id_enciclovida": 279829,
+   "activo": true,
+   "creado_por_id": null,
+   "fecha_creacion": "2026-09-22T00:00:00-06:00",
+   "editado_por_id": null,
+   "fecha_ultima_edicion": null
+  },
+  {
    "id": "ESP-0024",
    "tipo": "especie",
    "clave": "ESP-0024",
@@ -910,6 +954,25 @@ SRP.CATALOGO_ESPECIES = {
    "fecha_ultima_edicion": null
   },
   {
+   "id": "ESP-0080",
+   "tipo": "especie",
+   "clave": "ESP-0080",
+   "nombre": "Amate amarillo",
+   "nombre_cientifico": "Ficus petiolaris",
+   "otros_nombres_comunes": "Amate, Higuerón, Palo amarillo, Palo María",
+   "tipo_distribucion": "Endémica",
+   "formadecrecimiento": "Árbol, Arbusto",
+   "paleta_vegetal": "No",
+   "fruto_comestible": "Sí",
+   "id_snib": "29837ANGIO",
+   "id_enciclovida": 165718,
+   "activo": true,
+   "creado_por_id": null,
+   "fecha_creacion": "2026-09-22T00:00:00-06:00",
+   "editado_por_id": null,
+   "fecha_ultima_edicion": null
+  },
+  {
    "id": "ESP-0029",
    "tipo": "especie",
    "clave": "ESP-0029",
@@ -960,6 +1023,63 @@ SRP.CATALOGO_ESPECIES = {
    "fruto_comestible": "No",
    "id_snib": "56961ANGIO",
    "id_enciclovida": 192636,
+   "activo": true,
+   "creado_por_id": null,
+   "fecha_creacion": "2026-09-22T00:00:00-06:00",
+   "editado_por_id": null,
+   "fecha_ultima_edicion": null
+  },
+  {
+   "id": "ESP-0032",
+   "tipo": "especie",
+   "clave": "ESP-0032",
+   "nombre": "Cedro blanco",
+   "nombre_cientifico": "Hesperocyparis lusitanica",
+   "otros_nombres_comunes": "Ciprés mexicano, Ciprés, Cedro, Tascate",
+   "tipo_distribucion": "Nativa",
+   "formadecrecimiento": "Árbol, Arbusto",
+   "paleta_vegetal": "Sí",
+   "fruto_comestible": "No",
+   "id_snib": "19282GIMNO",
+   "id_enciclovida": 155213,
+   "activo": true,
+   "creado_por_id": null,
+   "fecha_creacion": "2026-09-22T00:00:00-06:00",
+   "editado_por_id": null,
+   "fecha_ultima_edicion": null
+  },
+  {
+   "id": "ESP-0033",
+   "tipo": "especie",
+   "clave": "ESP-0033",
+   "nombre": "Cedro limón",
+   "nombre_cientifico": "Hesperocyparis macrocarpa",
+   "otros_nombres_comunes": "Ciprés Monterrey, Ciprés, Macrocarpa",
+   "tipo_distribucion": "Nativa",
+   "formadecrecimiento": "Árbol",
+   "paleta_vegetal": "Sí",
+   "fruto_comestible": "No",
+   "id_snib": "35817GIMNO",
+   "id_enciclovida": 171613,
+   "activo": true,
+   "creado_por_id": null,
+   "fecha_creacion": "2026-09-22T00:00:00-06:00",
+   "editado_por_id": null,
+   "fecha_ultima_edicion": null
+  },
+  {
+   "id": "ESP-0081",
+   "tipo": "especie",
+   "clave": "ESP-0081",
+   "nombre": "Cazahuate blanco",
+   "nombre_cientifico": "Ipomoea arborescens",
+   "otros_nombres_comunes": "Casahuate blanco, Cazahuate, Palo blanco, Palo bobo, Palo santo",
+   "tipo_distribucion": "Nativa",
+   "formadecrecimiento": "Árbol",
+   "paleta_vegetal": "No",
+   "fruto_comestible": "No",
+   "id_snib": "27766ANGIO",
+   "id_enciclovida": 163665,
    "activo": true,
    "creado_por_id": null,
    "fecha_creacion": "2026-09-22T00:00:00-06:00",
@@ -1180,14 +1300,14 @@ SRP.CATALOGO_ESPECIES = {
    "tipo": "especie",
    "clave": "ESP-0045",
    "nombre": "Calistemo",
-   "nombre_cientifico": "Melaleuca citrina",
+   "nombre_cientifico": "Melaleuca sp.",
    "otros_nombres_comunes": "Escobillón rojo, Escobillón australiano, Escobillón rojo australiano, Cepillo limpia botellas",
    "tipo_distribucion": "Exótica-Invasora",
    "formadecrecimiento": "Árbol",
    "paleta_vegetal": "Sí",
    "fruto_comestible": "No",
-   "id_snib": "232294ANGIO",
-   "id_enciclovida": 232294,
+   "id_snib": null,
+   "id_enciclovida": 143450,
    "activo": true,
    "creado_por_id": null,
    "fecha_creacion": "2026-09-22T00:00:00-06:00",
@@ -1594,25 +1714,6 @@ SRP.CATALOGO_ESPECIES = {
    "fecha_ultima_edicion": null
   },
   {
-   "id": "ESP-0077",
-   "tipo": "especie",
-   "clave": "ESP-0077",
-   "nombre": "Níspero",
-   "nombre_cientifico": "Rhaphiolepis bibas",
-   "otros_nombres_comunes": "Níspero japonés",
-   "tipo_distribucion": "Exótica",
-   "formadecrecimiento": "Árbol, Arbusto",
-   "paleta_vegetal": "No",
-   "fruto_comestible": "Sí",
-   "id_snib": "279829ANGIO",
-   "id_enciclovida": 279829,
-   "activo": true,
-   "creado_por_id": null,
-   "fecha_creacion": "2026-09-22T00:00:00-06:00",
-   "editado_por_id": null,
-   "fecha_ultima_edicion": null
-  },
-  {
    "id": "ESP-0064",
    "tipo": "especie",
    "clave": "ESP-0064",
@@ -1796,25 +1897,6 @@ SRP.CATALOGO_ESPECIES = {
    "fruto_comestible": "No",
    "id_snib": "57914ANGIO",
    "id_enciclovida": 193572,
-   "activo": true,
-   "creado_por_id": null,
-   "fecha_creacion": "2026-09-22T00:00:00-06:00",
-   "editado_por_id": null,
-   "fecha_ultima_edicion": null
-  },
-  {
-   "id": "ESP-0074",
-   "tipo": "especie",
-   "clave": "ESP-0074",
-   "nombre": "Huizache",
-   "nombre_cientifico": "Vachellia farnesiana",
-   "otros_nombres_comunes": "Espino blanco, Aroma, Huizache blanco, Acacia",
-   "tipo_distribucion": "Nativa",
-   "formadecrecimiento": "Árbol, Arbusto",
-   "paleta_vegetal": "Sí",
-   "fruto_comestible": "No",
-   "id_snib": "19170ANGIO",
-   "id_enciclovida": 155101,
    "activo": true,
    "creado_por_id": null,
    "fecha_creacion": "2026-09-22T00:00:00-06:00",

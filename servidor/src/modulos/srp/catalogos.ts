@@ -93,10 +93,17 @@ export function claveLibre(usadas: string[], base: string): string {
   return base;
 }
 
-// El id_especie que sigue: consecutivo después del mayor en uso
-export function siguienteClaveEspecie(existentes: Fila[]): string {
-  const n = existentes.filter((c) => /^ESP-\d{4}$/.test(c.clave)).reduce((m, c) => Math.max(m, parseInt(c.clave.slice(4), 10)), 0);
+/* El id_especie que sigue: consecutivo después del mayor que se haya dado nunca. `dadas` son las claves que
+   recuerda la bitácora: así, la de una especie eliminada no se vuelve a dar, aunque fuera la última. */
+export function siguienteClaveEspecie(existentes: Fila[], dadas: string[] = []): string {
+  const n = [...existentes.map((c) => c.clave), ...dadas].filter((c) => /^ESP-\d{4}$/.test(String(c))).reduce((m, c) => Math.max(m, parseInt(c.slice(4), 10)), 0);
   return "ESP-" + String(n + 1).padStart(4, "0");
+}
+
+// La mayor clave de especie que anotó la bitácora, aunque la especie ya no exista
+async function clavesEspecieDadas(bd: Consultable): Promise<string[]> {
+  const { rows } = await bd.query<{ mayor: string | null }>(String.raw`SELECT max(entidad_id) AS mayor FROM srp.bitacora WHERE entidad = 'catalogo' AND entidad_id ~ '^ESP-\d{4}$'`);
+  return rows[0]?.mayor ? [rows[0].mayor] : [];
 }
 
 const limpio = (v: unknown): string => String(v ?? "").trim().replace(/\s+/g, " ");
@@ -104,8 +111,9 @@ const lista = (v: unknown): string => limpio(v).split(",").map((t) => t.trim()).
 
 /** Lo que se guarda, a partir de lo que llega: los mismos recortes y claves que el formulario de la
  *  aplicación. La clave de instituciones, solicitantes y vehículos la pone el sistema; la de especies es el
- *  consecutivo; la de programas y áreas la da quien administra (la aplicación la sugiere del nombre). */
-export function datosDe(tabla: Tabla, b: Record<string, unknown>, editando: Fila | null, existentes: Fila[]): Datos {
+ *  consecutivo, que da el servidor aunque la aplicación mande la que mostró (`dadas`: las que recuerda la
+ *  bitácora); la de programas y áreas la da quien administra (la aplicación la sugiere del nombre). */
+export function datosDe(tabla: Tabla, b: Record<string, unknown>, editando: Fila | null, existentes: Fila[], dadas: string[] = []): Datos {
   const enciclovida = typeof b.id_enciclovida === "number" ? String(b.id_enciclovida) : limpio(b.id_enciclovida);
   const tipoVehiculo = limpio(b.tipo_vehiculo);
   const d: Datos = {
@@ -132,7 +140,7 @@ export function datosDe(tabla: Tabla, b: Record<string, unknown>, editando: Fila
     d.nombre = d.nombre.toUpperCase();
     d.clave = editando ? editando.clave : clavePlaca(d.nombre);
   }
-  if (tabla === "especies" && !editando && !d.clave) d.clave = siguienteClaveEspecie(existentes);
+  if (tabla === "especies" && !editando) d.clave = siguienteClaveEspecie(existentes, dadas);
   return d;
 }
 
@@ -200,13 +208,11 @@ export function validarCatalogo(tabla: Tabla, d: Datos, existentes: Fila[], edit
 
 /* Lo que en la aplicación limita la pantalla (una lista para elegir) y aquí se revisa, porque al servidor
    le puede llegar cualquier cosa. */
-function revisarOpciones(tabla: Tabla, d: Datos, existentes: Fila[], editando: Fila | null): [string, string][] {
+function revisarOpciones(tabla: Tabla, d: Datos, editando: Fila | null): [string, string][] {
   const e: [string, string][] = [];
   if (tabla === "instituciones" && !editando && d.tipo_organizacion && !TIPOS_INSTITUCION.includes(String(d.tipo_organizacion))) e.push(["tipo_organizacion", "Elija el tipo de institución."]);
   if (tabla === "programas" && (d.tipos_organizacion as string[]).some((t) => !TIPOS_INSTITUCION.includes(t))) e.push(["tipos_organizacion", "Elija los tipos de institución de la lista."]);
   if (tabla === "especies" && !DISTRIBUCIONES.includes(String(d.tipo_distribucion))) e.push(["tipo_distribucion", "Elija el tipo de distribución."]);
-  // El consecutivo de especies lo sugiere la aplicación; dos altas al mismo tiempo no deben tomar el mismo
-  if (tabla === "especies" && !editando && existentes.some((c) => c.clave === d.clave)) e.push(["clave", "Esa clave ya está en uso."]);
   return e;
 }
 
@@ -296,11 +302,12 @@ export function rutasCatalogos(pool: pg.Pool, sesion: RequestHandler): Router {
     if (!tabla) return;
     const actor = sesionDe(res).usuario, b = req.body ?? {};
     const resultado = await enUtc(async (c) => {
-      // Las altas de un mismo catálogo van una tras otra: la clave sugerida y el consecutivo no se repiten
+      // Las altas de un mismo catálogo van una tras otra, y también tras lo que se elimina de él: la clave sugerida y
+      // el consecutivo no se repiten
       await c.query(`LOCK TABLE srp.${tabla} IN SHARE ROW EXCLUSIVE MODE`);
       const existentes = await filasDe(c, tabla);
-      const d = datosDe(tabla, b, null, existentes);
-      const errores = [...validarCatalogo(tabla, d, existentes, null), ...revisarOpciones(tabla, d, existentes, null)];
+      const d = datosDe(tabla, b, null, existentes, tabla === "especies" ? await clavesEspecieDadas(c) : []);
+      const errores = [...validarCatalogo(tabla, d, existentes, null), ...revisarOpciones(tabla, d, null)];
       if (errores.length) return { errores };
       // En especies el id es la propia clave ESP-0000: es la llave del catálogo del SIA
       const id = tabla === "especies" ? d.clave : typeof b.id === "string" && UUID.test(b.id) ? b.id : randomUUID();
@@ -329,7 +336,7 @@ export function rutasCatalogos(pool: pg.Pool, sesion: RequestHandler): Router {
       if (!previo) return null;
       if (!(await mismaVersion(c, tabla, id, b.version))) return { vieja: true };
       const d = datosDe(tabla, b, previo, existentes);
-      const errores = [...validarCatalogo(tabla, d, existentes, previo), ...revisarOpciones(tabla, d, existentes, previo)];
+      const errores = [...validarCatalogo(tabla, d, existentes, previo), ...revisarOpciones(tabla, d, previo)];
       if (errores.length) return { errores };
       const valores = valoresDe(tabla, d, previo);
       const cambiados = Object.keys(valores).filter((k) => String(previo[k] ?? "") !== String(valores[k] ?? ""));

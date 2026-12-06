@@ -100,6 +100,12 @@ test('las claves se sacan del nombre, se completan con _2, _3… y el consecutiv
   SRP.ref.catalogos = EXISTENTES.especies.map((f) => ({ ...f, tipo: 'especie' }));
   assert.equal(K.siguienteClaveEspecie(EXISTENTES.especies), SRP.catalogos.siguienteClaveEspecie());
   assert.equal(K.siguienteClaveEspecie(EXISTENTES.especies), 'ESP-0008');
+  // La clave de una especie eliminada, que recuerda la bitácora, tampoco se vuelve a dar
+  SRP.catalogos.clavesUsadas = ['ESP-0012', 'otra'];
+  assert.equal(K.siguienteClaveEspecie(EXISTENTES.especies, ['ESP-0012', 'otra']), SRP.catalogos.siguienteClaveEspecie());
+  assert.equal(K.siguienteClaveEspecie(EXISTENTES.especies, ['ESP-0012']), 'ESP-0013');
+  assert.equal(K.siguienteClaveEspecie(EXISTENTES.especies, ['ESP-0003']), 'ESP-0008', 'una usada menor que la mayor no cambia nada');
+  assert.equal(K.datosDe('especies', { nombre: 'Ahuehuete', clave: 'ESP-0008' }, null, EXISTENTES.especies, ['ESP-0012']).clave, 'ESP-0013', 'la que manda la aplicación no cuenta: la da el servidor');
   // Lo que pone el sistema: la clave de instituciones y solicitantes, la placa en mayúsculas y el tipo con inicial mayúscula
   assert.equal(K.datosDe('instituciones', { nombre: 'Empresa' }, null, EXISTENTES.instituciones).clave, 'EMPRESA_2');
   assert.equal(K.datosDe('instituciones', { nombre: 'Otro nombre' }, EXISTENTES.instituciones[2], EXISTENTES.instituciones).clave, 'EMPRESA', 'al renombrar, la clave no cambia');
@@ -220,7 +226,9 @@ test('un valor en uso no se elimina: se dice dónde aparece y se ofrece desactiv
 
 test('una especie nueva toma el consecutivo que sigue y su id es la clave; el científico se revisa como en la aplicación', async () => {
   const a = await sesion(ADMIN);
-  const mayor = (await admin.query("SELECT coalesce(max(substr(id, 5)::int), 0) AS n FROM srp.especies")).rows[0].n;
+  // El que sigue al mayor que se haya dado: el del catálogo o el que recuerda la bitácora de una especie eliminada
+  const mayor = (await admin.query(String.raw`SELECT greatest((SELECT max(substr(id, 5)::int) FROM srp.especies),
+      (SELECT max(substr(entidad_id, 5)::int) FROM srp.bitacora WHERE entidad = 'catalogo' AND entidad_id ~ '^ESP-\d{4}$'), 0) AS n`)).rows[0].n;
   const esperada = 'ESP-' + String(mayor + 1).padStart(4, '0');
   const mala = await a('POST', '/catalogos/especies', { nombre: 'Árbol de prueba ' + CORRIDA, nombre_cientifico: 'arbolus', tipo_distribucion: 'Nativa', paleta_vegetal: 'Sí', fruto_comestible: 'Por determinar', id_enciclovida: 'x' });
   assert.deepEqual(mala.datos.errores.map((e) => e[0]), ['nombre_cientifico', 'id_enciclovida']);
@@ -231,6 +239,27 @@ test('una especie nueva toma el consecutivo que sigue y su id es la clave; el ci
   assert.deepEqual([alta.datos.id, alta.datos.clave, alta.datos.otros_nombres_comunes, alta.datos.id_snib, alta.datos.id_enciclovida], [esperada, esperada, 'uno, dos, tres', '26796ANGIO', 123]);
   assert.deepEqual((await a('POST', '/catalogos/especies', { nombre: 'Otra ' + CORRIDA, nombre_cientifico: 'Otrus ' + CORRIDA, tipo_distribucion: 'De otro planeta', paleta_vegetal: 'Sí', fruto_comestible: 'No' })).datos.errores,
     [['tipo_distribucion', 'Elija el tipo de distribución.']]);
+});
+
+test('la clave de una especie eliminada no se vuelve a dar, aunque fuera la última y la aplicación la mande', async () => {
+  const a = await sesion(ADMIN);
+  const especie = (n) => ({ nombre: 'Especie ' + n + ' ' + CORRIDA, nombre_cientifico: 'Especius ' + n + CORRIDA, tipo_distribucion: 'Nativa', paleta_vegetal: 'No', fruto_comestible: 'No' });
+  const primera = await a('POST', '/catalogos/especies', especie('borrada'));
+  assert.equal(primera.estado, 201, JSON.stringify(primera.datos));
+  creados.especies.push(primera.datos.id);
+  const n = parseInt(primera.datos.clave.slice(4), 10);
+  assert.deepEqual(await a('DELETE', '/catalogos/especies/' + primera.datos.id), { estado: 200, datos: { ok: true } });
+  // La aplicación, que ya no la ve, muestra y manda la misma clave; el servidor da la que sigue
+  const segunda = await a('POST', '/catalogos/especies', { ...especie('nueva'), clave: primera.datos.clave });
+  assert.equal(segunda.estado, 201, JSON.stringify(segunda.datos));
+  creados.especies.push(segunda.datos.id);
+  const siguiente = 'ESP-' + String(n + 1).padStart(4, '0');
+  assert.deepEqual([segunda.datos.id, segunda.datos.clave], [siguiente, siguiente]);
+  assert.deepEqual((await bitacoraDe(primera.datos.id)).map((b) => b.accion), ['CREADO', 'ELIMINADO'], 'la bitácora conserva la constancia de la eliminada');
+  // Una clave inventada tampoco cuenta: la da el servidor
+  const tercera = await a('POST', '/catalogos/especies', { ...especie('inventada'), clave: 'ESP-9000' });
+  creados.especies.push(tercera.datos.id);
+  assert.equal(tercera.datos.clave, 'ESP-' + String(n + 2).padStart(4, '0'));
 });
 
 test('la placa se guarda en mayúsculas y no se repite aunque cambien los espacios; el sistema pone su clave', async () => {

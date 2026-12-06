@@ -63,7 +63,8 @@ repositorio:
 | `db/srp/10-srp-rol-y-grants.sql` | La cuenta `srp_api`, sin contraseña, con sus permisos mínimos y `territorio_lectura`; la versión 1 del esquema. Al final, la verificación para correr como la cuenta: lo que debe funcionar y lo que debe fallar |
 | `db/srp/instalar.sql` | Corre los anteriores en orden, en una sola transacción, con `\ir`: desde esta carpeta |
 | `db/srp/srp-instalar-por-stdin.sql` | Los mismos guiones ya juntos, en el mismo orden y en una transacción, para psql por la entrada estándar, que es como el SIA aplica el SQL de cada módulo (por esa vía `\ir` no encuentra los archivos). Lleva las siglas en el nombre: el SIA busca cada archivo por su nombre en todas las carpetas de su base, y otro módulo ya tiene uno que se llama como el genérico. **Generado** con `python herramientas/instalar_por_stdin.py`: no se edita, y `pruebas/auditoria.py` y el empaquetador revisan que corresponda a los guiones |
-| `db/srp/vaciar-tras-prueba.sql` | **No es de la instalación.** Se corre una sola vez, después de la prueba en campo con datos ficticios, con psql directo: `psql -d <base> -v ON_ERROR_STOP=on -v confirmar=VACIAR-SRP < vaciar-tras-prueba.sql`. Sin la confirmación no toca nada (es el único guion con una variable). Borra jornadas, árboles, registros de fotografías, folios (vuelven a empezar en 1), duplicados, prioridades, cargas y lo que la bitácora dice de ellos; conserva cuentas, catálogos, parámetros y el registro de entradas; cambia el sello de los datos. La carpeta `SRP_FOTOS_DIR` se vacía aparte. La cuenta del servicio no lo puede correr |
+| `db/srp/vaciar-tras-prueba.sql` | **No es de la instalación.** Se corre una sola vez, después de la prueba en campo con datos ficticios, con psql directo: `psql -d <base> -v ON_ERROR_STOP=on -v confirmar=VACIAR-SRP < vaciar-tras-prueba.sql`. Sin la confirmación no toca nada. Borra jornadas, árboles, registros de fotografías, folios (vuelven a empezar en 1), duplicados, prioridades, cargas y lo que la bitácora dice de ellos; conserva cuentas, catálogos, parámetros y el registro de entradas; cambia el sello de los datos. La carpeta `SRP_FOTOS_DIR` se vacía aparte. La cuenta del servicio no lo puede correr |
+| `db/srp/especies-2026-12-04.sql` | **No es de la instalación.** Lleva a una base ya instalada el catálogo de especies del 04-12-2026 (7 nombres científicos al día y 4 altas, ESP-0080 a ESP-0083), que los datos de arranque no tocan en las especies que ya están. Se corre una sola vez, justo después de `vaciar-tras-prueba.sql`: `psql -d <base> -v ON_ERROR_STOP=on -v cuenta=<correo> < especies-2026-12-04.sql`, con el correo de una cuenta activa de la Administración global, a cuyo nombre quedan los cambios en la bitácora. Sin esa cuenta, o si algo no está como espera (una clave nueva ocupada, una especie con otro nombre), se detiene sin tocar nada; corrido otra vez, no cambia nada |
 
 Todos los corre quien administra la base, que queda como dueño de lo que se crea. `02-srp-tablas.sql` sale
 de `datos/esquema.json` con `python herramientas/generar_sql.py`; si el diccionario cambia, se vuelve a
@@ -265,7 +266,9 @@ validación con la de la aplicación caso por caso.
 
 - La clave de instituciones, solicitantes y vehículos la pone el sistema: la de las dos primeras sale del
   nombre y se completa con `_2`, `_3`… si ya existe; la del vehículo es la placa sin espacios. La de
-  especies es el consecutivo `ESP-0000`, que también es su identificador. La de programas y áreas la da
+  especies es el consecutivo `ESP-0000`, que también es su identificador: la da el servidor al guardar
+  (aunque la aplicación mande la que mostró) y sigue a la mayor que se haya dado nunca, también la de una
+  especie eliminada, que recuerda la bitácora; así ninguna se vuelve a dar. La de programas y áreas la da
   quien administra.
 - Los nombres no se repiten aunque cambien acentos o mayúsculas; las placas, aunque cambien los espacios.
 - Un valor con uso no se elimina: se desactiva, deja de ofrecerse y los registros que lo usan no cambian.

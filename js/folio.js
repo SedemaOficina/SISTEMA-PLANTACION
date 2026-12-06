@@ -1,4 +1,4 @@
-/* FOLIO DEL EJEMPLAR — nomenclatura adoptada y lo que de ella vive en el dispositivo.
+/* FOLIO DEL EJEMPLAR — nomenclatura adoptada y lo que de ella vive en el teléfono.
 
    FORMA: AAA-000-00000, 13 caracteres fijos, dos segmentos congelados al asignar:
      AAA-000    celda UGA del punto, por cruce contra la malla vigente al alta (EXT-000 si el
@@ -11,14 +11,19 @@
    La clave de especie NO forma parte del folio: un ejemplar se reidentifica cuantas veces haga
    falta sin que su folio cambie.
 
-   QUÉ HACE ESTE ARCHIVO Y QUÉ NO. Aquí viven el patrón, la validación y la etiqueta de campo:
-   es el código que el servidor reutilizará tal cual. Aquí NO se emite ningún folio: la
-   asignación ocurre una sola vez, en el servidor, al sincronizar (R3), con el UUID del registro
-   como clave de idempotencia (R4). Mientras eso no exista, todo registro es PROVISIONAL y así lo
-   dice la pantalla (R1); ningún rótulo, placa ni reporte definitivo puede salir de él (R2).
+   QUIÉN LO EMITE. El servidor, una sola vez, al recibir el árbol y en la misma transacción (R3),
+   con el UUID del registro como clave de idempotencia (R4): asignarFolio, en
+   servidor/src/modulos/srp/recepcion-apoyo.ts. Toma el consecutivo de la tabla de secuencias por
+   celda de la base y guarda aparte la celda, la versión de las capas y el punto con que lo
+   asignó (R8). El teléfono no emite folios: el registro nace con el folio en nulo y la pantalla
+   dice PROVISIONAL (R1) hasta que el servidor responde con el suyo; de un registro PROVISIONAL
+   no sale ningún rótulo, placa ni reporte definitivo (R2). En el servidor también se queda
+   PROVISIONAL el árbol cuyo territorio no se pudo ubicar (sin alcaldía o sin las tres capas;
+   recibe su folio cuando se corrige el punto) y el de una celda que llegó al tope (R6).
 
-   CUÁNDO PODRÁ EMITIRSE. Cuando el SIA entregue la malla UGA corregida, versionada y congelada
-   como capa de referencia (DECISIONES, pendientes). Hasta entonces `folio` es nulo en todos. */
+   QUÉ HACE ESTE ARCHIVO. El patrón, la validación y lo que la pantalla enseña donde va el folio,
+   con las mismas reglas que aplica el servidor. Con datos de prueba, además, simula la emisión
+   (abajo), para ver el folio sin servidor. */
 window.SRP = window.SRP || {};
 
 SRP.folio = {
@@ -27,7 +32,7 @@ SRP.folio = {
   TECHO: 99999,   // consecutivo máximo por celda; al llegar aquí la celda no admite más folios (R6)
   PROVISIONAL: 'PROVISIONAL',
 
-  // Los cuatro campos que se congelan en el registro al asignar el folio (R8)
+  // Los campos del registro que llena el folio: sólo él. Lo que se congela al asignarlo (R8) lo guarda el servidor aparte
   CAMPOS: ['folio'],
 
   valido(f) { return typeof f === 'string' && this.PATRON.test(f); },
@@ -58,11 +63,10 @@ SRP.folio = {
 
   /* ---------- SERVIDOR SIMULADO: sólo con datos de prueba ----------
      Para ver el folio en pantalla, lista, detalle y PDF sin servidor, con datos ficticios se
-     simula la emisión tal como la hará el servidor: al haber conexión, cada registro sin folio
+     simula la emisión como la hace el servidor: al haber conexión, cada registro sin folio
      recibe el suyo, una sola vez, con el consecutivo de una secuencia por celda que sólo avanza
-     (R5–R6) y se congelan celda, versión de capas y coordenada (R8). La secuencia vive en este
-     dispositivo: dos teléfonos de prueba pueden repetir números, que es justo lo que el servidor
-     real evita. Con ES_FICTICIO en false nada de esto corre. */
+     (R5–R6). La secuencia vive en este teléfono: dos teléfonos de prueba pueden repetir números,
+     que es justo lo que el servidor real evita. Con ES_FICTICIO en false nada de esto corre. */
   simulado() { return !!SRP.CONFIG.ES_FICTICIO; },
 
   leerSecuencias() {

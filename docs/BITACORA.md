@@ -7488,3 +7488,94 @@ enseñaba 4 m de arranque en «Puntos duplicados»; Liber eligió dejar 3 m en e
 **Siguiente paso.** Que Liber mande el correo al SIA (la entrega ya está en `srp-sia`, etiqueta `entrega-2026-11-22`).
 Con la 1.0.5 instalada, otra prueba corta en campo y el vaciado. Después, la segunda etapa (1.1.0): girar el mapa y el
 mapa base (M573, M574).
+
+## Bloque 273 — La clave de especie que no se repite, el catálogo de especies al 04-12-2026 y el comentario del folio (04-12-2026)
+
+**Versión 1.0.6.** Dos trabajos del mismo día, hechos en dos sesiones, en un solo bloque. Liber preguntó cómo se forman
+los identificadores del sistema y, de la respuesta, pidió corregir dos cosas: que la clave de una especie eliminada
+podía volver a darse y que el comentario del folio estaba desactualizado (D353). Y la Secretaría pidió 7 cambios de
+nombre y 4 altas en el catálogo de especies, que llegan al SIA con un guion (D354).
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Clave de una especie nueva | La mayor en uso + 1, calculada en el teléfono y aceptada tal cual por el servidor: eliminada la última, su clave volvía a darse | La da el servidor al guardar: la mayor entre el catálogo y la bitácora, + 1. Ninguna se vuelve a dar; si no es la que se mostró, el aviso lo dice |
+| Dos altas de especie al mismo tiempo | La segunda: «Esa clave ya está en uso», en un campo que no se puede escribir | Cada una con su clave, y el aviso dice cuál quedó |
+| Comentario de `js/folio.js` | «Aquí NO se emite ningún folio… Hasta entonces `folio` es nulo en todos» | Quién lo emite (el servidor, al recibir el árbol), cuándo se queda PROVISIONAL y qué hace el archivo |
+| Catálogo de especies | 79, del libro del 05-10-2026 | 83, del libro del 04-12-2026: 7 nombres científicos al día y 4 altas fuera de la paleta |
+
+**Qué cambió: la clave de especie.**
+- `servidor/src/modulos/srp/catalogos.ts`: `siguienteClaveEspecie` cuenta también las claves que anotó la bitácora;
+  `datosDe` la da siempre en un alta, sin tomar la que manda la aplicación; la ruta de alta lee la bitácora bajo el
+  mismo bloqueo de la tabla, que también espera a una eliminación en curso. Sale la revisión «Esa clave ya está en uso»
+  de especies, que ya no puede pasar.
+- `js/catalogos.js`: la misma regla con la bitácora del teléfono (con datos de prueba), la clave definitiva al guardar
+  y el aviso «La especie quedó con la clave ESP-0085: la ESP-0084 ya se había usado.» `js/almacen.js`:
+  `SRP.bitacora.clavesDeEspecies`.
+- `datos/esquema.json` → `datos/DICCIONARIO-DATOS.md`: la derivación de `especies.clave`. `servidor/README.md`.
+
+**Qué cambió: el folio.** Sólo los comentarios de `js/folio.js` (la cabecera, el de `CAMPOS` y el de la emisión
+simulada), al día con lo que hace el servidor desde la recepción (`asignarFolio`). El código no cambió.
+
+**Qué cambió: el catálogo de especies.**
+- Fuente nueva: `originales/16._Registro_plantaciones_catalogos_04_12_2026.xlsx` (sha256
+  `acf41406571f9e0f1f603f8dfd9958648ae22663d0b61b003a100a97416c2099`), 13 columnas en el formato de siempre, filas por
+  nombre científico. Es la versión final del día: ya trae el fruto comestible de las cuatro altas (en su columna, en su
+  nota y en el diccionario: «17 “Sí” y 66 “No”»). Sale del libro del 05-10-2026, que Liber anotó el 04-12-2026 con la
+  columna «Modificacion solciitada» y que queda en `originales/` como antecedente (sha256
+  `7e982e51c9f1bf7be963372376d1295ca17ba1318ecdf8d7b5299b7e316f4208`).
+- Cambios de nombre (Liber decidió el limón y el níspero; el nombre común no cambia en ninguna): ESP-0003 *Bauhinia
+  variegata* → *Bauhinia* sp. (id_enciclovida 142049, la ficha del género; id_snib vacío); ESP-0045 *Melaleuca citrina*
+  → *Melaleuca* sp. (143450; id_snib vacío; conserva Exótica-Invasora por precaución); ESP-0015 *Citrus x
+  aurantiifolia* → *Citrus x limon* (170943, 35133ANGIO; otros nombres de su ficha); ESP-0032 y ESP-0033 *Cupressus* →
+  *Hesperocyparis lusitanica* y *macrocarpa* (id de CONABIO sin cambio); ESP-0074 *Vachellia farnesiana* → *Acacia
+  farnesiana* (id 155101, el nombre de CONABIO); ESP-0077 *Rhaphiolepis bibas* → *Eriobotrya japonica* (id 279829 sin
+  cambio).
+- Altas, fuera de la paleta (están en vivero y se van a plantar): ESP-0080 Amate amarillo, *Ficus petiolaris*;
+  ESP-0081 Cazahuate blanco, *Ipomoea arborescens*; ESP-0082 Coralillo, *Cojoba arborea*; ESP-0083 Parota,
+  *Enterolobium cyclocarpum*. Datos de sus fichas de EncicloVida, consultadas el 04-12-2026
+  (`enciclovida.mx/especies/{id}.json`); los IdCAT coinciden con los que dio Liber. El fruto comestible lo dio Liber
+  el mismo día: «Sí» el Amate amarillo y «No» las otras tres. La Parota queda en «No» porque el libro marca «No» cuando
+  lo que se come es la semilla o la vaina, como los guajes.
+- Cuentas: 83 especies; 76 de la paleta y 7 fuera; fruto 17 «Sí» y 66 «No» (ninguna «Por determinar»); distribución 55
+  Nativa, 20 Exótica, 6 Endémica y 2 Exótica-Invasora; 15 notas. La siguiente clave es ESP-0084.
+- `herramientas/generar_especies.py` (fuente y versión 2026-12-04), `assets/catalogos/catalogo-especies.js`
+  regenerado, el README (sección «Catálogo de especies»), `datos/MAPEO-CAMPOS.md` y `datos/esquema.json`
+  (`referencias.id_especie` y la capa del catálogo) → `datos/DICCIONARIO-DATOS.md`. El SQL no cambia; el comentario de
+  `srp.especies` que dice «79 de arranque» se deja para no meter un cambio de base en la próxima entrega.
+- `servidor/db/srp/especies-2026-12-04.sql`, el guion que lleva estos cambios a la base del SIA (D354), con su prueba
+  `servidor/pruebas/especies-2026-12-04.test.js`, que ya corre al final de `npm test`; `servidor/README.md`.
+
+**Pruebas que cambiaron.** `servidor/pruebas/catalogos.test.js` (la regla contra la aplicación, y alta, eliminación y
+otra alta por la ruta), `pruebas/prueba_conexion.py` (lo mismo desde la pantalla, con el aviso), `pruebas/prueba.py`
+(con datos de prueba; además, la clave nueva esperada pasa a ESP-0084, los conteos a 83, el fruto a 17 «Sí» y la
+lista de especies de la plantilla de carga masiva a `$A$2:$A$84`), `servidor/pruebas/esquema.test.js` y
+`servidor/pruebas/datos.test.js` (83 especies, 17 con fruto comestible). Y una espera de `prueba_conexion.py`: después
+de «Deshacer carga» esperaba 6 segundos fijos antes de volver a elegir el mismo archivo; ahora espera el aviso «Carga
+deshecha…», que la aplicación pone cuando ya trajo otra vez lo del servidor, como ya hacía con «Última carga». Con el
+equipo más lento, en 6 segundos el teléfono aún tenía los 4 árboles y el archivo salía como «ya está en el sistema».
+
+**Otros.** `VERSION`, las 65 marcas de `index.html`, la etapa de `js/config.js`, el README y `docs/DECISIONES.md` (D353
+y D354).
+
+**Verificación.**
+- `npm run typecheck`, sin errores. `servidor/pruebas/catalogos.test.js`: 12 de 12, con la prueba nueva.
+- `pruebas/prueba_conexion.py`: 150 de 150. Con el servidor, la especie eliminada (ESP-0084) se vuelve a mostrar en el
+  formulario, el servidor da ESP-0085 y el aviso lo dice. Al terminar, la base local quedó con sus 83 especies y sin
+  rastro de la prueba en la bitácora.
+- `npm test` completo en `servidor/`: 128 de 128 (esquema 13, datos 8, la suite principal 100, vaciado 3 y el guion de
+  especies 4). Al terminar, la base local quedó con sus 83 especies (la mayor, ESP-0083) y sin renglones de prueba.
+- `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos.
+- `pruebas/prueba.py`, con el catálogo final (fruto incluido): 0 fallas de 1585, sin errores en consola.
+- `pruebas/prueba_conexion.py` con el catálogo final: 150 de 150 en 518 s, con la laptop todavía con batería (traer
+  todo tardó 4.8 s, con los mismos 18,372 árboles). Antes se había caído por tiempo, no por el código, en corridas en
+  las que traer todo tardó hasta 8.3 s (3.4 s en la primera que pasó): cuatro veces en la espera fija de 6 s tras
+  «Deshacer carga», que ahora espera el aviso «Carga deshecha…», y una vez en los 30 s que se dan a la página para
+  recargarse tras el vaciado. Esa espera no se cambió, y esta vez alcanzó.
+
+**Para el SIA.** Va en la próxima entrega: `catalogos.ts`, la aplicación y el guion de especies; el esquema de la base
+no cambia. Los datos de arranque no tocan las especies ya instaladas (`ON CONFLICT DO NOTHING`), así que allá el
+catálogo nuevo llega con el guion. El día del cambio, en este orden: respaldo de la base → `vaciar-tras-prueba.sql` →
+`especies-2026-12-04.sql` (con el correo de una cuenta de la Administración global, que no va al repositorio) → vaciar
+`SRP_FOTOS_DIR`. El instructivo de la entrega debe decirlo así.
+
+**Siguiente paso.** Los mismos del bloque 272, más llevar esto al SIA con la siguiente entrega.

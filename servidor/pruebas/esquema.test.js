@@ -224,7 +224,7 @@ test('los datos de arranque entran en la base recién instalada con un solo guio
     (SELECT nombre FROM srp.instituciones WHERE id = 'o-sedema') AS sedema,
     (SELECT count(*) FROM srp.programas WHERE creado_por_id IS NOT NULL OR fecha_creacion < now() - interval '1 hour')::int AS con_autor`)).rows[0];
   assert.deepEqual(r, { programas: 7, areas: 4, instituciones: 21, inactivas: 16, alcaldias_inactivas: 16, solicitantes: 21,
-    solicitantes_activos: 's-jefatura,s-oficina-secretaria,s-sobse', especies: 79, vehiculos: 'PRU 901,PRU 902', colonias: 2243, capa: 2243,
+    solicitantes_activos: 's-jefatura,s-oficina-secretaria,s-sobse', especies: 83, vehiculos: 'PRU 901,PRU 902', colonias: 2243, capa: 2243,
     centro: ['Gobierno de la CDMX'], sedema: 'Secretaría del Medio Ambiente (SEDEMA)', con_autor: 0 });
   // Cada colonia se ubica: la prioridad de un punto conocido sale de la capa recién cargada
   assert.ok((await c.query('SELECT prioridad FROM srp.prioridad(19.4326, -99.1332)')).rows.length === 1, 'la capa ubica un punto del Centro');

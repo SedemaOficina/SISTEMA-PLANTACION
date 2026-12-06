@@ -4890,3 +4890,50 @@
     entre la 1.0.1 y la 1.0.5 no hubo entregas; los de en medio fueron versiones de prueba del proyecto.
   · **Va a la etiqueta `entrega-2026-11-22`** del repositorio privado `srp-sia`. El correo para el SIA queda redactado
     en `servidor/local/borradores/` (privado); lo manda Liber.
+
+- **D353. La clave de una especie no se vuelve a dar, ni la de una eliminada; el comentario del folio, al día (bloque
+  273).** 04-12-2026. Lo pidió Liber al revisar cómo se forman los identificadores del sistema.
+  · **El hueco.** La clave `ESP-0000` era «la mayor en uso + 1»: la calculaba el teléfono y el servidor la aceptaba tal
+    cual. Una especie sin uso se puede eliminar; si era la de número mayor, la siguiente alta recibía su misma clave,
+    aunque el esquema dice que «nunca se reutiliza». Dos altas al mismo tiempo, además, terminaban en «Esa clave ya está
+    en uso» sobre un campo que no se puede escribir.
+  · **Lo decidido.** La clave la da el servidor al guardar, sin tomar la que manda el teléfono: la mayor entre las del
+    catálogo y las que anotó la bitácora (alta, edición, eliminación), más uno. La bitácora no se edita, y el vaciado
+    tras la prueba en campo conserva lo que dice de catálogos. Con datos de prueba, el teléfono hace lo mismo con su
+    propia bitácora.
+  · **Por qué la bitácora y no una secuencia nueva.** La base no cambia: para el SIA es sólo `catalogos.ts` y la
+    aplicación. La bitácora ya guardaba la constancia de cada especie, con su clave. Lo que no cubre: una especie
+    borrada a mano en la base, sin pasar por el sistema.
+  · **Lo que ve la Administración.** El formulario sigue mostrando la clave que sigue; si al guardar el servidor da otra
+    (la mostrada era de una especie eliminada, u otra Administración dio esa misma), el aviso lo dice: «La especie
+    quedó con la clave ESP-0081: la ESP-0080 ya se había usado.»
+  · **El folio.** El comentario de `js/folio.js` decía que aún no se emitían folios y que todos eran nulos; los asigna
+    el servidor al recibir el árbol (`asignarFolio`, desde la fase de servidor). Se puso al día con lo que hace hoy;
+    el código no cambió.
+  · **Para el SIA**, en la próxima entrega: `catalogos.ts` y la aplicación. La base no cambia.
+
+- **D354. El catálogo de especies del 04-12-2026 llega al SIA con un guion, justo después del vaciado (bloque 273).**
+  04-12-2026. La Secretaría pidió 7 cambios de nombre científico y 4 altas (83 especies); el libro nuevo quedó en
+  `originales/` y el catálogo de la aplicación, al día.
+  · **Lo que decidió Liber.** ESP-0015 pasa a *Citrus x limon* (el limón del vivero); ESP-0077 a *Eriobotrya japonica*;
+    ESP-0032 y ESP-0033 a *Hesperocyparis*; ESP-0074 a *Acacia farnesiana*; ESP-0003 y ESP-0045 sólo con el género
+    («sp.»), porque no se sabe la especie del vivero. Las altas, ESP-0080 a ESP-0083, quedan fuera de la paleta vegetal
+    pero se plantan porque están en vivero.
+  · **Por qué un guion.** En el SIA el catálogo vive en la base, y los datos de arranque no tocan especies ya instaladas
+    (`ON CONFLICT DO NOTHING`). Hacerlo a mano desde Catálogos › Especies son once capturas en las que cabe un error, y
+    las altas recibirían la clave que diera el servidor, no necesariamente la de la aplicación. Liber eligió el guion:
+    `servidor/db/srp/especies-2026-12-04.sql`.
+  · **Cómo es.** Una transacción. Pide con `-v cuenta=` el correo de una cuenta activa de la Administración global, a
+    cuyo nombre quedan los cambios y sus renglones en la bitácora; sin ella no toca nada. Antes de cambiar algo revisa
+    que cada especie diga lo que se espera, que las claves ESP-0080 a ESP-0083 estén libres y que ningún nombre nuevo
+    choque con otro; si algo no cuadra, se detiene sin tocar nada y dice qué fue. Correrlo otra vez no cambia nada. Al
+    final lista las especies que se dieron de alta durante la prueba en campo, para revisarlas. Su prueba,
+    `servidor/pruebas/especies-2026-12-04.test.js`, corre al final de `npm test`.
+  · **Las claves ESP-0080 a ESP-0083 van a propósito.** Así el SIA y la aplicación dicen lo mismo. Si en la prueba en
+    campo alguien dio de alta una especie con alguna de esas claves, el guion se detiene: después del vaciado ningún
+    árbol la usa, así que se elimina desde Catálogos y se vuelve a correr. Con D353, la siguiente alta recibe ESP-0084.
+  · **El orden del día del cambio**, en el instructivo de la entrega: respaldo de la base → `vaciar-tras-prueba.sql` →
+    `especies-2026-12-04.sql` → vaciar `SRP_FOTOS_DIR`. Liber dijo que «poner el 0 en el servidor» es la primera versión
+    real: se conservan las cuentas y la configuración, y se borran los registros y las jornadas (el vaciado).
+  · **El correo de la cuenta no va al repositorio**: el instructivo dice `-v cuenta=<correo>` y el SIA pone el suyo.
+  · El comentario de la tabla `srp.especies` sigue diciendo «79 de arranque», para no meter un cambio de base.

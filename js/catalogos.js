@@ -2,7 +2,8 @@
    Regla: un valor con uso no se elimina, se desactiva. Todo cambio va a la bitácora.
 
    ESPECIES. El catálogo es el real del SIA (assets/catalogos/catalogo-especies.js): la clave es el
-   id_especie ESP-0000, se asigna en consecutivo y no se edita; nombre común y científico son
+   id_especie ESP-0000, se asigna en consecutivo, no se edita y no se vuelve a dar, ni la de una especie
+   que se eliminó (la recuerda la bitácora); nombre común y científico son
    obligatorios; tipo de distribución con los cuatro valores del SNIB; otros nombres comunes,
    forma de crecimiento, id SNIB e id EncicloVida son opcionales y viajan con la especie. Género y
    epíteto se derivan del nombre científico al guardar.
@@ -31,6 +32,7 @@ window.SRP = window.SRP || {};
 SRP.catalogos = {
   tipo: 'programa', editando: null, usos: {},
   claveTocada: false,   // deja de sugerir en cuanto la persona escribe su propia clave
+  clavesUsadas: [],     // claves de especie que recuerda la bitácora, aunque la especie ya no exista
   ETIQUETA: { programa: 'programa', area: 'área', especie: 'especie', vehiculo: 'vehículo', organizacion: 'institución', solicitante: 'solicitante' },
   CAMPOS_ESPECIE: ['cat-cientifico', 'cat-distribucion', 'cat-otros-nombres', 'cat-forma', 'cat-paleta', 'cat-fruto', 'cat-snib', 'cat-enciclovida'],
   // Respuestas admitidas, las mismas del libro de origen del catálogo
@@ -112,6 +114,7 @@ SRP.catalogos = {
     // Árboles (también los eliminados: siguen en el historial), jornadas y cuentas que lo usan.
     // Con datos reales los cuenta el servidor; si no responde, el uso no se sabe (null)
     this.usos = this.real() ? await this.usosDelServidor() : await SRP.ref.usosDe('catalogos');
+    if (this.tipo === 'especie') this.clavesUsadas = await SRP.bitacora.clavesDeEspecies();
     // Buscar en especies, instituciones y solicitantes; estos dos también por tipo
     const esOrg = this.tipo === 'organizacion', esSol = this.tipo === 'solicitante', conTipo = esOrg || esSol;
     this.el('caja-cat-buscar').hidden = this.tipo !== 'especie' && !conTipo;
@@ -289,11 +292,20 @@ SRP.catalogos = {
     return base;
   },
 
-  // Siguiente id_especie: consecutivo después del mayor en uso, sin importar el orden alfabético
+  /* Siguiente id_especie: consecutivo después del mayor que se haya dado nunca, sin importar el orden alfabético.
+     Cuenta también las claves que recuerda la bitácora: la de una especie eliminada no se vuelve a dar. */
   siguienteClaveEspecie() {
-    const n = SRP.ref.catalogos.filter(c => c.tipo === 'especie' && /^ESP-\d{4}$/.test(c.clave))
-      .reduce((m, c) => Math.max(m, parseInt(c.clave.slice(4), 10)), 0);
+    const n = SRP.ref.catalogos.filter(c => c.tipo === 'especie').map(c => c.clave).concat(this.clavesUsadas)
+      .filter(c => /^ESP-\d{4}$/.test(c))
+      .reduce((m, c) => Math.max(m, parseInt(c.slice(4), 10)), 0);
     return 'ESP-' + String(n + 1).padStart(4, '0');
+  },
+
+  /* Lo que se dice al guardar. La clave de una especie nueva la da el sistema al guardar; si no es la que se mostró
+     (otra Administración dio esa misma, o se usó en una especie que ya se eliminó), se dice cuál quedó. */
+  avisarGuardado(mostrada, item, nueva) {
+    if (nueva && item.tipo === 'especie' && item.clave !== mostrada) SRP.util.anunciar('La especie quedó con la clave ' + item.clave + ': la ' + mostrada + ' ya se había usado.', 'aviso');
+    else SRP.util.anunciarSilencioso('Catálogo actualizado.');   // la lista ya cambió a la vista
   },
 
   abrirFormulario(item, cambiadoPorOtra) {
@@ -435,6 +447,9 @@ SRP.catalogos = {
     if (this.tipo === 'organizacion') datos.clave = this.editando ? this.editando.clave : this.claveLibre(SRP.util.claveDesdeNombre(datos.nombre) || 'INSTITUCION');
     if (this.tipo === 'solicitante') datos.clave = this.editando ? this.editando.clave : this.claveLibre(SRP.util.claveDesdeNombre(datos.nombre) || 'SOLICITANTE');
     if (this.tipo === 'vehiculo') { datos.nombre = datos.nombre.toUpperCase(); datos.clave = this.editando ? this.editando.clave : this.clavePlaca(datos.nombre); }
+    // La de una especie nueva se calcula otra vez al guardar (con datos reales, la da el servidor)
+    const mostrada = datos.clave, nueva = !this.editando;
+    if (this.tipo === 'especie' && nueva && !this.real()) { this.clavesUsadas = await SRP.bitacora.clavesDeEspecies(); datos.clave = this.siguienteClaveEspecie(); }
     const errores = this.validar(datos);
     if (SRP.util.resumenErrores(this.el('cat-errores'), errores, ['cat-nombre', 'cat-clave'].concat(this.CAMPOS_TIPO, this.CAMPOS_ESPECIE, this.CAMPOS_VEHICULO))) return;
     const u = SRP.sesion.usuario;
@@ -468,7 +483,7 @@ SRP.catalogos = {
     await SRP.almacen.guardarCatalogo(item, entrada);
     this.el('dlg-catalogo').close();
     await SRP.ref.recargar();
-    SRP.util.anunciarSilencioso('Catálogo actualizado.');   // la lista ya cambió a la vista
+    this.avisarGuardado(mostrada, item, nueva);
     this.preparar();
   },
 
@@ -553,10 +568,10 @@ SRP.catalogos = {
       else this.noSePudo(r);
       return;
     }
-    await this.ponerDelServidor(this.tipo, r.datos);
+    const item = await this.ponerDelServidor(this.tipo, r.datos);
     this.el('dlg-catalogo').close();
     await SRP.ref.recargar();
-    SRP.util.anunciarSilencioso('Catálogo actualizado.');   // la lista ya cambió a la vista
+    this.avisarGuardado(cuerpo.clave, item, !e);
     this.preparar();
   },
 

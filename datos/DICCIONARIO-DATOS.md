@@ -57,7 +57,7 @@ Qué guarda el sistema, tabla por tabla: cada campo con su tipo, si admite nulo,
 | `alcaldia_cve` | 16 claves `cvegeo` INEGI (09002…09017) | assets/capas/capa-alcaldias.js (SIA con base en INEGI, versión sia-2026-01-01; DEFINITIVA) |
 | `uga` | 1,624 claves `AAA-000` de la malla hexagonal | assets/capas/capa-uga.js (SIA, versión sia-2026-09-22; definitiva, con 8 celdas de prefijo distinto a su alcaldía) |
 | `colonia_cve` | Claves `CVEUT` del IECM 2022 (p. ej. `15-040`) | assets/capas/capa-colonias.js (IECM 2022, versión iecm-2022; definitiva) |
-| `id_especie` | `ESP-0000`, consecutivo del SIA; hoy ESP-0001…ESP-0079 y las altas continúan en ESP-0080 | assets/catalogos/catalogo-especies.js (16._Registro_plantaciones_catalogos_05_10_2026.xlsx) |
+| `id_especie` | `ESP-0000`, consecutivo del SIA; hoy ESP-0001…ESP-0083 y las altas continúan en ESP-0084 | assets/catalogos/catalogo-especies.js (16._Registro_plantaciones_catalogos_04_12_2026.xlsx) |
 | `calle_estado` | `ok` · `lejos` | js/calles.js ESTADOS |
 | `vialidad_red` | `primaria` · `secundaria` · `carretera o camino` | js/calles.js REDES |
 
@@ -367,7 +367,7 @@ Se guardan en la tabla, pero nadie los teclea: salen de otro dato o de la sesió
 | plantaciones.punto_origen, gps_precision_m | La acción con la que se colocó el punto (botón GPS, toque en el mapa, captura a mano, arrastre) | Al colocar el punto | «Cómo se obtuvo» |
 | plantaciones.cabo_id | La sesión | En el alta; se conserva al editar | Encabezado y ficha |
 | plantaciones.foto_id | La imagen comprimida | Al elegir la foto | Ficha de la foto |
-| especies.clave | Máximo ESP-0000 en uso + 1 | Al abrir el alta | Clave (sólo lectura) |
+| especies.clave | El mayor ESP-0000 que se haya dado + 1, también el de una especie eliminada (lo recuerda la bitácora) | Al abrir el alta; la definitiva, al guardar (con datos reales, la da el servidor) | Clave (sólo lectura) |
 | jornadas.encargado_id | La sesión si es cabo; elección entre cabos con registros ese día si no | Al abrir el cierre | Encargado (sólo quien ve a varias personas; a un cabo no se le muestra) |
 | bitacora.usuario_id, usuario_nombre, perfil | La sesión | En cada movimiento | Historial |
 | plantaciones.calle_estado … calle_distancia_m | lat, lng contra territorio.calles en el servidor (srp.calle); el tramo más cercano a 40 m o menos | Al recibir el árbol y cada vez que se corrige su punto (disparador de srp.plantaciones); con datos de prueba, el servidor simulado al enviar (js/calles.js asignarPendientes) | Detalle («Calle»), reporte, informe, Supervisión y CSV |
@@ -516,7 +516,7 @@ Nada de esto llega a la base tal cual; es lo que el formulario necesita mientras
 | malla UGA | assets/capas/capa-uga.js (fuente originales/UGA_CDMX.geojson) | sia-2026-09-22 | uga (y la celda congelada del folio, en el servidor) | Definitiva según el SIA; misma geometría que la anterior. Siguen 8 celdas cuyo prefijo no es la alcaldía de su centro (TLP-040, TLP-085, IZP-005, IZP-011, COY-054, MIH-001, MIH-002, IZC-021): no afecta la alcaldía del registro, que sale de su propia capa |
 | colonias | assets/capas/capa-colonias.js (fuente originales/colonias_iecm2022.geojson) | iecm-2022 | colonia_cve, colonia | Definitiva desde el 28-09-2026: las colonias del IECM 2022 son la unidad oficial de reporte. Nueve geometrías se ajustan a la rejilla de seis decimales para que sigan válidas. En el 1.25 % del territorio la colonia cruza el límite de su alcaldía; la alcaldía siempre sale de su propia capa |
 | colonias prioritarias | assets/capas/capa-prioritarias.js (fuente originales/colonias_prioritarias_reforestacion.geojson) | priorizacion-2026-10-01 | Nada que se guarde: la prioridad de la jornada (escala al iniciarla, tarjeta, ficha y reporte), el polígono de su colonia en los mapas de campo y el indicador «Por prioridad de la colonia» | Capa de referencia del modelo de priorización (entregada el 01-10-2026): 2,243 colonias, prioridad 0 (Muy baja) a 4 (Muy alta). Se publican sólo colonia, alcaldía y prioridad. Sus colonias no son las unidades territoriales del IECM; polígonos simplificados (15 vértices en promedio) con 6.5 km² de solapes, donde gana el más pequeño; nueve geometrías ajustadas a la rejilla. Por confirmar con el SIA: versión oficial y geometría completa |
-| catálogo de especies | assets/catalogos/catalogo-especies.js (fuente originales/16._Registro_plantaciones_catalogos_05_10_2026.xlsx) | 2026-10-05 | especies | Definitivo |
+| catálogo de especies | assets/catalogos/catalogo-especies.js (fuente originales/16._Registro_plantaciones_catalogos_04_12_2026.xlsx) | 2026-12-04 | especies | Definitivo |
 | calles | En el servidor, territorio.calles del SIA (paquete calles-cdmx). En la versión de prueba, la copia ligera de assets/calles/ (herramientas/generar_calles.py) | calles-cdmx 1.0.0 | calle_estado, calle_clave, calle_version, calle, calle_entre_1, calle_entre_2, calle_esquina, vialidad_red, vialidad_tipo, calle_atiende, calle_llave, calle_distancia_m | Aprobada por Liber el 25-10-2026: 178,771 tramos del INEGI (Encuesta Intercensal 2025) y la Red Nacional de Caminos 2025, con la red vial y quién atiende de SEMOVI y el acuerdo de 2024. Falta que el SIA confirme dónde la instala. La copia ligera lleva sólo lo que usa el SRP, con su cita |
 
 ## 13. Borrador de tablas para la Fase 2 (PostgreSQL)

@@ -749,6 +749,17 @@ SRP.bitacora = {
     return lista.sort((a, b) => a.fecha.localeCompare(b.fecha));
   },
 
+  /* Las claves de especie que anotó la bitácora del teléfono, también las de especies ya eliminadas: así la
+     clave de una eliminada no se vuelve a dar. Con datos reales la clave la da el servidor, con su bitácora. */
+  clavesDeEspecies() {
+    if (!SRP.almacen.db) return Promise.resolve([]);
+    return new Promise((resolver, rechazar) => {
+      const pet = SRP.almacen.db.transaction('bitacora').objectStore('bitacora').index('entidad_id').getAll(IDBKeyRange.bound('ESP-0000', 'ESP-9999'));
+      pet.onsuccess = () => resolver([...new Set(pet.result.filter(b => b.entidad === 'catalogo' && /^ESP-\d{4}$/.test(b.entidad_id)).map(b => b.entidad_id))]);
+      pet.onerror = () => rechazar(pet.error);
+    });
+  },
+
   /* El historial de un árbol. Con datos reales, lo que ya llegó lo cuenta la bitácora del servidor, porque
      el teléfono no guarda la de lo enviado; se le agrega lo del teléfono que aún espera envío. De lo que
      nunca ha llegado, o sin respuesta del servidor, lo que sabe el teléfono. */

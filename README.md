@@ -242,7 +242,7 @@ js/                     La aplicación, un archivo por tema
 assets/
   capas/                capa-alcaldias.js, capa-uga.js, capa-colonias.js y capa-prioritarias.js: capas compactadas (generadas)
   calles/               Copia ligera de la capa de calles, en 97 celdas de unos 4 km (sólo versión de prueba, generada)
-  catalogos/            catalogo-especies.js (79 especies del SIA, generado), catalogos-arranque.js (los programas, áreas,
+  catalogos/            catalogo-especies.js (83 especies del SIA, generado), catalogos-arranque.js (los programas, áreas,
                         instituciones y solicitantes reales con que arranca el sistema) y catalogo-vehiculos.js (sólo
                         versión de prueba, placas ficticias)
   encabezado-ru-sia.png, encabezado-ru-sia-movil.png   Logotipo para el encabezado y el PDF
@@ -313,7 +313,7 @@ versión se escribe en un solo lugar del código.
 **El archivo `VERSION`, en la raíz, lleva el mismo número** (lo pide la guía del SIA, sección 8); la prueba
 falla si no coincide con la marca. Ese número se ve siempre en la franja fija de arriba. Hasta la 0.9.78 decía
 «Versión de prueba 0.9.N»; desde la versión 1 dice «Versión» y el número de `VERSION`. Al armar el paquete para el SIA,
-la numeración volvió a empezar en la 1.0.0, la primera que se instala (hoy, «Versión 1.0.5»).
+la numeración volvió a empezar en la 1.0.0, la primera que se instala (hoy, «Versión 1.0.6»).
 
 **Las pruebas de GitHub, en verde.** Cada subida corre la prueba completa en GitHub (`.github/workflows/pruebas.yml`;
 el indicador de arriba dice cómo salió la última). Antes de cerrar un bloque se revisa que la corrida del commit
@@ -430,9 +430,13 @@ pantalla (etiqueta ↔ campo). Los tres se auditan.
 
 ## Catálogo de especies
 
-Las especies son las reales del SIA, del libro `16._Registro_plantaciones_catalogos_05_10_2026.xlsx`: 79 especies,
+Las especies son las reales del SIA, del libro `16._Registro_plantaciones_catalogos_04_12_2026.xlsx`: 83 especies,
 las 76 de la paleta vegetal de la Secretaría (verificadas ficha por ficha contra EncicloVida/CONABIO el
-22-09-2026) y tres fuera de ella; cada una dice si es de la paleta y si su fruto es comestible. El Excel vive en `originales/` (no se publica) y
+22-09-2026) y siete fuera de ella; cada una dice si es de la paleta y si su fruto es comestible. Ese libro es el del
+05-10-2026 con siete cambios de nombre y cuatro altas (ESP-0080 a ESP-0083) que pidió la Secretaría el 04-12-2026,
+consultados ese día en EncicloVida; lo que cambió y por qué está en la columna `nota_discrepancia` de cada especie.
+Dos especies van sólo con el género porque los árboles del vivero no están identificados («Bauhinia sp.»,
+«Melaleuca sp.»). El Excel vive en `originales/` (no se publica) y
 `herramientas/generar_especies.py` lo convierte en `assets/catalogos/catalogo-especies.js`, que se siembra en el
 almacén `especies` tal cual: **la clave es el `id_especie` (`ESP-0001`…) y es la única llave por
 la que se enlazan las plantaciones**; el nombre común es la etiqueta de campo; el tipo de
@@ -440,9 +444,11 @@ distribución (Endémica · Nativa · Exótica · Exótica-Invasora), la forma d
 identificadores de CONABIO (`id_snib`, `id_enciclovida`) viajan con la especie y no se copian al
 registro. El formulario busca por nombre común, científico y **otros nombres comunes**, y dice por
 cuál coincidió, porque un mismo nombre («Fresno», «Colorín») señala a más de una especie. Las
-altas nuevas desde Catálogos reciben el consecutivo siguiente (hoy, `ESP-0080`). Para cambiar una
+altas nuevas desde Catálogos reciben el consecutivo siguiente (hoy, `ESP-0084`). Para cambiar una
 especie del catálogo se corrige el Excel y se vuelve a correr el script; las altas y ediciones
-hechas en Catálogos viven en el almacén del dispositivo. Ver MAPEO-CAMPOS.
+hechas en Catálogos viven en el almacén del dispositivo y, con datos reales, en el servidor. El Excel sólo
+siembra una base nueva: en una base ya instalada (la del SIA) el arranque no toca las especies que ya existen,
+así que un cambio al catálogo se hace también allá, desde Catálogos › Especies. Ver MAPEO-CAMPOS.
 
 ## Capas territoriales
 

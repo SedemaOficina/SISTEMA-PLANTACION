@@ -1072,6 +1072,33 @@ def main():
             ok('se ven sólo los cambios hechos en este equipo' in aviso, 'sin conexión, el Registro de cambios dice que sólo ve lo de este equipo: %s' % aviso)
             ctx.unroute('**/srp/api/**')
 
+            # La clave de una especie eliminada no se vuelve a dar: el teléfono, que ya no la ve, la muestra; el servidor da la que sigue y se dice
+            pg.evaluate("SRP.app.mostrarVista('catalogos')"); pg.wait_for_timeout(600)
+            pg.click('#cat-tipos .chip[data-tipo="especie"]'); pg.wait_for_timeout(1200)
+            def alta_especie(nombre, cientifico):
+                pg.click('#btn-cat-agregar'); pg.wait_for_timeout(300)
+                mostrada = pg.input_value('#cat-clave')
+                pg.fill('#cat-nombre', nombre); pg.fill('#cat-cientifico', cientifico)
+                pg.click('#cat-paleta-botones .chip[data-valor="No"]'); pg.click('#cat-fruto-botones .chip[data-valor="No"]')
+                pg.click('#btn-cat-guardar')
+                pg.wait_for_function("() => !document.getElementById('dlg-catalogo').open", timeout=15000); pg.wait_for_timeout(800)
+                return mostrada
+            ESPECIE = 'Especie de la prueba de conexión ' + CORRIDA
+            m1 = alta_especie(ESPECIE, 'Genus conexion' + CORRIDA)
+            e1 = apoyo('catalogo', {'tabla': 'especies', 'clave': m1})['fila']
+            ok(e1 and e1['id'] == m1 and e1['nombre'] == ESPECIE and pg.evaluate(CATALOGO, m1)['local'] is not None,
+               'una especie dada de alta llega al servidor con la clave que mostró el formulario: %s' % m1)
+            pg.evaluate("id => { SRP.catalogos.eliminar(SRP.ref.catalogoPorId[id]); }", m1)
+            pg.wait_for_selector('#dlg-confirmar[open]', timeout=15000)
+            pg.fill('#confirmar-palabra', 'ELIMINAR'); pg.click('#btn-confirmar-si'); pg.wait_for_timeout(1500)
+            m2 = alta_especie(ESPECIE + ' otra', 'Genus otra' + CORRIDA)
+            siguiente = 'ESP-%04d' % (int(m1[4:]) + 1)
+            e2 = apoyo('catalogo', {'tabla': 'especies', 'clave': siguiente})['fila']
+            aviso = pg.evaluate("() => document.getElementById('aviso').textContent")
+            ok(m2 == m1 and apoyo('catalogo', {'tabla': 'especies', 'clave': m1})['fila'] is None and e2 and e2['nombre'] == ESPECIE + ' otra'
+               and pg.evaluate(CATALOGO, siguiente)['local'] is not None and 'La especie quedó con la clave %s: la %s ya se había usado.' % (siguiente, m1) in aviso,
+               'eliminada la última especie, el formulario vuelve a mostrar su clave (%s), pero el servidor da la que sigue (%s) y se dice: %s' % (m2, e2 and e2['id'], aviso))
+
             # ---------- Parámetros, que cambia la Administración en el servidor ----------
             pg.evaluate("SRP.app.mostrarVista('configuracion')"); pg.wait_for_timeout(1200)
             tarjeta = pg.evaluate("() => document.querySelector('#cfg-tarjetas [data-resumen=\"parametros\"]').textContent")
@@ -1206,7 +1233,9 @@ def main():
 
             # «Deshacer carga» lo quita de la vista; el mismo archivo se puede volver a cargar
             pg.click('#carga-lotes button[data-lote="%s"]' % lote['id']); pg.wait_for_selector('#dlg-confirmar[open]')
-            pg.fill('#confirmar-palabra', 'DESHACER'); pg.click('#btn-confirmar-si'); pg.wait_for_timeout(6000)
+            pg.fill('#confirmar-palabra', 'DESHACER'); pg.click('#btn-confirmar-si')
+            # El aviso sale cuando el teléfono ya trajo otra vez lo del servidor; antes, el archivo aún «ya estaría»
+            pg.wait_for_function("() => (document.getElementById('carga-hecha').textContent || '').startsWith('Carga deshecha')", timeout=60000)
             k = next((x for x in pg.evaluate(LOTES) if x['id'] == lote['id']), {})
             folios = pg.evaluate(DEL_LOTE, lote['id'])
             lista = pg.evaluate("() => [...document.querySelectorAll('#carga-lotes > li')].map(li => li.textContent)")
