@@ -1280,6 +1280,25 @@ with sync_playwright() as p:
     ok('Jornada 2 de 3' in pg.inner_text('#previa-hoja') and pg.locator('#previa-hoja tbody tr').count()>=1 and 'Nombre de la jornada: Parque Hundido' in pg.inner_text('#previa-hoja'),'la vista previa dice «Jornada 2 de 3» y su nombre, y sólo trae sus ejemplares')
     with pg.expect_download() as dm: pg.click('#btn-previa-generar')
     ok(dm.value.suggested_filename.endswith('_'+M['f']+'_J2.pdf'),'el archivo lleva el número de jornada: '+dm.value.suggested_filename)
+    # Informe del día (D357): un PDF con las jornadas del día de la lista; no marca ningún reporte como generado
+    pg.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg.wait_for_timeout(500)
+    ok(pg.is_hidden('#btn-jornadas-informe'),'sin un día elegido, Jornadas no ofrece el informe del día')
+    pg.evaluate("document.querySelector('#jornada-atajos [data-atajo=dia]').click()"); pg.fill('#jornada-dia', M['f']); pg.dispatch_event('#jornada-dia','change')
+    esperar(pg, "!document.getElementById('btn-jornadas-informe').hidden", 10000)
+    ok(pg.is_visible('#btn-jornadas-informe') and pg.inner_text('#btn-jornadas-informe').strip()=='Informe del día (PDF)','con «Un día» y jornadas, la lista ofrece «Informe del día (PDF)»')
+    rep275="async ids => (await Promise.all(ids.map(id => SRP.almacen.uno('jornadas', id)))).map(j => j.reporte_en || null)"
+    antes275=pg.evaluate(rep275, M['jids'])
+    with pg.expect_download(timeout=120000) as d275: pg.click('#btn-jornadas-informe')
+    d275.value.save_as(sal('informe_del_dia.pdf'))
+    from pypdf import PdfReader as _Pdf275
+    pdf275=_Pdf275(sal('informe_del_dia.pdf')); txt275=' '.join(' '.join((p.extract_text() or '') for p in pdf275.pages).split())
+    ok(d275.value.suggested_filename.startswith('Informe_del_dia_'+M['f']) and 'INFORME DEL DÍA DE PLANTACIÓN' in txt275 and 'JORNADAS DEL DÍA' in txt275,'el informe del día se descarga con su portada: '+d275.value.suggested_filename)
+    ok(txt275.count('REPORTE DE LA JORNADA DE PLANTACIÓN')==3 and len(pdf275.pages)>=4 and all(s in txt275 for s in ['Parque de los Pericos','Parque Hundido','Parque Aeropuerto']),
+       'trae la hoja de cada una de las tres jornadas cerradas, detrás de la portada: %d hojas' % len(pdf275.pages))
+    ok(txt275.count('Reporte de la jornada pendiente')==2 and 'Generado' in txt275 and 'Pendiente' in txt275,'las dos jornadas sin reporte generado llevan la franja «Reporte de la jornada pendiente»; la 2, «Generado» en la lista')
+    ok(pg.evaluate(rep275, M['jids'])==antes275 and antes275.count(None)==2,'descargar el informe del día no marca ningún reporte como generado: %s' % antes275)
+    ok('Informe del día descargado' in pg.inner_text('#aviso') and not pg.evaluate("SRP.informeDia.armando") and pg.is_enabled('#btn-jornadas-informe'),'al terminar lo avisa y el botón queda libre')
+    pg.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg.wait_for_timeout(300)
     pg.evaluate("async () => { const tx = SRP.almacen.db.transaction(['plantaciones','jornadas'],'readwrite'); %s.forEach(id => tx.objectStore('plantaciones').delete(id)); %s.forEach(id => tx.objectStore('jornadas').delete(id)); await new Promise(r => tx.oncomplete = r); }" % (json.dumps(M['ids']), json.dumps(M['jids'])))
 
     # Los cuatro puntos de prueba se retiran para no alterar las cuentas que siguen

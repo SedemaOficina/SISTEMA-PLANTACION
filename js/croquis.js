@@ -29,7 +29,10 @@ SRP.croquis = {
   ESPERA_MS: 8000,                  // lo que se espera a los mosaicos antes de ir sin imagen
   _cache: {},
 
-  clave(registros) { return registros.map(r => r.id + ':' + r.lat.toFixed(6) + ',' + r.lng.toFixed(6)).join('|'); },
+  /* EL MAPA DEL INFORME DEL DÍA (informe-dia.js) usa este mismo armado con un punto por jornada: cada punto
+     puede traer su número (`etiqueta`, el de la lista de la portada) y `hueco` (jornada en curso: círculo
+     blanco con borde guinda). Sin ellos, el croquis de siempre: 1, 2, 3… en el orden de la tabla. */
+  clave(registros) { return registros.map(r => r.id + ':' + r.lat.toFixed(6) + ',' + r.lng.toFixed(6) + (r.etiqueta != null ? '#' + r.etiqueta : '') + (r.hueco ? '~' : '')).join('|'); },
 
   /* ---------- Web Mercator ---------- */
   // Coordenada → píxel del mundo al zoom z (mosaicos de 256 px)
@@ -152,10 +155,17 @@ SRP.croquis = {
     ctx.font = 'bold ' + (r + 1) + 'px Roboto, Arial, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     pos.forEach((q, i) => {
+      const reg = registros[i];
       ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = C(registros[i].sustituye_id ? 'sustituto' : 'pdf-guinda'); ctx.fill();
-      ctx.lineWidth = 2.5; ctx.strokeStyle = C('fondo'); ctx.stroke();
-      ctx.fillStyle = C('fondo'); ctx.fillText(String(i + 1), q.x, q.y + 1);
+      if (reg.hueco) {
+        // Blanco sobre el satélite se pierde entre las calles: lleva sombra y un borde guinda grueso
+        ctx.save(); ctx.shadowColor = C('croquis-sombra'); ctx.shadowBlur = 6; ctx.fillStyle = C('fondo'); ctx.fill(); ctx.restore();
+        ctx.lineWidth = 4; ctx.strokeStyle = C('pdf-guinda'); ctx.stroke();
+      } else {
+        ctx.fillStyle = C(reg.sustituye_id ? 'sustituto' : 'pdf-guinda'); ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = C('fondo'); ctx.stroke();
+      }
+      ctx.fillStyle = C(reg.hueco ? 'pdf-guinda' : 'fondo'); ctx.fillText(reg.etiqueta != null ? String(reg.etiqueta) : String(i + 1), q.x, q.y + 1);
     });
   },
 
@@ -187,10 +197,12 @@ SRP.croquis = {
 
   /* ---------- Entrada ---------- */
   /* Devuelve { datos (data URL), formato ('JPEG'|'PNG'), conImagen, nota } o null si no hay lienzo.
-     Se arma una vez por conjunto de puntos. */
-  async generar(registros) {
+     Se arma una vez por conjunto de puntos. `op.lema`: la primera frase de la nota, si no es la del croquis
+     de la jornada (el mapa del informe del día dice qué es cada marcador). */
+  async generar(registros, op) {
     if (!registros.length || typeof document === 'undefined') return null;
-    const clave = this.clave(registros);
+    const lema = (op && op.lema) || 'Puntos numerados en el orden de la tabla de ejemplares.';
+    const clave = this.clave(registros) + '|' + lema;
     if (this._cache.clave === clave) return this._cache.valor;
     const lienzo = document.createElement('canvas');
     lienzo.width = this.ANCHO; lienzo.height = this.ALTO;
@@ -220,9 +232,9 @@ SRP.croquis = {
     try {
       valor = conImagen
         ? { datos: lienzo.toDataURL('image/jpeg', 0.78), formato: 'JPEG', conImagen: true,
-            nota: 'Puntos numerados en el orden de la tabla de ejemplares. ' + credito + '.' }
+            nota: lema + ' ' + credito + '.' }
         : { datos: lienzo.toDataURL('image/png'), formato: 'PNG', conImagen: false,
-            nota: 'Puntos numerados en el orden de la tabla de ejemplares. Sin imagen de fondo: el croquis se generó sin conexión.' };
+            nota: lema + ' Sin imagen de fondo: ' + (op && op.lema ? 'el mapa' : 'el croquis') + ' se generó sin conexión.' };
     } catch (e) { return null; }
     this._cache = { clave, valor };
     return valor;

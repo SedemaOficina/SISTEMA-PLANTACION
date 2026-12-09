@@ -349,12 +349,7 @@ SRP.reportes = {
       [...new Set(registros.map(r => SRP.ref.nombreCatalogo(r.programa_id)).filter(Boolean))].join(', ');
     const meta = SRP.jornadas.previstosDe(cierre);
     const totales = this.totalesPorEspecie(registros);
-    // Nativas: nativa o endémica en el catálogo, como en Supervisión
-    const distribucion = this.DISTRIBUCION.map(d => ({ clave: d.clave, etiqueta: d.etiqueta,
-      n: registros.filter(r => this.claseDistribucion(SRP.ref.especieDe(r).distribucion) === d.clave).length })).filter(d => d.n);
-    this.porcentajes(distribucion.map(d => d.n), n).forEach((p, i) => { distribucion[i].pct = p; });
-    // El de nativas es la suma de los de la gráfica, para que las dos cifras coincidan
-    const nativasPct = distribucion.filter(d => d.clave === 'nativa' || d.clave === 'endemica').reduce((s, d) => s + d.pct, 0);
+    const { distribucion, nativasPct } = this.distribucionDe(registros);
     const encargado = cierre.encargado_id || cierre.cabo_id || (registros[0] && registros[0].cabo_id) || '';
     // Institución que ejecutó: sin ella, la jornada es de antes de las instituciones, de la Secretaría
     const orgId = cierre.organizacion_id || SRP.CONFIG.ORGANIZACION_SEDEMA;
@@ -384,7 +379,7 @@ SRP.reportes = {
     const apoyos = !compartida ? [] : (cierre.cabos_apoyo || []).map(a => [a, registros.filter(r => r.cabo_id === a.cabo_id).length])
       .filter(([a, k]) => k || a.fin !== 'quitado').map(([a, k]) => SRP.ref.nombreUsuario(a.cabo_id) + ' (' + k + (k === 1 ? ' árbol)' : ' árboles)'));
     return {
-      titulo: 'Reporte de la jornada de plantación',
+      titulo: this.TITULO,
       rotuloCabo: compartida ? 'Jornada compartida, coordina:' : 'Nombre del cabo:',
       cabo: SRP.ref.nombreUsuario(compartida ? cierre.cabo_id : encargado) || '',
       cifras: [
@@ -472,6 +467,17 @@ SRP.reportes = {
     { clave: 'invasora', etiqueta: 'Exótica-Invasora', color: 'error' },
     { clave: 'otra', etiqueta: 'Sin dato (otra especie)', color: 'dist-sin-dato', oscuro: true }
   ],
+  /* La distribución de los árboles por tipo, con su porcentaje entero, y el porcentaje de nativas o endémicas.
+     Nativas: nativa o endémica en el catálogo, como en Supervisión. El de nativas es la suma de los de la
+     gráfica, para que las dos cifras coincidan. La usan el reporte y la portada del informe del día. */
+  distribucionDe(registros) {
+    const n = registros.length;
+    const distribucion = this.DISTRIBUCION.map(d => ({ clave: d.clave, etiqueta: d.etiqueta,
+      n: registros.filter(r => this.claseDistribucion(SRP.ref.especieDe(r).distribucion) === d.clave).length })).filter(d => d.n);
+    this.porcentajes(distribucion.map(d => d.n), n).forEach((p, i) => { distribucion[i].pct = p; });
+    const nativasPct = distribucion.filter(d => d.clave === 'nativa' || d.clave === 'endemica').reduce((s, d) => s + d.pct, 0);
+    return { distribucion, nativasPct };
+  },
   claseDistribucion(d) {
     const t = SRP.util.normalizar(d || '');
     return t.startsWith('nativa') ? 'nativa' : t.startsWith('endemica') ? 'endemica' : t.includes('invasora') ? 'invasora' : t.startsWith('exotica') ? 'exotica' : 'otra';
@@ -676,16 +682,30 @@ SRP.reportes = {
   async generar(registros, cierre, fecha, jornada) {
     if (!window.jspdf) { SRP.util.anunciar('No se pudo cargar el generador de PDF.', 'alerta'); return; }
     const logo = await this.cargarLogo();
-    const m = this.modelo(registros, cierre, fecha, jornada);   // lo mismo que la vista previa
     // compress: con el logotipo en JPEG el archivo queda en menos de 150 KB y se comparte por mensajería
     const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter', compress: true });
+    const F = await this.prepararPDF(doc, this.TITULO + ' · ' + SRP.util.formatearFecha(fecha));
+    await this.dibujarHoja(doc, F, logo, registros, cierre, fecha, jornada);
+    this.ponerPie(doc, F);
+    await this.entregar(doc, this.nombreArchivo(cierre, fecha, jornada), cierre, jornada);
+  },
+
+  TITULO: 'Reporte de la jornada de plantación',
+
+  /* LA HOJA DE UNA JORNADA, sobre un PDF ya abierto y a partir de su página actual, que tiene que estar en
+     blanco. La usan el reporte de la jornada y el informe del día (informe-dia.js): así la hoja de una jornada
+     es la misma en los dos documentos. El pie de página no va aquí: lo pone ponerPie() al final, cuando ya se
+     sabe cuántas páginas tiene todo el documento. `op`, sólo en el informe del día:
+       encabezado  una línea chica arriba a la derecha («Informe del día 15-DIC-2026 · N.º 2»);
+       pendiente   la franja dorada de una jornada cerrada cuyo reporte no se ha generado (D357). */
+  async dibujarHoja(doc, F, logo, registros, cierre, fecha, jornada, op) {
+    op = op || {};
+    const m = this.modelo(registros, cierre, fecha, jornada);   // lo mismo que la vista previa
     const ancho = doc.internal.pageSize.getWidth();
     const alto = doc.internal.pageSize.getHeight();
     const C = this.colores();
     const M = 18;                       // margen izquierdo y derecho
     const util = ancho - M * 2;
-    const hoy = new Date();
-    const F = await this.prepararPDF(doc, m.titulo + ' · ' + SRP.util.formatearFecha(fecha));
     const letra = (estilo, tam, color) => { doc.setFont(F, estilo); doc.setFontSize(tam); doc.setTextColor(...color); };
     let y = 0;
     // El pie va en alto − 16: un bloque cabe si termina antes de alto − 20
@@ -694,10 +714,21 @@ SRP.reportes = {
     /* ENCABEZADO. El logotipo se fija por su alto. Debajo, el título y el nombre del cabo en
        una franja: es lo primero que se lee del papel. */
     if (logo) { const hLogo = 9.3; doc.addImage(this.logoJPEG(logo), 'JPEG', M, 12, hLogo * logo.naturalWidth / logo.naturalHeight, hLogo); }
+    // En el informe del día, de qué informe es la hoja: a la derecha del logotipo, que deja libre ese lado
+    if (op.encabezado) { letra('normal', 8, C.gris); doc.text(op.encabezado, ancho - M, 18.5, { align: 'right' }); }
     doc.setDrawColor(...C.guinda); doc.setLineWidth(0.5); doc.line(M, 26, ancho - M, 26);
     letra('bold', 14, C.guinda);
     doc.text(m.titulo.toUpperCase(), ancho / 2, 34.5, { align: 'center' });
     y = 39;
+    /* REPORTE PENDIENTE. La jornada cerró pero su reporte no se ha generado (o dejó de estar vigente): la hoja se
+       arma con lo que la jornada tiene, y lo dice arriba, en dorado, antes que cualquier dato */
+    if (op.pendiente) {
+      letra('bold', 9, C.tinta);
+      const l = doc.splitTextToSize(op.pendiente, util - 8), h = l.length * 4.4 + 4.2;
+      doc.setFillColor(...C.dorado); doc.roundedRect(M, y, util, h, 1.5, 1.5, 'F');
+      doc.text(l, M + 4, y + 5.4, { lineHeightFactor: 1.3 });
+      y += h + 3;
+    }
 
     // Encabezado de cada sección: franja guinda con su número (el mismo de la vista previa)
     let num = 0;
@@ -882,19 +913,20 @@ SRP.reportes = {
     doc.setDrawColor(...C.linea); doc.setLineWidth(0.2); doc.line(M, y, M + util, y); y += 4.5;
     lineasNotas.forEach(l => { doc.text(l, M, y); y += 3.8; });
     if (m.ficticio) { letra('bold', 8, C.ficticio); doc.text(m.ficticio, M, y + 2); }
+  },
 
-    // Pie en todas las páginas
+  // Pie en todas las páginas del documento: el sello y «Página p de n», con el total ya conocido
+  ponerPie(doc, F) {
+    const ancho = doc.internal.pageSize.getWidth(), alto = doc.internal.pageSize.getHeight(), M = 18, C = this.colores();
     const paginas = doc.getNumberOfPages();
-    const sello = 'SEDEMA, Sistema de Registro de Plantaciones. Generado el ' + SRP.util.formatearFechaHora(hoy.toISOString());
+    const sello = 'SEDEMA, Sistema de Registro de Plantaciones. Generado el ' + SRP.util.formatearFechaHora(new Date().toISOString());
     for (let p = 1; p <= paginas; p++) {
       doc.setPage(p);
       doc.setDrawColor(...C.dorado); doc.setLineWidth(0.4); doc.line(M, alto - 16, ancho - M, alto - 16);
-      letra('normal', 8, C.gris);
+      doc.setFont(F, 'normal'); doc.setFontSize(8); doc.setTextColor(...C.gris);
       doc.text(sello, M, alto - 11);
       doc.text('Página ' + p + ' de ' + paginas, ancho / 2, alto - 6, { align: 'center' });
     }
-
-    await this.entregar(doc, this.nombreArchivo(cierre, fecha, jornada), cierre, jornada);
   },
 
   /* Nombre del PDF: «Reporte», quién responde del reporte y la fecha del reporte, p. ej.

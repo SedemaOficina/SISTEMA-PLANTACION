@@ -97,6 +97,7 @@
   /* CROQUIS Y PDF: el código los lee de aquí con SRP.util.colorBase() */
   --croquis-fondo: #F3EFE9;                               /* croquis sin imagen: papel */
   --croquis-reticula: #E4DED5;                            /* y su retícula de 100 px */
+  --croquis-sombra: rgba(0, 0, 0, 0.55);                  /* bajo el marcador blanco de una jornada en curso (informe del día) */
   --velo-halo: rgba(255, 255, 255, .9);                   /* halo del texto sobre la imagen */
   --aviso-ficticio: #55585A;                              /* «Documento de prueba» en el PDF: gris, como en pantalla */
 
@@ -245,6 +246,8 @@ label svg, .encabezado-nombre svg { vertical-align: -0.2em; margin-right: var(--
 .lista-orden { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-s); }
 .lista-orden label { color: var(--gris); white-space: nowrap; }
 .lista-orden select { min-height: var(--toque); padding: var(--e-1) var(--e-3); border: 1px solid var(--borde-control); border-radius: var(--radio-control); background: var(--fondo); color: var(--texto); font: inherit; }
+/* Informe del día (D357): bajo el total de la lista, antes de las tarjetas */
+.btn-informe-dia { margin-bottom: var(--e-3); }
 .bloque .filtros { border-bottom: 0; padding-bottom: 0; }
 .bloque .acciones { margin-top: var(--e-3); }
 .tarjeta { border: 1px solid var(--borde-suave); border-radius: var(--radio); padding: var(--e-4); margin-bottom: var(--e-5); }

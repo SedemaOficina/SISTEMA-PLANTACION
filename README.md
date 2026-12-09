@@ -221,7 +221,8 @@ js/                     La aplicación, un archivo por tema
   formulario.js         Nuevo árbol y edición
   registros.js          Sección Registros y detalle del registro
   reportes.js           Datos de cierre y reporte PDF de la jornada
-  croquis.js            Croquis del reporte: puntos numerados sobre imagen de satélite o fondo liso
+  informe-dia.js        Informe del día: un PDF con portada, mapa y la hoja de cada jornada del día
+  croquis.js            Croquis del reporte y mapa del informe del día: puntos numerados sobre satélite o fondo liso
   supervision.js, indicadores.js, informes.js   Supervisión, sus cifras y los informes PDF y CSV
   filtros.js            Zona de filtros de Fotografías: buscar, periodo, listas dependientes, fichas
   galeria.js            Sección Fotografías: rejilla, foto grande, descarga y ZIP

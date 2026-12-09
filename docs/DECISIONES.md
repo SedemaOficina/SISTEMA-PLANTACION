@@ -5007,3 +5007,44 @@
     de prueba; el instructivo lo sigue diciendo en «Lo que falta antes de operar».
   · **Va a la etiqueta `entrega-2026-12-06`** del repositorio privado `srp-sia`. El correo para el SIA queda redactado
     en `servidor/local/borradores/` (privado); lo manda Liber.
+
+- **D357. El informe del día: un solo PDF con todas las jornadas de un día y su mapa (bloque 275).** 08-12-2026.
+  · **Por qué.** Liber notó que no había cómo descargar en un PDF todas las jornadas de un día con su mapa: el reporte
+    es de una jornada (D117) y los informes por periodo (Supervisión) no llevan mapa. La propuesta se le presentó como
+    página de Claude (privada) y decidió las cinco preguntas el mismo día.
+  · **De dónde sale.** De Jornadas, con «Hoy» o «Un día» y al menos una jornada en la lista: el botón «Informe del día
+    (PDF)» va debajo del total. Entran las jornadas que la lista enseña, con todos sus filtros (quién registró,
+    institución, alcaldía, programa, tipo de jornada, nombre), y cada perfil saca lo que ya ve; no hay permiso nuevo. Un
+    periodo de un solo día no lo ofrece: es otra pregunta.
+  · **Lo que lleva.** Una portada con el membrete y el título del reporte, el día en letra, de quién es lo informado y
+    los filtros; cinco cifras (árboles plantados, jornadas cerradas, en curso, alcaldías y el % de nativas o
+    endémicas); el mapa; la lista de las jornadas (número, jornada, lugar, cabo si quien lo saca ve a otros, árboles
+    de la meta, reporte y la hoja donde empieza cada una); y las notas. Detrás, la hoja de cada jornada cerrada con
+    árboles: la misma del reporte (`SRP.reportes.dibujarHoja`), con «Informe del día … · N.º n» arriba a la derecha.
+  · **Las cinco decisiones de Liber.**
+    1. Las jornadas abiertas van en el mapa (marcador blanco con borde guinda) y en la lista como «En curso», en gris y
+       cursiva, sin hoja y fuera de las cifras: el informe de la tarde ya dice qué falta.
+    2. Una cerrada sin reporte generado, o cuyo reporte dejó de estar vigente, entra con su hoja, armada con lo que la
+       jornada tiene, y una franja dorada: «Reporte de la jornada pendiente…». En la lista dice «Pendiente», en ámbar.
+       Una de carga masiva (como serán los históricos) no tiene reporte de campo que generar, como en los indicadores:
+       entra con su hoja, sin franja, y en la lista dice «Carga masiva».
+    3. En el mapa, un marcador numerado por jornada (en el promedio de sus árboles) sobre satélite de Esri, como el
+       croquis (D355: Google no va en documentos). Los árboles se ven en el croquis de cada hoja. Una jornada sin
+       árboles no tiene marcador ni hoja.
+    4. Sólo un día. Con más de 15 jornadas, antes de armarlo, un aviso sugiere filtrar por institución o alcaldía:
+       «Armarlo de todos modos» o «Filtrar primero», que abre «Más filtros».
+    5. Sale al SIA con la 1.0.8, junto con la renumeración de folios del inventario (hacia el 22-12-2026). Mientras,
+       vive en la rama `informe-del-dia`, sin cambiar la versión.
+  · **El orden y los números.** Primero las cerradas y después las que siguen abiertas, cada grupo por su hora de
+    inicio; ése es su número en la lista y en el mapa. La hoja de cada jornada sólo se sabe al dibujarlas: la celda
+    queda vacía, se anota dónde quedó y se escribe al final.
+  · **No escribe nada.** Descargarlo no marca ningún reporte como generado ni toca la jornada ni la bitácora; el
+    reporte de cada jornada se sigue generando desde su ficha. No lleva folio, como el reporte. Lo dicen sus notas.
+  · **Cómo se hizo.** El cuerpo de `SRP.reportes.generar` pasó a `dibujarHoja` (con `encabezado` y `pendiente`
+    opcionales) y el pie a `ponerPie`, para que el reporte y el informe usen la misma hoja; el reporte de una jornada
+    sale igual que antes. `distribucionDe` da la distribución y el % de nativas de cualquier lista de árboles.
+    `SRP.croquis.generar` acepta un `lema` propio y puntos con `etiqueta` (su número) y `hueco` (en curso: blanco con
+    borde guinda y una sombra, `--croquis-sombra`, para que no se pierda entre las calles).
+  · **El tamaño.** Un día de 9 jornadas (98 árboles) da 27 hojas y 1.7 MB: lo pesado son los croquis; el logotipo va una
+    sola vez, porque jsPDF no repite una imagen igual. Armarlo tarda unos segundos con conexión; sin ella, cada croquis
+    espera su imagen hasta 8 s y sale sobre papel, como el reporte.

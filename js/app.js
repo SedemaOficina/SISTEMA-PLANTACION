@@ -81,6 +81,7 @@ SRP.app = {
     // Con datos reales, lo que hacen los demás llega solo mientras la aplicación está abierta
     SRP.remoto.vigilar();
     SRP.jornadas.iniciar();
+    SRP.informeDia.iniciar();      // el informe del día, desde la lista de Jornadas
     SRP.galeria.iniciar();
     SRP.supervision.iniciar();   // Supervisión y Mi avance
     if (SRP.demo) SRP.demo.iniciar();   // datos de demostración, al pie: sólo con datos de prueba

@@ -571,6 +571,8 @@
       <section class="bloque" aria-label="Lista de jornadas">
         <div id="jornadas-al-dia" class="al-dia" hidden><p class="al-dia-texto"></p><button type="button" class="btn btn-secundario btn-chico al-dia-boton"></button></div>
         <div class="lista-barra"><p id="jornadas-total" class="total" aria-live="polite"></p><div id="jornadas-orden" class="lista-orden"></div></div>
+        <!-- Informe del día (D357): sólo con «Hoy» o «Un día» y alguna jornada; un PDF con todas las de la lista -->
+        <button type="button" id="btn-jornadas-informe" class="btn btn-secundario btn-informe-dia" hidden></button>
         <ul id="lista-jornadas" class="lista-jornadas jornadas-tarjetas rejilla-tarjetas"></ul>
         <div id="jornadas-vacio" class="vacio" aria-live="polite" hidden></div>
         <nav id="jornadas-paginas" class="paginador" aria-label="Páginas de jornadas" hidden></nav>
@@ -1411,6 +1413,7 @@
 <script src="js/demostracion.js?v=1.0.7"></script>
 <script src="js/croquis.js?v=1.0.7"></script>
 <script src="js/reportes.js?v=1.0.7"></script>
+<script src="js/informe-dia.js?v=1.0.7"></script>
 <script src="js/catalogos.js?v=1.0.7"></script>
 <script src="js/usuarios.js?v=1.0.7"></script>
 <script src="js/excel.js?v=1.0.7"></script>

@@ -7660,3 +7660,57 @@ El vaciado y el guion de especies son los mismos que el ensayo completo ya corri
 **Siguiente paso.** Que Liber mande el correo al SIA (la entrega va en `srp-sia`, etiqueta `entrega-2026-12-06`) y
 acuerde la hora del vaciado. Antes de capturar datos reales, el respaldo de la carpeta de fotografías y la restauración
 de prueba, que el SIA puso como condición. Ver en campo si el mapa de Google basta (M574).
+
+## Bloque 275 — El informe del día: un PDF con todas las jornadas de un día y su mapa (08-12-2026)
+
+**Sin versión nueva: sale con la 1.0.8.** Liber notó que no había cómo descargar en un solo PDF todas las jornadas de un
+día con su mapa. Se le presentó una propuesta (página privada de Claude) y decidió sus cinco preguntas el mismo día; la
+quinta: que salga al SIA con la 1.0.8, junto con la renumeración de folios del inventario. Mientras, el trabajo vive en
+la rama `informe-del-dia` y las marcas siguen en 1.0.7. Lo decidido va en D357; la mejora, en M577.
+
+**Qué hace.** En Jornadas, con «Hoy» o «Un día» y al menos una jornada, el botón «Informe del día (PDF)» bajo el total.
+Entran las jornadas que enseña la lista, con sus filtros. El PDF: una portada (membrete, título, el día en letra, de
+quién es y los filtros; cinco cifras; el mapa con un marcador numerado por jornada sobre satélite de Esri; la lista con
+lugar, cabo, árboles de la meta, estado del reporte y la hoja donde empieza cada una; las notas) y, detrás, la hoja de
+cada jornada cerrada con árboles, la misma del reporte. Las abiertas, en el mapa y la lista como «En curso», sin hoja y
+fuera de las cifras; las cerradas sin reporte, con la franja dorada «Reporte de la jornada pendiente»; las de carga
+masiva, sin franja, como «Carga masiva». Con más de 15 jornadas, antes de armarlo, el aviso que sugiere filtrar por
+institución o alcaldía («Filtrar primero» abre «Más filtros»). No escribe nada: no marca reportes ni toca la bitácora.
+
+**Qué cambió.**
+- `js/informe-dia.js` (nuevo, `SRP.informeDia`): el botón, el aviso de muchas jornadas, el orden y el número de cada
+  jornada, las cifras, el mapa, la portada, las hojas y el nombre del archivo
+  (`Informe_del_dia_AAAA-MM-DD[_institución][_alcaldía][_programa][_tipo][_cabo].pdf`).
+- `js/reportes.js`: el cuerpo de `generar` pasó a `dibujarHoja` (con `encabezado` y `pendiente` opcionales) y el pie a
+  `ponerPie`; `distribucionDe` y `TITULO`. El reporte de una jornada sale igual que antes.
+- `js/croquis.js`: `generar(registros, op)` con `op.lema`; puntos con `etiqueta` (su número) y `hueco` (en curso: blanco
+  con borde guinda y sombra).
+- `js/jornadas.js` (pinta el botón con la lista), `js/app.js` (lo inicia), `index.html` (el botón y el guion) y
+  `css/estilos.css` (`.btn-informe-dia` y `--croquis-sombra`).
+- `pruebas/prueba.py`: siete comprobaciones en el recorrido de los reportes: el botón sólo con un día, el PDF con su
+  portada y la hoja de las tres jornadas, la franja en las dos sin reporte, que no marca ningún reporte y que el botón
+  queda libre.
+- Los manuales: en el del personal, «El informe del día» al final de la sección 9 y una línea en la 17 (Dirección); en
+  el de la Administración, una línea en la 11. Sus PDF se regeneran al armar la 1.0.8.
+- `README.md` (la lista de archivos), `docs/DECISIONES.md` (D357) y `docs/MEJORAS.md` (M577, en curso).
+
+**Verificación.**
+- En el navegador, con los datos de demostración: un día de 9 jornadas cerradas (dos sin reporte) da 27 hojas y 1.7 MB
+  en unos 7 s; el número de hoja de cada jornada en la portada coincide con la hoja donde empieza. Un día con una
+  cerrada y tres abiertas: 4 hojas, las tres en curso con su marcador blanco. Un cabo: sólo la suya, sin la columna
+  «Cabo», y su nombre en el archivo. Una jornada de carga masiva: «Carga masiva», sin franja. El aviso de más de 15 y
+  «Filtrar primero» (abre «Más filtros» con el foco). El botón no aparece con «Todas», con un periodo de un día ni en
+  un día sin jornadas. En el teléfono, el botón va bajo «Ordenar», del ancho de su texto.
+- `pruebas/por_tramos.py` con los tramos 1, 7 y 8 (el recorrido inicial, con los reportes y las siete comprobaciones
+  nuevas; los informes por periodo; la demostración): 693 de 693. Los tramos que revisan el reporte de una jornada,
+  que ahora dibuja `dibujarHoja` (9, 10, 11, 12, 15, 18, 48, 53 y 55, éste el de la Dirección): 96 de 96. La prueba
+  completa se corre al armar la 1.0.8.
+- La Dirección de una alcaldía (Iztapalapa) saca el informe sólo con su jornada: 3 hojas.
+
+**Revisado por Liber.** Vio dos muestras con datos de demostración (un día con nueve jornadas cerradas, dos con el
+reporte pendiente; otro con una cerrada y tres en curso) y respondió el mismo día: «el informe es correcto».
+
+**Siguiente paso.** Juntar esta rama con la renumeración de folios cuando llegue el inventario (hacia el 22-12-2026) y
+armar con las dos la 1.0.8: la prueba completa, los PDF de los manuales y la entrega al SIA.
+- `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos (la primera vez halló el color de la sombra escrito en el
+  código; pasó a `--croquis-sombra`).
