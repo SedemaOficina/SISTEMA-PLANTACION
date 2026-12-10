@@ -467,7 +467,6 @@ fieldset.campo { margin-inline: 0; }
 .jornada-barra[data-tono="falta"] rect { fill: var(--editar-borde); }
 .jornada-reporte { display: inline-flex; align-items: center; gap: var(--e-1); font-size: var(--t-xs); font-weight: 500; color: var(--exito); }
 .jornada-reporte svg { flex: none; }
-.jornada-marcas { display: flex; flex-wrap: wrap; gap: var(--e-15); }
 .insignia-jornada[data-tono="sust"] { background: var(--sustituto-fondo); color: var(--sustituto); }
 .jornada-cifra { display: flex; flex-direction: column; align-items: center; padding: var(--e-15) var(--e-1); border-radius: var(--radio); background: var(--neutro-fondo); font-size: var(--t-xs); color: var(--gris); line-height: 1.2; text-align: center; }
 .jornada-cifra b { font-size: var(--t-m); color: var(--texto); font-weight: 700; }
@@ -476,7 +475,14 @@ fieldset.campo { margin-inline: 0; }
 .jornada-cabo b { color: var(--texto); font-weight: 500; }
 /* Filtros de Jornadas, Registros y Fotografías: cuatro atajos de periodo en un renglón, los periodos
    rápidos dentro de «Un periodo» y el acordeón «Más filtros» */
-.chips-periodo .chip { padding-left: var(--e-15); padding-right: var(--e-15); }
+/* Los atajos de periodo (cuatro aquí, cinco en Supervisión) (D359): cada uno del ancho de su texto, en un renglón, y
+   lo que sobra se reparte. En partes iguales, «Un periodo» se partía en dos renglones en el teléfono. En una pantalla
+   muy angosta pasan a dos filas en lugar de partir el texto. Con dos clases, porque la regla general `.chips` va más
+   abajo; el bloque es el mismo que el de las marcas de la tarjeta de jornada */
+.jornada-marcas, .chips.chips-periodo, .chips.chips-cinco { display: flex; flex-wrap: wrap; gap: var(--e-15); }
+.chips-periodo .chip, .chips-cinco .chip { flex: 1 1 auto; padding-left: var(--e-2); padding-right: var(--e-2); white-space: nowrap; }
+/* Cinco no caben con ese margen en 360 px */
+.chips-cinco .chip { padding-left: var(--e-15); padding-right: var(--e-15); }
 /* Su ancho no cuenta para el de las columnas: «Aplicar» conserva el suyo */
 .filtros-periodo .chips-rapidos { grid-column: 1 / -1; margin-bottom: 0; contain: inline-size; }
 .acordeon-filtros { border: 1px solid var(--borde-filtro); border-radius: var(--radio-filtro); margin-top: var(--e-2); }
@@ -913,6 +919,10 @@ th[aria-sort="descending"] .th-flecha::after { content: '▼'; opacity: 1; font-
 .revision-mapa { height: 190px; border: 1px solid var(--borde-control); border-radius: var(--radio); margin-bottom: var(--e-3); position: relative; z-index: var(--z-base); isolation: isolate; overflow: hidden; }
 /* Dentro de la ficha, la fotografía se ve en su propio renglón, al final, donde se nombra */
 .revision-foto { display: block; max-width: 100%; max-height: 9rem; border-radius: var(--radio-control); }
+/* En el detalle del registro, la fotografía se toca para verla en grande (D358); debajo, «Ver en grande» lo dice */
+.revision-foto-boton { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); padding: 0; border: 0; border-radius: var(--radio-control);
+  background: none; color: var(--acento); cursor: zoom-in; font: inherit; text-align: left; }
+.revision-foto-lupa { display: inline-flex; align-items: center; gap: var(--e-1); font-size: var(--t-s); font-weight: 500; }
 .revision-lista { margin: 0 0 var(--e-4); }
 .revision-fila { display: grid; grid-template-columns: 8.5rem 1fr auto; gap: var(--e-2); align-items: center; padding: var(--e-2) 0; border-bottom: 1px solid var(--borde-suave); }
 /* En el detalle no hay botón de corregir: el valor ocupa lo que dejaba libre */
@@ -1183,7 +1193,7 @@ dialog::backdrop { background: var(--velo-oscuro); }
 .btn.btn-subir[data-visible="no"] { opacity: 0; visibility: hidden; pointer-events: none; }
 
 /* SUPERVISIÓN Y MI AVANCE: periodo, cifras, qué atender, gráfica, tablas y mapa por alcaldía */
-.chips-cinco .chip { padding-left: var(--e-15); padding-right: var(--e-15); }
+/* Sus cinco periodos (.chips-cinco) van con los atajos de Jornadas y Registros, arriba */
 .sup-navegar { display: flex; align-items: center; gap: var(--e-2); margin: var(--e-3) 0 var(--e-2); }
 .sup-etiqueta { flex: 1 1 auto; margin: 0; text-align: center; font-family: var(--fuente-titulo); font-weight: 600; font-size: var(--t-m); }
 .sup-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); margin: var(--e-3) 0; }

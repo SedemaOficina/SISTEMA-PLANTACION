@@ -506,13 +506,10 @@ SRP.jornadas = {
       todas: libre && !f.dia && !f.desde && !f.hasta };
     SRP.util.atajos.marcar(this.el('jornada-atajos'), activo, { dia: [this.el('jornada-un-dia'), this.diaAbierto], periodo: [this.el('jornada-periodo'), this.periodoAbierto] });
     SRP.util.atajos.marcarRapidos(this.el('jornada-periodo'), f);
-    // El resumen del acordeón dice qué hay elegido dentro, aunque esté plegado
-    const conCabo = !this.el('caja-jornada-cabo').hidden, conOrg = !this.el('caja-jornada-org').hidden;
+    // El resumen del acordeón dice cuántos hay elegidos dentro, aunque esté plegado (D359)
     this.el('jornada-mas-filtros').hidden = false;
-    const dentro = [f.cabo ? SRP.ref.nombreUsuario(f.cabo) : '', f.compartida ? this.COMPARTIDA[f.compartida].toLowerCase() : '', f.programa ? SRP.ref.nombreCatalogo(f.programa) : '',
-      f.alcaldia, f.organizacion ? SRP.ref.nombreOrganizacion(f.organizacion) : ''].filter(Boolean);
-    const disponibles = [conCabo ? 'quién registró' : '', 'tipo de jornada', 'programa', 'alcaldía', conOrg ? 'institución' : ''].filter(Boolean);
-    this.el('jornada-mas-filtros-texto').textContent = 'Más filtros: ' + (dentro.length ? dentro.join(' · ') : SRP.util.enumerar(disponibles));
+    const dentro = [f.cabo, f.compartida, f.programa, f.alcaldia, f.organizacion].filter(Boolean);
+    this.el('jornada-mas-filtros-texto').textContent = SRP.util.textoMasFiltros(dentro.length);
     const fichas = this.fichas();
     SRP.util.pintarFichas(this.el('jornada-fichas'), fichas);
     this.el('jornada-quitar').hidden = !fichas.length;

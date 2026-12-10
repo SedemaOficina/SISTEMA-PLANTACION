@@ -244,10 +244,9 @@ SRP.zonaFiltros = {
       const activo = { hoy: !pidePeriodo && !pideDia && f.dia === hoy, dia: pideDia, todas: !pidePeriodo && !pideDia && !f.dia, periodo: pidePeriodo };
       SRP.util.atajos.marcar(this.el('atajos'), activo, { periodo: [this.el('periodo'), pidePeriodo], dia: [this.el('un-dia'), pideDia] });
       SRP.util.atajos.marcarRapidos(this.el('periodo'), f);
-      // El resumen de «Más filtros» dice lo elegido dentro; si no hay nada, lo que ofrece
+      // El resumen de «Más filtros» dice cuántos hay elegidos dentro (D359)
       const dentro = this.fichas().filter(x => !['periodo', 'texto'].includes(x[0])).map(x => x[1].replace(/^[^:]+: /, '')).filter(Boolean);
-      const disponibles = [].concat(o.listas.filter(l => this.visible(l)).map(l => l.etiqueta.toLowerCase()), this.conInstituciones() ? ['institución'] : []).filter(Boolean);
-      this.el('mas-texto').textContent = 'Más filtros: ' + (dentro.length ? dentro.join(' · ') : SRP.util.enumerar(disponibles));
+      this.el('mas-texto').textContent = SRP.util.textoMasFiltros(dentro.length);
     },
 
     // Lo que está filtrando: [qué quitar, texto]

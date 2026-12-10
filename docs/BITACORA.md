@@ -7714,3 +7714,63 @@ reporte pendiente; otro con una cerrada y tres en curso) y respondió el mismo d
 armar con las dos la 1.0.8: la prueba completa, los PDF de los manuales y la entrega al SIA.
 - `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos (la primera vez halló el color de la sombra escrito en el
   código; pasó a `--croquis-sombra`).
+
+## Bloque 276 — La fotografía del detalle del registro, en grande al tocarla (09-12-2026)
+
+**Sin versión nueva: sale con la 1.0.8.** Liber lo notó en su teléfono con la 1.0.7: en «Detalle del registro» la
+fotografía se ve chica y tocarla no hace nada. Pidió sumarlo al paquete de la 1.0.8. Va en la misma rama que el informe
+del día (`informe-del-dia`), que junta lo de la 1.0.8. Lo decidido va en D358; la mejora, en M578.
+
+**Qué cambió.**
+- `js/registros.js`: en el detalle, la fotografía es un botón («Ver la fotografía en grande», con «Ver en grande»
+  debajo) que abre el visor de Fotografías encima de la ficha.
+- `js/galeria.js`: `abrir(r, op)`; con `op.desdeDetalle`, sin «Ver detalle».
+- `css/estilos.css`: `.revision-foto-boton` y `.revision-foto-lupa`.
+- `pruebas/prueba.py`: cuatro comprobaciones en el recorrido de Fotografías: «Ver en grande» en la ficha; tocarla abre
+  el visor con «Descargar» y sin «Ver detalle»; al cerrarlo se vuelve a la ficha con el foco en la fotografía; desde
+  Fotografías sigue «Ver detalle».
+- El manual del personal (sección 8, «El detalle»), `docs/DECISIONES.md` (D358) y `docs/MEJORAS.md` (M578).
+
+**Verificación.**
+- En el navegador, en tamaño de teléfono (375 × 812), con los datos de demostración y un árbol con fotografía: la ficha
+  enseña la fotografía con «Ver en grande»; al tocarla se abre a todo el ancho, con sus datos y «Descargar»; la × regresa
+  a la ficha.
+- Prueba completa por tramos, junto con el bloque 277: las cuatro comprobaciones nuevas de la foto grande, en el tramo 1,
+  pasan (659 de 659). `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos.
+
+## Bloque 277 — Filtros en el teléfono: los periodos en un renglón y «Más filtros» corto y plegado (09-12-2026)
+
+**Sin versión nueva: sale con la 1.0.8.** Liber, en su iPhone: en Supervisión los cinco botones de periodo se veían muy
+apretados («Un periodo» en dos renglones) y el acordeón decía «Más filtros: quién registró, tipo de jornada, programa,
+alcaldía e institución». Pidió sólo «Más filtros». Después mandó la misma pantalla de Registros: lo mismo, y además
+«Más filtros» le salía desplegado. Va en la rama `informe-del-dia`, con lo demás de la 1.0.8. Lo decidido va en D359;
+la mejora, en M579.
+
+**Qué cambió.**
+- `css/estilos.css`: `.chips.chips-periodo` (Jornadas, Registros, Fotografías) y `.chips.chips-cinco` (Supervisión)
+  en flex: cada periodo del ancho de su texto, en una línea, y lo que sobra se reparte; 6 px entre botones. Con una
+  sola clase, la regla general `.chips` (más abajo en el archivo) la ganaba: por eso van con las dos. El bloque es igual
+  al de `.jornada-marcas` y la auditoría de estilos pide unirlos: van en una sola regla.
+- `js/util.js`: `textoMasFiltros(n)`: «Más filtros» o «Más filtros (n)».
+- `js/supervision.js`, `js/jornadas.js`, `js/registros.js` y `js/filtros.js` (Fotografías y las demás listas con la
+  zona de filtros): el resumen del acordeón con esa función, en lugar de la lista de lo que ofrece o de lo elegido.
+- `js/app.js`: `mostrarVista` pliega los «Más filtros» de la sección a la que se entra. Al abrir la app ya salían
+  plegados; lo que Liber vio es que, abierto una vez, seguía abierto al volver (la app sigue en memoria en el teléfono).
+- `pruebas/prueba.py`: las nueve comprobaciones que esperaban el texto largo esperan «Más filtros» o «Más filtros
+  (1)»; nuevas: a 390 y a 360 px, los periodos de Supervisión, Registros y Jornadas en un renglón, y «Más filtros» de
+  Registros, abierto a mano, plegado al volver a la sección.
+- `docs/DECISIONES.md` (D359), `docs/MEJORAS.md` (M579) y `docs/manual/manual-personal.html`: en Registros, que el
+  plegado dice cuántos hay elegidos («Más filtros (2)») y que las fichas dicen cuáles; lo que hay dentro de «Más
+  filtros» no cambia. Las capturas y los PDF de los manuales se toman otra vez al armar la 1.0.8.
+
+**Verificación.**
+- Con un navegador limpio en tamaño de iPhone (393 × 852) y de un Android angosto (360 × 780), con los datos de
+  demostración: los periodos de Supervisión, Registros, Jornadas y Fotografías en un renglón, de 46 px de alto como
+  máximo; «Un periodo» en una línea. El acordeón dice «Más filtros» y, con una alcaldía elegida, «Más filtros (1)» con
+  la ficha arriba. En Registros, abierto a mano, se va a Supervisión y se vuelve: plegado, con la alcaldía aún elegida.
+- Tramo 43 (la misma zona de filtros en todos los módulos): 19 comprobaciones, 0 fallas.
+- `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos (la primera vez, uno: el bloque repetido de `.jornada-marcas`).
+- Prueba completa por tramos (`pruebas/por_tramos.py`, 45 min): 88 tramos, 1605 comprobaciones, 4 fallas, todas de
+  pruebas que esperaban lo de antes: el texto largo de «Más filtros» (tramos 1 y 39) y los atajos de ancho igual
+  (tramo 1). Ahora esperan «Más filtros», «Más filtros (1)» con la ficha de lo elegido, la caja «Quién registró»
+  dentro del acordeón y los atajos en un renglón. Corridos otra vez, los tramos 1 y 39: 675 de 675.

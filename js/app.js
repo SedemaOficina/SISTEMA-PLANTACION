@@ -485,6 +485,9 @@ SRP.app = {
     }
     // Una sección que no existe (un «atrás» hacia una sección de una versión anterior) lleva a Jornadas
     if (!document.getElementById('vista-' + nombre)) nombre = 'jornadas';
+    // Al entrar a otra sección, su «Más filtros» empieza plegado aunque se haya dejado abierto (D359): en el teléfono
+    // la app sigue en memoria y lo recordaba. Lo elegido dentro no se pierde: el resumen dice cuántos
+    if (this.vista !== nombre) document.getElementById('vista-' + nombre).querySelectorAll('details.acordeon-filtros[open]').forEach(d => { d.open = false; });
     this.vista = nombre;
     // Cada sección queda en el historial del navegador: «atrás» vuelve a la sección anterior
     if (u && !desdeHistorial) {

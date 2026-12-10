@@ -5048,3 +5048,35 @@
   · **El tamaño.** Un día de 9 jornadas (98 árboles) da 27 hojas y 1.7 MB: lo pesado son los croquis; el logotipo va una
     sola vez, porque jsPDF no repite una imagen igual. Armarlo tarda unos segundos con conexión; sin ella, cada croquis
     espera su imagen hasta 8 s y sale sobre papel, como el reporte.
+
+- **D358. En el detalle del registro, la fotografía se abre en grande al tocarla (bloque 276).** 09-12-2026.
+  · **Por qué.** Liber, en su teléfono con la 1.0.7: en la ficha de un árbol la fotografía sólo se veía chica (a lo más
+    9rem de alto) y tocarla no hacía nada; en Fotografías, en cambio, sí se abre grande. Pidió que vaya en el paquete de
+    la 1.0.8.
+  · **Cómo.** La fotografía de la ficha es un botón con «Ver en grande» debajo; abre el mismo visor de Fotografías
+    (`SRP.galeria.abrir`, el diálogo `dlg-foto`), encima de la ficha, con los datos del árbol y «Descargar». Sin «Ver
+    detalle», porque la ficha sigue abierta debajo: al cerrar el visor se vuelve a ella, con el foco en la fotografía.
+    Desde Fotografías el visor sigue igual, con «Ver detalle». Nada nuevo que permitir: quien ve la ficha ya podía ver y
+    descargar esa fotografía en Fotografías.
+  · **Sale con la 1.0.8**, junto con el informe del día (D357) y la renumeración de folios.
+
+- **D359. Filtros en el teléfono: los periodos en un renglón y «Más filtros» corto y plegado (bloque 277).**
+  09-12-2026.
+  · **Por qué.** Liber, en su iPhone con la 1.0.7: en Supervisión los botones «Semana, Mes, Año, Un periodo, Todo» se
+    veían muy apretados («Un periodo» se partía en dos renglones), y el acordeón decía «Más filtros: quién registró,
+    tipo de jornada, programa, alcaldía e institución», en dos renglones. Pidió que diga sólo «Más filtros» y que lo
+    demás se vea al desplegarlo. Luego, lo mismo en Registros, donde además «Más filtros» le salía desplegado. Va en el
+    paquete de la 1.0.8.
+  · **Los periodos.** Antes eran columnas iguales; ahora cada botón toma el ancho de su texto, sin partirlo, y lo que
+    sobra se reparte (`.chips-periodo` y `.chips-cinco`, con flex y 6 px entre botones). Así en Supervisión (cinco) y
+    en Jornadas, Registros y Fotografías (cuatro: Todas, Hoy, Un día, Un periodo). Caben en un renglón desde 360 px;
+    en una pantalla más angosta pasan a dos filas en lugar de partir el texto.
+  · **«Más filtros», corto, en todos los módulos.** El resumen es el mismo en Supervisión, Jornadas, Registros y
+    Fotografías (y los demás que usan la zona de filtros): «Más filtros» sin nada elegido dentro, «Más filtros (2)»
+    con dos. Antes enumeraba lo que ofrecía o lo que había elegido; lo elegido ya lo dicen las fichas de arriba, con su
+    ⊗. Se cambió en todos para que la misma zona diga lo mismo (D205). Una sola función lo arma:
+    `SRP.util.textoMasFiltros`.
+  · **«Más filtros», plegado al entrar.** Al abrir la app ya salía plegado, pero quedaba como se dejó: en el teléfono la
+    app sigue en memoria, así que si alguna vez se abrió, seguía abierto al volver a Registros. Ahora, cada vez que se
+    entra a una sección, su «Más filtros» empieza plegado (`SRP.app.mostrarVista`); lo elegido dentro no se pierde, y
+    el resumen dice cuántos. Dentro de la misma sección se queda como se deja.

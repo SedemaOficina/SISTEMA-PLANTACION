@@ -129,8 +129,11 @@ SRP.galeria = {
 
   /* ---------- Una fotografía ---------- */
 
-  async abrir(r) {
+  /* `op.desdeDetalle`: la abre la ficha del registro (D358). Va encima de ella, así que sin «Ver detalle»: al
+     cerrarla, la ficha sigue ahí */
+  async abrir(r, op) {
     this.actual = r;
+    this.el('btn-foto-registro').hidden = !!(op && op.desdeDetalle);
     const esc = SRP.util.escapar;
     const e = SRP.ref.especieDe(r);
     const jornada = r.jornada_id ? await SRP.almacen.uno('jornadas', r.jornada_id) : null;

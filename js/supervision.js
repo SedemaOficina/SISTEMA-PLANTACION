@@ -155,8 +155,7 @@ SRP.supervision = {
     this.llenarFiltros();
     const dichos = [f.cabo ? SRP.ref.nombreUsuario(f.cabo) : '', f.compartida ? SRP.jornadas.COMPARTIDA[f.compartida].toLowerCase() : '', f.programa ? SRP.ref.nombreCatalogo(f.programa) : '', f.alcaldia,
       f.organizacion ? SRP.ref.nombreOrganizacion(f.organizacion) : ''].filter(Boolean);
-    this.el('sup-filtros-texto').textContent = 'Más filtros: ' + (dichos.length ? dichos.join(' · ')
-      : SRP.util.enumerar((this.esCabo() ? [] : ['quién registró']).concat(['tipo de jornada', 'programa', 'alcaldía'], this.veOrganizaciones() ? ['institución'] : [])));
+    this.el('sup-filtros-texto').textContent = SRP.util.textoMasFiltros(dichos.length);
     this.el('btn-sup-quitar').hidden = !dichos.length;
     SRP.util.pintarFichas(this.el('sup-fichas'), [f.cabo ? ['cabo', 'Registró: ' + SRP.ref.nombreUsuario(f.cabo)] : null,
       f.compartida ? ['compartida', SRP.jornadas.fichaCompartida(f.compartida)] : null,
