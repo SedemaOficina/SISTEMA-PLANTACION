@@ -7839,3 +7839,10 @@ en una segunda entrega; el histórico se carga cuando Manuel confirme el guayabo
   ninguna falla; solo, pasó sus 659 en 7 minutos, como siempre. El tramo de la ayuda pasa también en WebKit.
 - Los dos manuales, rehechos con la 1.0.8 (38 y 24 páginas): «Versión del sistema: 1.0.8», las capturas nuevas y
   «Ayuda y manual» en el menú de la cuenta.
+- El paquete (`C:/sia-rev/tmp/b278/srp-sia-1.0.8`, 129 archivos): la actualización sobre `3cf4f91` aplica limpio, deja
+  los 22 archivos del módulo idénticos a `backend/completos/` y se deshace; `npm ci`, typecheck y build. La prueba de
+  conexión con su `app/`: 153 de 153 (una corrida anterior se detuvo una vez esperando un envío, y al repetirla pasó).
+  El ensayo de instalación con `--anterior` la 1.0.7: 94 de 94, y la base local quedó idéntica. La primera corrida se
+  detuvo en el paso del catálogo de especies: estaba escrito para la 1.0.7, que agregaba especies, y sin especies
+  nuevas no tenía clave que probar. `pruebas/ensayo_instalacion.py` ahora comprueba en ese caso que el guion no cambia
+  nada sobre lo que tiene el SIA y sigue.

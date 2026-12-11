@@ -542,12 +542,19 @@ def especies(pedir, jar, correo, contrasena):
     ok(c != 0 and 'falta -v cuenta' in e and huella_esp() == antes, 'sin -v cuenta=<correo>, el guion se detiene sin tocar nada')
     c, _, e = guion('coordinacion.ensayo@ejemplo.local')
     ok(c != 0 and 'no es una cuenta activa de la Administración global' in e and huella_esp() == antes, 'con una cuenta que no es de la Administración global, tampoco')
+    nuevas = sorted(set(x['id'] for x in esperadas) - set(x['id'] for x in viejas))
+    editadas = [x['id'] for x in esperadas if x['id'] not in nuevas and x != next(v for v in viejas if v['id'] == x['id'])]
+    # La entrega anterior ya traía este catálogo (desde la 1.0.8: el SIA lo aplicó con la 1.0.7): sobre lo que tiene el
+    # SIA, el guion tampoco cambia nada, y no hay clave nueva que pueda chocar con una especie dada de alta
+    if not nuevas and not editadas:
+        c, _, e = guion(correo)
+        ok(c == 0 and 'ya tenía estos cambios' in e and huella_esp() == antes and en_base() == esperadas,
+           'la entrega anterior ya traía estas %d especies: sobre lo que tiene el SIA, el guion no cambia nada %s' % (len(esperadas), e.strip()[-160:]))
+        return
     # Una especie dada de alta en la prueba, con la primera clave que el guion agrega
     jar.clear()
     pedir('POST', '/srp/api/acceso/entrar', {'correo': correo, 'contrasena': contrasena})
     sello = (pedir('GET', '/srp/api/acceso/yo')[1] or {}).get('sello')
-    nuevas = sorted(set(x['id'] for x in esperadas) - set(x['id'] for x in viejas))
-    editadas = [x['id'] for x in esperadas if x['id'] not in nuevas and x != next(v for v in viejas if v['id'] == x['id'])]
     prueba = {'nombre': 'Especie de la prueba', 'nombre_cientifico': 'Pruebus ensayi', 'tipo_distribucion': 'Nativa', 'paleta_vegetal': 'No', 'fruto_comestible': 'No'}
     s, fila = pedir('POST', '/srp/api/catalogos/especies', prueba, sello=sello)
     ok(s == 201 and (fila or {}).get('clave') == nuevas[0], 'la Administración da de alta una especie, como en la prueba en campo: queda con %s' % (fila or {}).get('clave', s))
