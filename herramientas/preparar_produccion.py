@@ -2,7 +2,8 @@
 
 Uso:  python herramientas/preparar_produccion.py <carpeta-destino>
 
-Copia la aplicación (index.html, sw.js, el manifiesto, css/, js/, vendor/ y assets/) y en la copia:
+Copia la aplicación (index.html, sw.js, el manifiesto, css/, js/, vendor/ y assets/) con los dos manuales en PDF que
+descarga «Ayuda y manual» (docs/manual/, la ruta que dice js/config.js), y en la copia:
   - pone ES_FICTICIO en false (js/config.js): la base del teléfono es la real, se entra con las cuentas
     del servicio y desaparecen la banda de datos ficticios y las herramientas de prueba;
   - quita los archivos que sólo usa la versión de prueba, con su <script> en index.html: las cuentas de
@@ -22,6 +23,8 @@ import os, re, shutil, sys, tempfile
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARCHIVOS = ['index.html', 'sw.js', 'manifest.webmanifest', 'VERSION']
 CARPETAS = ['css', 'js', 'vendor', 'assets']
+# Los manuales que descarga «Ayuda y manual» (js/ayuda.js): con la misma ruta que en el proyecto, la de SRP.CONFIG.AYUDA
+MANUALES = ['docs/manual/Manual-Personal-SRP.pdf', 'docs/manual/Manual-Administracion-SRP.pdf']
 DE_PRUEBA = ['js/datos-ficticios.js', 'assets/catalogos/catalogo-vehiculos.js', 'js/herramientas-prueba.js', 'js/demostracion.js', 'js/espejo.js']
 AVISO_DE_PRUEBA = '<!-- Sólo en la versión de prueba: la versión real no carga estos tres -->\n'
 # Los bloques de index.html que sólo existen con datos de prueba, y las frases que no deben quedar en la copia
@@ -60,6 +63,10 @@ def armar(destino):
         # La copia ligera de la capa de calles es del servidor simulado: en el SIA la calle la pone el servidor
         shutil.copytree(os.path.join(RAIZ, c), os.path.join(destino, c), ignore=shutil.ignore_patterns('__pycache__', '*.map', *(['calles'] if c == 'assets' else [])))
 
+    for rel in MANUALES:
+        os.makedirs(os.path.dirname(os.path.join(destino, rel.replace('/', os.sep))), exist_ok=True)
+        shutil.copy2(os.path.join(RAIZ, rel.replace('/', os.sep)), os.path.join(destino, rel.replace('/', os.sep)))
+
     cambiar(os.path.join(destino, 'js', 'config.js'), '  ES_FICTICIO: true,', '  ES_FICTICIO: false,')
     pagina = os.path.join(destino, 'index.html')
     cambiar(pagina, AVISO_DE_PRUEBA, '')
@@ -92,8 +99,13 @@ def armar(destino):
     if faltan or quedan:
         sys.exit('La copia quedó incompleta. Faltan: %s. Se siguen pidiendo: %s' % (faltan, quedan))
     with open(os.path.join(destino, 'js', 'config.js'), encoding='utf-8') as f:
-        if 'ES_FICTICIO: false,' not in f.read():
-            sys.exit('js/config.js no quedó con ES_FICTICIO en false')
+        configuracion = f.read()
+    if 'ES_FICTICIO: false,' not in configuracion:
+        sys.exit('js/config.js no quedó con ES_FICTICIO en false')
+    # Los manuales que pide la ayuda son los que se copiaron, y están en la copia
+    pide = re.findall(r"MANUAL_[A-Z]+: '([^']+)'", configuracion)
+    if sorted(pide) != sorted(MANUALES) or not all(os.path.isfile(os.path.join(destino, m.replace('/', os.sep))) for m in pide):
+        sys.exit('La ayuda pide los manuales %s y la copia trae %s' % (pide, MANUALES))
     # Ningún archivo de texto de la copia dice lo que sólo existe en la versión de prueba
     con_frases = []
     for carpeta, _, nombres in os.walk(destino):

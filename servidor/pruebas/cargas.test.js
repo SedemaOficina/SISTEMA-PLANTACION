@@ -1,7 +1,8 @@
 /* CARGA MASIVA: un lote llega en tandas, cada árbol con su folio, y nada se ve hasta completarlo; cada jornada se
    ubica en el centro de sus árboles. El servidor revisa cada renglón con las reglas de la aplicación y, si uno no
    pasa, no guarda nada de la tanda. Deshacer un lote lo oculta y elimina sus árboles sin borrar nada, y el archivo
-   se puede volver a cargar. Sólo la Administración global. Crea sus cuentas, su institución y su programa, y al
+   se puede volver a cargar. Sólo la Administración global. Los árboles son de la institución de su jornada: los ve
+   y los cambia su coordinación, no la de la Secretaría, aunque los haya subido la Administración. Crea sus cuentas, su institución y su programa, y al
    terminar quita todo lo que cargó. */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,9 +13,12 @@ import { leerConfig, crearGrupo, crearApp, derivar, MONTAJE } from '../dist/inde
 const CORRIDA = Date.now();
 const CLAVE = 'Carga de prueba 2026';
 const uuid = () => crypto.randomUUID();
-const cuenta = (nombre, perfil) => ({ id: uuid(), nombre, perfil, correo: nombre + '.carga.prueba.' + CORRIDA + '@ejemplo.local' });
+const cuenta = (nombre, perfil, org = 'o-sedema') => ({ id: uuid(), nombre, perfil, org, correo: nombre + '.carga.prueba.' + CORRIDA + '@ejemplo.local' });
 const ADMIN = cuenta('admin', 'ADMIN'), CABO = cuenta('cabo', 'CABO');
 const INST = 'o-prueba-carga-' + CORRIDA, PROG = 'p-prueba-carga-' + CORRIDA;
+// La coordinación de la institución del archivo y la de la Secretaría (D360)
+const COORD_I = cuenta('coordinst', 'COORDINADOR', INST), COORD_S = cuenta('coordsedema', 'COORDINADOR');
+const CUENTAS = [ADMIN, CABO, COORD_I, COORD_S];
 const HOY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
 const FECHA = '2025-03-14';
 // Puntos propios de esta corrida, en la Ciudad, para no empatar con lo que ya hay
@@ -33,8 +37,9 @@ before(async () => {
   await admin.query(`INSERT INTO srp.areas VALUES ('a-sia', 'SIA', 'Sistema de Información Ambiental', true, NULL, now(), NULL, NULL) ON CONFLICT DO NOTHING`);
   await admin.query(`INSERT INTO srp.programas VALUES ($1, $2, $3, true, NULL, now(), NULL, NULL, '{}')`, [PROG, 'PRUEBA_CARGA_' + CORRIDA, 'Programa de prueba de carga ' + CORRIDA]);
   const derivada = await derivar(CLAVE);
-  for (const u of [ADMIN, CABO]) {
-    await admin.query(`INSERT INTO srp.usuarios VALUES ($1, $2, $3, 'o-sedema', 'a-sia', $4, $4, true, now(), $1, NULL, NULL)`, [u.id, u.correo, 'Prueba ' + u.nombre, u.perfil]);
+  for (const u of CUENTAS) {
+    await admin.query(`INSERT INTO srp.usuarios VALUES ($1, $2, $3, $5, $6, $4, $4, true, now(), $1, NULL, NULL)`,
+      [u.id, u.correo, 'Prueba ' + u.nombre, u.perfil, u.org, u.org === 'o-sedema' ? 'a-sia' : null]);
     await admin.query(`INSERT INTO srp.credenciales VALUES ($1, $2, false, NULL, 0, NULL, now(), $1)`, [u.id, derivada]);
   }
   await admin.query('COMMIT');
@@ -48,7 +53,7 @@ before(async () => {
 after(async () => {
   servidor && servidor.close();
   grupo && await grupo.end();
-  const ids = [ADMIN.id, CABO.id];
+  const ids = CUENTAS.map((u) => u.id);
   await limpiar(admin, async () => {
     const jornadas = (await admin.query('SELECT id FROM srp.jornadas WHERE cabo_id = ANY($1::uuid[])', [ids])).rows.map((r) => r.id);
     const arboles = (await admin.query('SELECT id FROM srp.plantaciones WHERE jornada_id = ANY($1::uuid[])', [jornadas])).rows.map((r) => r.id);
@@ -62,6 +67,8 @@ after(async () => {
     await admin.query('DELETE FROM srp.bitacora WHERE usuario_id = ANY($1::uuid[])', [ids]);
     await admin.query('DELETE FROM srp.bitacora_acceso WHERE usuario_id = ANY($1::uuid[])', [ids]);
     for (const t of ['bitacora', 'bitacora_acceso']) await admin.query(`ALTER TABLE srp.${t} ENABLE TRIGGER bitacora_inmutable`);
+    // Cada cuenta cambió su propia contraseña: con varias a la vez, la llave se revisa al terminar
+    await admin.query('SET CONSTRAINTS ALL DEFERRED');
     await admin.query('DELETE FROM srp.usuarios WHERE id = ANY($1::uuid[])', [ids]);
     await admin.query('DELETE FROM srp.programas WHERE id = $1', [PROG]);
     await admin.query('DELETE FROM srp.instituciones WHERE id = $1', [INST]);
@@ -126,6 +133,30 @@ test('un lote llega en tandas: cada árbol con su folio, y nada se ve hasta comp
   assert.deepEqual(bit, ['Archivo «prueba.xlsx»: 6 árboles en 2 jornadas de 1 institución']);
   const lotes = (await adm('GET', '/cargas')).datos.filas;
   assert.deepEqual((({ estado, archivo, arboles, jornadas }) => ({ estado, archivo, arboles, jornadas }))(lotes.find((k) => k.id === L1)), { estado: 'completa', archivo: 'prueba.xlsx', arboles: 6, jornadas: 2 });
+});
+
+test('los árboles de la carga los ve y los cambia la institución de su jornada, no la de quien subió el archivo (D360)', async () => {
+  const ids = new Set(ARBOLES1.map((a) => a.id));
+  const deLaCarga = async (s) => {
+    const filas = [];
+    let despues = null;
+    do {
+      const r = await s('GET', '/plantaciones?limite=2000' + (despues ? '&despues=' + despues : ''));
+      filas.push(...r.datos.filas.filter((f) => ids.has(f.id)));
+      despues = r.datos.siguiente;
+    } while (despues);
+    return filas;
+  };
+  const inst = await sesion(COORD_I), sedema = await sesion(COORD_S);
+  const suyos = await deLaCarga(inst);
+  assert.equal(suyos.length, ARBOLES1.length, 'la coordinación de la institución del archivo ve todos sus árboles');
+  assert.equal((await deLaCarga(sedema)).length, 0, 'la de la Secretaría no los ve, aunque los subió la Administración');
+  assert.deepEqual([await seVe(inst, J1.id), await seVe(sedema, J1.id)], [true, false], 'y lo mismo con su jornada');
+  const editar = (s, a) => s('POST', '/envios', { operaciones: [{ tipo: 'registro.editar', datos: { id: a.id, version: a.fecha_registro, cambios: { comentarios: 'Revisado por su institución' } } }] });
+  const r = await editar(inst, suyos[0]);
+  assert.equal(r.datos.resultados[0].estado, 'recibido', JSON.stringify(r.datos));
+  const otro = await editar(sedema, suyos[1]);
+  assert.equal(otro.datos.resultados[0].codigo, 'SIN_PERMISO', JSON.stringify(otro.datos));
 });
 
 test('el servidor revisa cada renglón con las reglas de la aplicación; si uno no pasa, no guarda nada de la tanda', async () => {

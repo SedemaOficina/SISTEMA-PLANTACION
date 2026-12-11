@@ -89,13 +89,19 @@ export function alcanza(u: Cuenta, x: Objeto, autores: Autores): boolean {
   if (alcance === "ninguno") return false;
   if (alcance === "todos") return true;
   const personas = personasDe(x);
-  // De la institución: la jornada dice la suya; el árbol, la de quien lo capturó
+  // De la institución: la jornada dice la suya; el árbol, la de quien lo capturó (en uno de una carga masiva, quien
+  // responde de él cuenta con la institución de su jornada: autoresDeCarga)
   if (alcance === "institucion") {
     if (x.organizacion_id) return x.organizacion_id === u.organizacion_id;
     return personas.some((id) => autores.get(id)?.organizacion_id === u.organizacion_id);
   }
   return personas.includes(u.id);
 }
+
+/** Un árbol de una carga masiva es de la institución de su jornada, no de la de quien subió el archivo (D360):
+ *  quien responde de él cuenta con esa institución. Es lo que hace `institucionDeCarga` en la aplicación. */
+export const autoresDeCarga = (x: Objeto, organizacion_id: string): Autores =>
+  new Map(personasDe(x).map((id) => [id, { organizacion_id }]));
 
 /** Qué árboles se ven: los de su alcance y, en una jornada donde estuvo de relevo o de apoyo sin ser su
  *  titular, todos los de esa jornada. */
@@ -188,7 +194,10 @@ export function alcanceSql(u: Cuenta, tabla: Tabla, x: string, p: Parametros): s
   if (alcance === "institucion") {
     const org = p.agregar(u.organizacion_id);
     const deAutor = `EXISTS (SELECT 1 FROM srp.usuarios a WHERE a.organizacion_id = ${org} AND ${esPersona(tabla, x, "a.id")})`;
-    return tabla === "jornadas" ? `(CASE WHEN ${x}.organizacion_id <> '' THEN ${x}.organizacion_id = ${org} ELSE ${deAutor} END)` : deAutor;
+    if (tabla === "jornadas") return `(CASE WHEN ${x}.organizacion_id <> '' THEN ${x}.organizacion_id = ${org} ELSE ${deAutor} END)`;
+    // El árbol de una carga masiva, la institución de su jornada (D360); los demás, la de quien los capturó
+    const deCarga = `(SELECT NULLIF(jc.organizacion_id, '') = ${org} FROM srp.jornadas jc WHERE jc.id = ${x}.jornada_id AND jc.carga_id IS NOT NULL)`;
+    return `COALESCE(${deCarga}, ${deAutor})`;
   }
   // Los suyos: el cabo
   return esPersona(tabla, x, p.agregar(u.id) + "::uuid");

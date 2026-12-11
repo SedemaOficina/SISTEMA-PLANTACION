@@ -7774,3 +7774,68 @@ la mejora, en M579.
   pruebas que esperaban lo de antes: el texto largo de «Más filtros» (tramos 1 y 39) y los atajos de ancho igual
   (tramo 1). Ahora esperan «Más filtros», «Más filtros (1)» con la ficha de lo elegido, la caja «Quién registró»
   dentro del acordeón y los atajos en un renglón. Corridos otra vez, los tramos 1 y 39: 675 de 675.
+
+## Bloque 278 — La 1.0.8 sin los folios del inventario: la carga masiva lista para el histórico (10-12-2026)
+
+**Versión 1.0.8.** La tabla del último número por UGA del inventario va a tardar, y con ella la renumeración de los
+folios que iba en la 1.0.8. Liber pidió entregar ya lo demás para que el SIA lo instale (D361): el informe del día
+(bloque 275), la fotografía del detalle en grande (276), los filtros en el teléfono (277) y, de este bloque, la carga
+masiva lista para el histórico de Reforestación Urbana (D360) y, pedida por Liber el 11-12, «Ayuda y manual»: el manual
+en PDF y un correo de contacto para todas las cuentas (D362). Los folios y la renumeración de todos los registros van
+en una segunda entrega; el histórico se carga cuando Manuel confirme el guayabo, sin esperarla.
+
+**Qué cambió.**
+- `js/carga.js`: `MAX_RENGLONES` de 5,000 a 6,000; al guardar una carga con datos de prueba, anota sus jornadas en
+  `SRP.ref`.
+- `js/referencias.js`: `SRP.ref.cargas`, `anotarCargas` y `institucionDeCarga`: la institución de una jornada de carga
+  masiva, de las jornadas del teléfono (anotadas al abrir y al cargar) o de lo enviado en memoria.
+- `js/permisos.js`: `alcanza`, en el alcance «de la institución», toma para el árbol de una carga la institución de su
+  jornada, antes que la de quien lo capturó.
+- `servidor/src/modulos/srp/permisos.ts`: `alcanceSql` lo pide a la base con la jornada del árbol
+  (`COALESCE` de la institución de la jornada de carga y la regla de antes); `autoresDeCarga`, para la regla en memoria.
+- `servidor/src/modulos/srp/recepcion-apoyo.ts`: `autoresDe`, en un árbol de una carga, da a quien responde de él la
+  institución de su jornada: editar, eliminar, restaurar, sustituir, mover y la fotografía siguen la misma regla.
+- Pruebas:
+  - `servidor/pruebas/permisos.test.js`: dos jornadas de carga subidas por la Administración, una de la
+    institución A y otra de la Secretaría, con su árbol cada una; la regla de la aplicación (`js/permisos.js` en
+    su contexto, con `institucionDeCarga`) frente a la del servidor con árboles de carga; lo que consulta cada
+    cuenta, y los nombres que ve la dirección de A (también la Administración, que subió su carga).
+  - `servidor/pruebas/cargas.test.js`: la coordinación de la institución del archivo ve los árboles y su jornada
+    y edita uno; la de la Secretaría no ve ninguno y no puede editarlo. Su limpieza aplaza la revisión de llaves
+    antes de quitar las cuentas, como la de permisos: con cuatro cuentas, borrarlas a la vez chocaba con la llave
+    de quién cambió cada contraseña y dejaba los datos de la prueba en la base local.
+  - `pruebas/prueba.py`: la plantilla con listas hasta el renglón 6001 y «6,000 renglones» en sus
+    instrucciones; después de cargar, la coordinación de la institución de la jornada alcanza sus tres árboles y
+    la de la Secretaría ninguno, también al abrir otra vez.
+- «Ayuda y manual» (D362):
+  - `js/ayuda.js` (nuevo): la ventana; el manual del personal para todos y el de la Administración para ella, pedidos
+    con la marca de la versión y entregados como los reportes (compartir en el teléfono, descargar en la computadora),
+    con la versión en el nombre del archivo; el correo con su enlace y «Copiar el correo»; los mensajes, dentro de la
+    ventana.
+  - `index.html`: la opción del menú de la cuenta, la tarjeta «Ayuda y manuales» de Configuración (con su resumen: si
+    ya hay correo de contacto) y la ventana `dlg-ayuda`; `js/app.js`, `js/configuracion.js`, `css/estilos.css`.
+  - `js/config.js`: `AYUDA`, con la ruta de los dos manuales y `CORREO`, vacío hasta que Liber lo dé.
+  - `herramientas/preparar_produccion.py`: copia los dos PDF a `docs/manual/` de la copia y revisa que sean los que pide
+    la configuración; `pruebas/auditoria.py` le da los manuales a su clon de prueba.
+  - `pruebas/prueba.py`: tramo nuevo (ctx106): el cabo abre la ayuda desde su menú y descarga el manual del personal (el
+    mismo PDF del proyecto, con la versión en el nombre), sin el de la Administración ni el apartado del correo; con
+    correo, su enlace con la versión en el asunto y «Copiar el correo»; la Administración global la abre desde
+    Configuración con los dos manuales; sin señal, la ventana dice que hace falta y el botón vuelve a quedar listo.
+    La de Configuración cuenta siete tarjetas.
+- `docs/manual/manual-administracion.html`: «Hasta 6,000 renglones», que los árboles de una carga los ven la
+  coordinación y la dirección de su institución, y la tarjeta «Ayuda y manuales»; `docs/manual/manual-personal.html`,
+  «Ayuda y manual» en el botón de la persona.
+- `VERSION`, las 66 marcas de `index.html`, la etapa de `js/config.js` y el README; `docs/ALINEACION-SIA.md`,
+  `docs/FASE2-Y-TRASPASO.md`, `docs/PLAN-TRASPASO-SIA.md` y `servidor/README.md`, al día con la 1.0.8; D360, D361,
+  D362, M580 y M581.
+
+**Verificación.**
+- `npm test` en `servidor/`: 129 de 129 (eran 128: entra la de la carga por institución). La base local quedó como
+  estaba (18,359 árboles, ninguna carga ni cuenta de prueba); antes se quitaron a mano los restos de dos corridas
+  cuya limpieza falló, con la misma lógica de la prueba.
+- `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos.
+- Prueba completa por tramos (`pruebas/por_tramos.py`), con «Ayuda y manual»: 89 tramos, 1,614 comprobaciones, 0 fallas
+  (antes de la ayuda, 88 tramos y 1,606). El primer tramo se detuvo una vez por tiempo, a mitad de la corrida, sin
+  ninguna falla; solo, pasó sus 659 en 7 minutos, como siempre. El tramo de la ayuda pasa también en WebKit.
+- Los dos manuales, rehechos con la 1.0.8 (38 y 24 páginas): «Versión del sistema: 1.0.8», las capturas nuevas y
+  «Ayuda y manual» en el menú de la cuenta.

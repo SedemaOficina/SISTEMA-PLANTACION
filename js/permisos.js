@@ -51,9 +51,12 @@ SRP.permisos = {
     if (alcance === 'ninguno') return false;
     if (alcance === 'todos') return true;
     const personas = this.personasDe(registro);
-    /* De la institución: la jornada dice la suya; el árbol, la de quien lo capturó */
+    /* De la institución: la jornada dice la suya; el árbol de una carga masiva, la de su jornada (D360); los demás
+       árboles, la de quien los capturó */
     if (alcance === 'institucion') {
       if (registro.organizacion_id) return registro.organizacion_id === usuario.organizacion_id;
+      const deCarga = SRP.ref.institucionDeCarga(registro.jornada_id);
+      if (deCarga) return deCarga === usuario.organizacion_id;
       return personas.some(id => { const autor = usuariosPorId[id]; return !!autor && autor.organizacion_id === usuario.organizacion_id; });
     }
     return personas.includes(usuario.id);

@@ -4516,15 +4516,16 @@ with sync_playwright() as p:
     pg50.click('#btn-cuenta'); pg50.wait_for_timeout(200)
     m50=pg50.eval_on_selector_all('#menu-cuenta .menu-opcion:not([hidden])','l=>l.map(b=>b.textContent.trim())')
     pg50.evaluate("SRP.app.menuCuenta(false)"); pg50.click('.pestana[data-vista=configuracion]'); pg50.wait_for_timeout(600)
-    t50=pg50.eval_on_selector_all('.cfg-tarjeta:not([hidden])','l=>l.map(t=>[t.dataset.ir, t.querySelector(".cfg-titulo").textContent, t.querySelector(".cfg-resumen").textContent])')
+    t50=pg50.eval_on_selector_all('.cfg-tarjeta:not([hidden])','l=>l.map(t=>[t.dataset.ir || t.dataset.abrir, t.querySelector(".cfg-titulo").textContent, t.querySelector(".cfg-resumen").textContent])')
     # La bandeja de posibles duplicados vive en el servidor: con datos de prueba no hay tarjeta ni se abre
     dup50=pg50.evaluate("() => [document.querySelector('.cfg-tarjeta[data-ir=duplicados]').hidden, (SRP.app.mostrarVista('duplicados'), SRP.app.vista)]")
     pg50.evaluate("SRP.app.mostrarVista('configuracion')"); pg50.wait_for_timeout(400)
     ok(dup50==[True,'registros'],'con datos de prueba no hay tarjeta de posibles duplicados, y su vista no se abre: %s' % dup50)
     ok('Configuración' not in m50 and 'Catálogos' not in m50 and 'Usuarios' not in m50,'el menú de la cuenta no trae Configuración, Catálogos ni Usuarios: se entra por la barra: %s' % m50)
-    ok([x[:2] for x in t50]==[['usuarios','Usuarios'],['catalogos','Catálogos'],['parametros','Parámetros'],['cambios','Registro de cambios'],['carga','Carga masiva'],['acerca','Acerca del sistema']]
-       and t50[0][2]=='13 cuentas' and t50[1][2]=='7 programas · 7 instituciones · 83 especies' and t50[2][2]=='11 valores · sólo consulta' and t50[3][2]=='Sin cambios todavía' and t50[4][2]=='Plantilla, revisión y carga' and t50[5][2].startswith('Versión '),
-       'Configuración muestra seis tarjetas con su resumen al día: %s' % t50)
+    ok([x[:2] for x in t50]==[['usuarios','Usuarios'],['catalogos','Catálogos'],['parametros','Parámetros'],['cambios','Registro de cambios'],['carga','Carga masiva'],['acerca','Acerca del sistema'],['ayuda','Ayuda y manuales']]
+       and t50[0][2]=='13 cuentas' and t50[1][2]=='7 programas · 7 instituciones · 83 especies' and t50[2][2]=='11 valores · sólo consulta' and t50[3][2]=='Sin cambios todavía' and t50[4][2]=='Plantilla, revisión y carga' and t50[5][2].startswith('Versión ')
+       and t50[6][2]=='Sin correo de contacto todavía',
+       'Configuración muestra siete tarjetas con su resumen al día (la de la ayuda dice si ya hay correo de contacto): %s' % t50)
     # Cada tarjeta lleva a su apartado y éste vuelve a Configuración
     ida50=[]
     for dest in ['usuarios','catalogos','parametros','cambios','carga','acerca']:
@@ -4623,9 +4624,9 @@ with sync_playwright() as p:
        'la plantilla trae la hoja para llenar, las instrucciones y las listas válidas de especies, programas e instituciones: %s' % w51.sheetnames)
     va51=w51['Árboles'].data_validations.dataValidation
     ins51=' '.join(str(c.value) for f in w51['Instrucciones'].iter_rows() for c in f if c.value)
-    ok(len(va51)==4 and sorted(str(v.sqref) for v in va51)==['C2:C5001','E2:E5001','F2:F5001','G2:G5001'] and all(v.errorStyle=='warning' for v in va51)
+    ok(len(va51)==4 and sorted(str(v.sqref) for v in va51)==['C2:C6001','E2:E6001','F2:F6001','G2:G6001'] and all(v.errorStyle=='warning' for v in va51)
        and any("'Especies'!$A$2:$A$84" in v.formula1 for v in va51) and w51['Árboles'].auto_filter.ref=='A1:G1'
-       and '5,000 renglones: es la carga histórica, de una sola vez' in ins51 and 'carga histórica' in ins51 and 'se eligen de una lista' in ins51,
+       and '6,000 renglones: es la carga histórica, de una sola vez' in ins51 and 'carga histórica' in ins51 and 'se eligen de una lista' in ins51,
        'en «Árboles», nombre científico, programa, tipo e institución se eligen de una lista (avisa sin impedir), la hoja trae filtro y las instrucciones dicen el límite y a nombre de quién quedan: %s' % [str(v.sqref) for v in va51])
     # Revisión de un Excel con renglones buenos y malos
     pg51.set_input_files('#carga-archivo', CAR51); pg51.wait_for_timeout(1500)
@@ -4654,6 +4655,18 @@ with sync_playwright() as p:
        and c51['a']==4 and c51['folios'] and c51['origen']==['manual'] and c51['cabo']==['u-admin-1'] and c51['bit']==[[True,'Archivo «carga_prueba.xlsx»: 4 árboles en 2 jornadas de 2 instituciones']],
        'al confirmar se cargan los 4 árboles en 2 jornadas cerradas de carga histórica, una por institución, fecha, programa y alcaldía, a nombre de quien carga, con folio y un renglón del lote en la bitácora: %s' % c51['j'])
     ok('Última carga: 4 árboles en 2 jornadas' in pg51.inner_text('#carga-hecha') and pg51.is_hidden('#carga-revision'),'al terminar se dice qué se cargó y la pantalla queda lista para otro archivo')
+    # Los árboles son de la institución de su jornada (D360): los alcanza su coordinación, no la de la Secretaría,
+    # aunque los subió la Administración; también al abrir otra vez, leído de las jornadas guardadas
+    vis51=pg51.evaluate("""async () => { const j = (await SRP.almacen.todos('jornadas')).filter(x => x.carga_id); const ids = new Set(j.map(x => x.id));
+      const a = (await SRP.almacen.todos('plantaciones')).filter(x => ids.has(x.jornada_id)), por = SRP.ref.usuarioPorId;
+      const coords = Object.values(por).filter(u => u.perfil === 'COORDINADOR');
+      const de = o => coords.find(u => u.organizacion_id === o), alc = de('o-alc-09007'), sed = de(SRP.CONFIG.ORGANIZACION_SEDEMA);
+      const ve = u => u ? a.filter(x => SRP.permisos.alcanza(u, x, por)).length : null;
+      const antes = [ve(alc), ve(sed)];
+      SRP.ref.cargas = {}; await SRP.ref.recargar();
+      return { antes, despues: [ve(alc), ve(sed)], quien: [alc && alc.id, sed && sed.id] }; }""")
+    ok(vis51['antes']==[3,0] and vis51['despues']==[3,0],
+       'los árboles de la carga los alcanza la coordinación de la institución de su jornada y no la de la Secretaría, aunque los subió la Administración; también al abrir otra vez: %s' % vis51)
     at51=pg51.evaluate("""async () => { const d = await SRP.indicadores.cargar(); const m = SRP.indicadores.calcular(d, SRP.indicadores.periodo('todo'), {}); const j = (await SRP.almacen.todos('jornadas')).filter(x => x.carga_id).map(x => x.id);
       return m.atender.filter(x => x.ids.some(id => j.includes(id))).map(x => x.tipo); }""")
     ok(at51==[],'las jornadas de carga histórica no aparecen en «Qué atender» como sin reporte ni con puntos por revisar: %s' % at51)
@@ -8368,6 +8381,71 @@ with sync_playwright() as p:
     pg105.evaluate("SRP.demo.quitar()")
     ok(not err105, 'sin errores en consola: %s' % err105[:2])
     ctx105.close()
+
+    # ---------- ctx106: «Ayuda y manual»: el manual en PDF de esta versión para todas las cuentas, el de la Administración sólo para ella, y el correo para fallas o mantenimiento (D362) ----------
+    ctx106 = b.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True, timezone_id='America/Mexico_City')
+    pg106 = ctx106.new_page(); err106 = []
+    pg106.on('pageerror', lambda e: err106.append(str(e))); pg106.on('console', lambda m: m.type == 'error' and 'net::' not in m.text and 'Failed to load' not in m.text and err106.append(m.text))
+    pg106.goto(BASE); pg106.wait_for_selector('html[data-listo]')
+    entrar_como(pg106, 'u-cabo-1'); pg106.wait_for_function("() => SRP.sesion && SRP.sesion.usuario"); aceptar_avisos(pg106)
+    pg106.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    from urllib.parse import quote
+    manual106 = lambda nombre: open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'manual', nombre), 'rb').read()
+    estado106 = lambda: pg106.evaluate("() => { const e = document.getElementById('ayuda-estado'); return { visible: !e.hidden, texto: e.textContent, tipo: e.dataset.tipo }; }")
+    # El cabo: en el menú de su cuenta, «Ayuda y manual»; la ventana trae sólo el manual del personal
+    pg106.click('#btn-cuenta'); pg106.wait_for_selector('#menu-cuenta:not([hidden])')
+    m106 = pg106.evaluate("() => { const b = document.getElementById('btn-ayuda'), r = b.getBoundingClientRect(); return { texto: b.textContent.trim(), visible: r.height > 0, icono: !!b.querySelector('svg') }; }")
+    pg106.click('#btn-ayuda'); pg106.wait_for_selector('#dlg-ayuda[open]')
+    a106 = pg106.evaluate("""() => ({ menu: document.getElementById('menu-cuenta').hidden, personal: !document.getElementById('btn-manual-personal').hidden,
+      admin: !document.getElementById('btn-manual-administracion').hidden, contacto: !document.getElementById('ayuda-contacto').hidden,
+      version: document.getElementById('ayuda-version').textContent, esperada: SRP.CONFIG.VERSION, correo: SRP.CONFIG.AYUDA.CORREO,
+      estado: document.getElementById('ayuda-estado').hidden })""")
+    ok(m106['texto'] == 'Ayuda y manual' and m106['visible'] and m106['icono'] and a106['menu'] and a106['personal'] and not a106['admin']
+       and a106['version'] == a106['esperada'] and a106['correo'] == '' and not a106['contacto'] and a106['estado'],
+       'el cabo abre «Ayuda y manual» desde el menú de su cuenta: el manual del personal, de esta versión, sin el de la Administración; sin correo en la configuración, el apartado no sale: %s %s' % (m106, a106))
+    with pg106.expect_download() as d106: pg106.click('#btn-manual-personal')
+    datos106 = open(d106.value.path(), 'rb').read()
+    pg106.wait_for_function("() => !document.getElementById('ayuda-estado').hidden && !document.getElementById('btn-manual-personal').disabled")
+    e106 = estado106()
+    ok(d106.value.suggested_filename == 'Manual-Personal-SRP-%s.pdf' % a106['esperada'] and datos106[:5] == b'%PDF-' and datos106 == manual106('Manual-Personal-SRP.pdf')
+       and e106['tipo'] == 'exito' and e106['texto'] == 'Manual descargado: %s.' % d106.value.suggested_filename,
+       'el manual se descarga con la versión en el nombre, es el PDF del proyecto y la ventana dice que se descargó: %s · %s · %d bytes' % (d106.value.suggested_filename, e106, len(datos106)))
+    # El correo, cuando la configuración lo trae: con su enlace para escribir (el asunto dice la versión) y «Copiar el correo»
+    pg106.evaluate("() => { document.getElementById('dlg-ayuda').close(); SRP.CONFIG.AYUDA.CORREO = 'soporte.srp@ejemplo.local'; SRP.ayuda.abrir(); }")
+    c106 = pg106.evaluate("""() => { const a = document.getElementById('ayuda-correo'), r = a.getBoundingClientRect();
+      return { visible: !document.getElementById('ayuda-contacto').hidden && r.height > 0, texto: a.textContent, href: a.getAttribute('href'), estado: document.getElementById('ayuda-estado').hidden }; }""")
+    ok(c106['visible'] and c106['texto'] == 'soporte.srp@ejemplo.local' and c106['href'] == 'mailto:soporte.srp@ejemplo.local?subject=' + quote('Sistema de Registro de Plantaciones, versión ' + a106['esperada'], safe='')
+       and c106['estado'],
+       'con el correo en la configuración, la ventana lo muestra con su enlace para escribir y la versión en el asunto; al abrirla otra vez, el mensaje anterior ya no está: %s' % c106)
+    if MOTOR == 'chromium': ctx106.grant_permissions(['clipboard-read', 'clipboard-write'])
+    pg106.click('#btn-ayuda-copiar'); pg106.wait_for_function("() => !document.getElementById('ayuda-estado').hidden")
+    k106 = pg106.evaluate("async () => { let leido = null; try { leido = await navigator.clipboard.readText(); } catch (e) {} return { texto: document.getElementById('ayuda-estado').textContent, leido }; }")
+    ok((k106['texto'] == 'Correo copiado: soporte.srp@ejemplo.local.' and k106['leido'] == 'soporte.srp@ejemplo.local') if MOTOR == 'chromium'
+       else k106['texto'] in ('Correo copiado: soporte.srp@ejemplo.local.', 'No se pudo copiar. Mantenga el dedo sobre el correo para seleccionarlo.'),
+       '«Copiar el correo» lo deja en el portapapeles: %s' % k106)
+    # La Administración global: la tarjeta de Configuración abre la misma ventana, con los dos manuales
+    pg106.evaluate("id => { document.getElementById('dlg-ayuda').close(); SRP.sesion.iniciar(SRP.ref.usuarioPorId[id]); }", 'u-admin-1')
+    pg106.reload(); pg106.wait_for_selector('html[data-listo]'); aceptar_avisos(pg106)
+    pg106.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); SRP.app.mostrarVista('configuracion'); }")
+    t106 = pg106.evaluate("() => { const t = document.querySelector('#cfg-tarjetas [data-abrir=\"ayuda\"]'), r = t.getBoundingClientRect(); return { titulo: t.querySelector('.cfg-titulo').textContent, visible: r.height > 0, icono: !!t.querySelector('.cfg-icono svg') }; }")
+    pg106.click('#cfg-tarjetas [data-abrir="ayuda"]'); pg106.wait_for_selector('#dlg-ayuda[open]')
+    v106 = pg106.evaluate("() => ({ vista: SRP.app.vista, personal: !document.getElementById('btn-manual-personal').hidden, admin: !document.getElementById('btn-manual-administracion').hidden, contacto: !document.getElementById('ayuda-contacto').hidden })")
+    ok(t106['titulo'] == 'Ayuda y manuales' and t106['visible'] and t106['icono'] and v106 == {'vista': 'configuracion', 'personal': True, 'admin': True, 'contacto': False},
+       'la Administración global abre la ayuda desde su tarjeta de Configuración, sin salir de ahí, con los dos manuales: %s %s' % (t106, v106))
+    # Sin señal y sin haberlo bajado antes, la ventana dice que hace falta señal y el botón vuelve a quedar listo
+    ctx106.set_offline(True)
+    pg106.click('#btn-manual-administracion')
+    pg106.wait_for_function("() => !document.getElementById('ayuda-estado').hidden && !document.getElementById('btn-manual-administracion').disabled")
+    s106 = estado106()
+    ctx106.set_offline(False)
+    ok(s106['tipo'] == 'alerta' and s106['texto'] == 'No se pudo descargar el manual. La primera vez necesita señal: inténtelo de nuevo cuando la tenga.',
+       'sin señal, el manual que no se ha bajado no se descarga y la ventana lo dice: %s' % s106)
+    with pg106.expect_download() as d106b: pg106.click('#btn-manual-administracion')
+    datos106b = open(d106b.value.path(), 'rb').read()
+    ok(d106b.value.suggested_filename == 'Manual-Administracion-SRP-%s.pdf' % a106['esperada'] and datos106b == manual106('Manual-Administracion-SRP.pdf'),
+       'con señal, el manual de la Administración se descarga: %s · %d bytes' % (d106b.value.suggested_filename, len(datos106b)))
+    ok(not err106, 'sin errores en consola: %s' % err106[:2])
+    ctx106.close()
 
     b.close()
 

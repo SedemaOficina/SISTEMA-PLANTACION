@@ -1,7 +1,7 @@
 import type pg from "pg";
 import { anotarCambio } from "./bitacora";
 import { valorParametro } from "./parametros";
-import { textoDe, type Accion, type Autores, type Objeto, personasDe } from "./permisos";
+import { autoresDeCarga, textoDe, type Accion, type Autores, type Objeto, personasDe } from "./permisos";
 import type { Usuario } from "./sesiones";
 
 /* LO COMÚN A LAS OPERACIONES QUE RECIBE EL SERVIDOR: la forma de la respuesta, la lectura de lo que manda el
@@ -133,8 +133,16 @@ export async function fotoDeOtro(c: pg.PoolClient, fotoId: string | null, arbolI
 }
 export const FOTO_DE_OTRO: [string, string] = ["foto_id", "Esa fotografía ya es de otro árbol."];
 
-// De quién es un registro: la institución de cada persona que responde de él
+// De quién es un registro: la institución de cada persona que responde de él; en un árbol de una carga masiva, la
+// de su jornada (D360)
 export async function autoresDe(c: pg.PoolClient, x: Fila): Promise<Autores> {
+  if (typeof x.jornada_id === "string") {
+    const carga = (await c.query<{ organizacion_id: string }>(
+      "SELECT organizacion_id FROM srp.jornadas WHERE id = $1 AND carga_id IS NOT NULL AND organizacion_id <> ''",
+      [x.jornada_id],
+    )).rows[0];
+    if (carga) return autoresDeCarga(comoObjeto(x), carga.organizacion_id);
+  }
   const ids = personasDe(comoObjeto(x));
   const { rows } = await c.query<{ id: string; organizacion_id: string }>(
     "SELECT id, organizacion_id FROM srp.usuarios WHERE id = ANY($1::uuid[])",

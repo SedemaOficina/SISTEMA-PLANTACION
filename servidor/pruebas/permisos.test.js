@@ -5,6 +5,7 @@
      · la consulta en la base, con todas las cuentas, jornadas y árboles que haya (la demostración, si está
        cargada, más los de esta prueba);
      · las rutas, como las usará la aplicación: por páginas, sin fotografía y con las fechas en texto.
+   Los árboles de una carga masiva son de la institución de su jornada, no de la de quien subió el archivo (D360).
    Crea sus instituciones, cuentas, jornadas y árboles, y al terminar los quita. */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,7 +38,8 @@ cuenta('CABO_A1', 'CABO', INST_A);
 cuenta('CABO_B1', 'CABO', INST_B);
 cuenta('TEMPORAL', 'CABO', SEDEMA);
 
-// Jornadas y árboles con titulares, relevos vigentes y devueltos, una jornada que dice otra institución y una compartida
+// Jornadas y árboles con titulares, relevos vigentes y devueltos, una jornada que dice otra institución, una compartida
+// y dos de una carga masiva que subió la Administración: una de la institución A y otra de la Secretaría
 const J = {}, T = {};
 const relevo = (nombre) => ({ cabo_id: U[nombre].id, fecha: '2026-10-05T15:00:00.000Z', por_id: U.COORD_S.id });
 const apoyo = (nombre, fin = null) => ({ cabo_id: U[nombre].id, desde: '2026-10-05T15:00:00.000Z', por_id: U.COORD_S.id, hasta: fin ? '2026-10-05T18:00:00.000Z' : null, fin });
@@ -52,21 +54,27 @@ function jornadas() {
   j('J7', 'CABO_A1', SEDEMA);
   j('J8', 'CABO_S2', SEDEMA, { estatus: 'cerrada', relevos: [relevo('CABO_A1'), relevo('CABO_S2')] });
   j('J9', 'COORD_S', SEDEMA, { cabos_apoyo: [apoyo('CABO_S3'), apoyo('CABO_S2', 'terminado')] });
+  const carga = id();
+  j('J10', 'ADMIN', INST_A, { estatus: 'cerrada', carga_id: carga });
+  j('J11', 'ADMIN', SEDEMA, { estatus: 'cerrada', carga_id: carga });
   const t = (nombre, jornada, cabo) => (T[nombre] = { id: id(), jornada_id: J[jornada].id, cabo_id: U[cabo].id });
   t('T1', 'J1', 'CABO_S1'); t('T2', 'J2', 'CABO_S1'); t('T3', 'J2', 'CABO_S2'); t('T4', 'J3', 'CABO_S3'); t('T5', 'J3', 'CABO_S1');
   t('T6', 'J4', 'CABO_A1'); t('T7', 'J5', 'CABO_B1'); t('T8', 'J6', 'COORD_S'); t('T9', 'J7', 'CABO_A1'); t('T10', 'J8', 'CABO_A1');
   t('T11', 'J9', 'COORD_S'); t('T12', 'J9', 'CABO_S3'); t('T13', 'J9', 'CABO_S2');
+  t('T14', 'J10', 'ADMIN'); t('T15', 'J11', 'ADMIN');
 }
 jornadas();
 
-// js/permisos.js tal cual, con lo poco que toma del resto de la aplicación
-function reglasDeLaAplicacion(usuarios) {
+// js/permisos.js tal cual, con lo poco que toma del resto de la aplicación. `cargas`: la institución de cada
+// jornada de una carga masiva, como la da `institucionDeCarga` (js/referencias.js)
+function reglasDeLaAplicacion(usuarios, cargas = {}) {
   const ctx = { console };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(RAIZ, 'js', 'permisos.js'), 'utf8'), ctx, { filename: 'js/permisos.js' });
   const SRP = ctx.SRP;
-  SRP.ref = { esSedema: (o) => o === SEDEMA, usuarioPorId: Object.fromEntries(usuarios.map((u) => [u.id, u])) };
+  SRP.ref = { esSedema: (o) => o === SEDEMA, usuarioPorId: Object.fromEntries(usuarios.map((u) => [u.id, u])),
+    institucionDeCarga: (jornadaId) => (jornadaId && cargas[jornadaId]) || null };
   SRP.sesion = { usuario: null };
   SRP.util = { anunciar() {} };
   return SRP;
@@ -108,9 +116,9 @@ before(async () => {
   for (const j of Object.values(J)) {
     await admin.query(`INSERT INTO srp.jornadas (id, nombre, ubicacion, programa_id, fecha, comentarios, cabo_id, organizacion_id, estatus, fecha_inicio,
         relevo_id, relevos, solicitante_otro, solicitud_descripcion, arboles_previstos, puntos_revisados, personal, apoyo, observaciones, chofer,
-        vehiculo_modelo, vehiculo_placa, vehiculo_tipo, hora, cabos_apoyo)
-      VALUES ($1, 'Prueba de permisos', '', $2, '2026-10-05', '', $3, $4, $5, '2026-10-05T15:00:00Z', $6, $7, '', '', 10, '{}', '', '', '', '', '', '', '', '', $8)`,
-      [j.id, PROGRAMA, j.cabo_id, j.organizacion_id, j.estatus, j.relevo_id, JSON.stringify(j.relevos), JSON.stringify(j.cabos_apoyo)]);
+        vehiculo_modelo, vehiculo_placa, vehiculo_tipo, hora, cabos_apoyo, carga_id)
+      VALUES ($1, 'Prueba de permisos', '', $2, '2026-10-05', '', $3, $4, $5, '2026-10-05T15:00:00Z', $6, $7, '', '', 10, '{}', '', '', '', '', '', '', '', '', $8, $9)`,
+      [j.id, PROGRAMA, j.cabo_id, j.organizacion_id, j.estatus, j.relevo_id, JSON.stringify(j.relevos), JSON.stringify(j.cabos_apoyo), j.carga_id || null]);
   }
   for (const t of Object.values(T)) {
     await admin.query(`INSERT INTO srp.plantaciones (id, estatus, cabo_id, lat, lng, punto_origen, gps_precision_m, especie_id, especie_otra, programa_id,
@@ -182,13 +190,30 @@ test('cada perfil puede lo mismo en el servidor que en la aplicación, acción p
     }
   }
   assert.ok(comparaciones > 50_000, comparaciones + ' comparaciones');
+
+  // El árbol de una carga masiva: para el servidor, quien responde de él cuenta con la institución de su jornada
+  const DE_CARGA = id();
+  const conCarga = reglasDeLaAplicacion(usuarios, { [DE_CARGA]: INST_A });
+  for (const u of usuarios) {
+    conCarga.sesion.usuario = u;
+    for (const cabo_id of personas) for (const estatus of ['activo', 'eliminado']) for (const sustituido_por_id of [null, id()]) {
+      const x = { cabo_id, jornada_id: DE_CARGA, estatus, sustituido_por_id };
+      const deCarga = S.autoresDeCarga(x, INST_A);
+      assert.equal(S.alcanza(u, x, deCarga), conCarga.permisos.alcanza(u, x, conCarga.ref.usuarioPorId), 'alcance de un árbol de carga, de ' + u.perfil);
+      for (const accion of acciones) assert.equal(S.puede(accion, u, x, deCarga), conCarga.permisos.puede(accion, x), accion + ' de ' + u.perfil + ' sobre un árbol de carga');
+    }
+  }
+  // La coordinación de A lo alcanza aunque lo haya subido la Administración, de la Secretaría; la de la Secretaría, no
+  const deA = { cabo_id: U.ADMIN.id, jornada_id: DE_CARGA, estatus: 'activo', sustituido_por_id: null };
+  assert.deepEqual([U.COORD_A, U.COORD_S, U.DIR_A].map((u) => conCarga.permisos.alcanza(u, deA, conCarga.ref.usuarioPorId)), [true, false, true]);
 });
 
 test('la consulta en la base trae a cada cuenta lo mismo que le enseña la aplicación, con todos los datos que haya', async () => {
   const usuarios = (await admin.query('SELECT id, perfil, organizacion_id FROM srp.usuarios')).rows;
-  const todasJ = (await admin.query('SELECT id, cabo_id, relevo_id, relevos, cabos_apoyo, organizacion_id FROM srp.jornadas')).rows;
+  const todasJ = (await admin.query('SELECT id, cabo_id, relevo_id, relevos, cabos_apoyo, organizacion_id, carga_id FROM srp.jornadas')).rows;
   const todosT = (await admin.query('SELECT id, cabo_id, jornada_id FROM srp.plantaciones')).rows;
-  const SRP = reglasDeLaAplicacion(usuarios);
+  // Las jornadas de carga masiva, como las anota js/referencias.js
+  const SRP = reglasDeLaAplicacion(usuarios, Object.fromEntries(todasJ.filter((j) => j.carga_id && j.organizacion_id).map((j) => [j.id, j.organizacion_id])));
   const jornadaPorId = new Map(todasJ.map((j) => [j.id, j]));
   for (const u of usuarios) {
     const p = new S.Parametros();
@@ -238,10 +263,12 @@ test('cada cuenta consulta sólo lo suyo: el cabo, sus jornadas, las de sus rele
   // De la compartida J9, el cabo de apoyo vigente y el que ya terminó ven todos los árboles
   assert.deepEqual(await ver('CABO_S2'), { jornadas: ['J2', 'J8', 'J9'], arboles: ['T11', 'T12', 'T13', 'T2', 'T3'] });
   assert.deepEqual(await ver('CABO_S3'), { jornadas: ['J3', 'J9'], arboles: ['T11', 'T12', 'T13', 'T4'] });
-  // La coordinación, todo lo de su institución: también J7, que dice la Secretaría
-  assert.deepEqual(await ver('COORD_S'), { jornadas: ['J1', 'J2', 'J3', 'J6', 'J7', 'J8', 'J9'], arboles: ['T1', 'T11', 'T12', 'T13', 'T2', 'T3', 'T4', 'T5', 'T8'] });
-  // La jornada J7 dice la Secretaría, aunque su árbol lo capturó un cabo de la institución A
-  assert.deepEqual(await ver('DIR_A'), { jornadas: ['J4'], arboles: ['T10', 'T6', 'T9'] });
+  // La coordinación, todo lo de su institución: también J7, que dice la Secretaría. De la carga, J11 y su árbol; el de
+  // J10 no, aunque lo subió la Administración, de la Secretaría: es de la institución A
+  assert.deepEqual(await ver('COORD_S'), { jornadas: ['J1', 'J11', 'J2', 'J3', 'J6', 'J7', 'J8', 'J9'], arboles: ['T1', 'T11', 'T12', 'T13', 'T15', 'T2', 'T3', 'T4', 'T5', 'T8'] });
+  // La jornada J7 dice la Secretaría, aunque su árbol lo capturó un cabo de la institución A. La carga J10 es de A, con su árbol
+  assert.deepEqual(await ver('DIR_A'), { jornadas: ['J10', 'J4'], arboles: ['T10', 'T14', 'T6', 'T9'] });
+  assert.deepEqual(await ver('COORD_A'), { jornadas: ['J10', 'J4'], arboles: ['T10', 'T14', 'T6', 'T9'] });
   assert.deepEqual(await ver('CABO_B1'), { jornadas: ['J5'], arboles: ['T7'] });
   const todas = { jornadas: Object.keys(J).sort(), arboles: Object.keys(T).sort() };
   assert.deepEqual(await ver('DIR_SEDEMA'), todas);
@@ -263,7 +290,8 @@ test('cada cuenta ve los nombres de quien aparece en lo suyo; sólo la Administr
   assert.deepEqual(nuestras(await ver('CABO_B1')), ['CABO_B1']);
   // La coordinación: su institución y quien estuvo de relevo en sus jornadas, aunque sea de otra
   assert.deepEqual(nuestras(await ver('COORD_S')), Object.keys(U).filter((k) => U[k].organizacion_id === SEDEMA).concat('CABO_A1').sort());
-  assert.deepEqual(nuestras(await ver('DIR_A')), ['CABO_A1', 'COORD_A', 'DIR_A']);
+  // Fuera de la Secretaría: su institución y la Administración, que subió la carga de su jornada J10
+  assert.deepEqual(nuestras(await ver('DIR_A')), ['ADMIN', 'CABO_A1', 'COORD_A', 'DIR_A']);
   const dir = await ver('DIR_SEDEMA');
   assert.deepEqual(nuestras(dir), Object.keys(U).sort());
   assert.ok(dir.every((f) => !('correo' in f)), 'el directivo no ve correos');

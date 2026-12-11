@@ -854,6 +854,13 @@ img[data-foto-servidor][hidden] { display: none; }
 .senal-estado dd { margin: 0; font-weight: 500; }
 .senal-estado dd[data-tono="aviso"] { color: var(--editar); }
 .lista-ayuda li { margin-bottom: var(--e-2); }
+/* Ayuda (js/ayuda.js): el manual y el correo, cada uno en su apartado; lo que pasó, en un renglón con su tono al
+   pie de la ventana (el aviso de abajo queda tapado mientras la ventana está abierta) */
+.ayuda-seccion + .ayuda-seccion { margin-top: var(--e-5); padding-top: var(--e-4); border-top: 1px solid var(--borde-suave); }
+.ayuda-seccion h3 { margin-top: 0; }
+.ayuda-correo { font-size: var(--t-l); font-weight: 600; overflow-wrap: anywhere; }
+.ayuda-estado { margin: var(--e-4) 0 0; padding: var(--e-3) var(--e-4); border-left: 4px solid var(--exito); background: var(--exito-fondo); }
+.ayuda-estado[data-tipo="alerta"] { border-left-color: var(--error); background: var(--error-fondo); }
 .registro-lugar { display: block; font-size: var(--t-s); overflow-wrap: anywhere; }
 /* Las tres acciones en fila en todo ancho: apiladas, cada registro medía tres botones de alto y la lista crece */
 .registro-acciones { display: flex; justify-content: flex-end; margin: calc(-1 * var(--e-2)) calc(-1 * var(--e-2)) 0 0; cursor: default; }

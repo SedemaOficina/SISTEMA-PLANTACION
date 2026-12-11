@@ -5080,3 +5080,70 @@
     app sigue en memoria, así que si alguna vez se abrió, seguía abierto al volver a Registros. Ahora, cada vez que se
     entra a una sección, su «Más filtros» empieza plegado (`SRP.app.mostrarVista`); lo elegido dentro no se pierde, y
     el resumen dice cuántos. Dentro de la misma sección se queda como se deja.
+
+- **D360. Carga masiva: hasta 6,000 renglones, y los árboles son de la institución de su jornada (bloque 278).**
+  10-12-2026.
+  · **Por qué.** Llegó el histórico de plantaciones de Reforestación Urbana (Manuel Villegas): normalizado, son 5,219
+    árboles de SEDEMA y de Green Cover, y la carga aceptaba hasta 5,000 renglones. Liber decidió subirlo en un solo
+    archivo, no partirlo en dos cargas. Además, Green Cover tendrá cuentas y debe ver su histórico; pero los árboles de
+    una carga quedan a nombre de quien sube el archivo (la Administración, de la Secretaría), y el alcance «de la
+    institución» toma la de quien capturó el árbol: Green Cover habría visto sus jornadas sin árboles, y la coordinación
+    de la Secretaría habría visto árboles de Green Cover sin su jornada.
+  · **El tope.** `MAX_RENGLONES` pasa de 5,000 a 6,000 (`js/carga.js`); la plantilla y sus listas válidas lo toman de
+    ahí. Sigue siendo una sola carga (D318), ahora de hasta 6,000 árboles. El servidor no tenía tope de renglones:
+    recibe la carga por tandas, cada una con su tope de peso (D309).
+  · **De quién son.** Un árbol de una jornada de carga masiva es de la institución de su jornada; los demás árboles
+    siguen siendo de la institución de quien los capturó. Vale para todo lo que decide el alcance «de la institución»
+    (Coordinación, y Dirección fuera de la Secretaría): qué se ve en Registros, Jornadas, Supervisión, Fotografías e
+    informes, y qué se puede editar, eliminar, sustituir o mover. Los informes y filtros por institución ya contaban
+    cada árbol con la institución de su jornada. Sin cambio en la base ni en los datos ya guardados: la jornada ya
+    dice su institución y su carga.
+  · **Cómo, en los dos lados.** En la aplicación, `SRP.ref.institucionDeCarga` da la institución de una jornada de carga
+    (las del teléfono, anotadas al abrir y al cargar; las del servidor, de lo enviado en memoria) y `alcanza` la usa
+    antes que la de quien capturó. En el servidor, `alcanceSql` lo pide a la base con la jornada del árbol, y
+    `autoresDe` hace que quien responde del árbol cuente con la institución de su jornada (`autoresDeCarga`). La prueba
+    de permisos compara las dos reglas con árboles de carga y la consulta con dos jornadas de carga, una de otra
+    institución y una de la Secretaría; la de cargas, que la coordinación de la institución del archivo ve y edita sus
+    árboles y la de la Secretaría no.
+  · **Lo que se ve de quien subió.** Quien ve un árbol de carga ve el nombre de la cuenta que lo subió, como «quién lo
+    registró» (sin su correo): la dirección de Green Cover verá el nombre de la Administración.
+
+- **D361. La 1.0.8 sale sin los folios del inventario (bloque 278).**
+  10-12-2026.
+  · **Por qué.** La renumeración de los folios al inventario, con el folio de 4 dígitos, iba en la 1.0.8 (D356), pero
+    la tabla del último número por UGA va a tardar. Liber pidió entregar ya lo demás para que el SIA lo instale.
+  · **Qué lleva la 1.0.8.** El informe del día (D357), la fotografía del detalle en grande (D358), los periodos en un
+    renglón y «Más filtros» corto y plegado (D359), y la carga masiva de hasta 6,000 renglones con sus árboles de la
+    institución de su jornada (D360). El 11-12 se sumó «Ayuda y manual» (D362). El esquema de la base no cambia.
+  · **Qué queda para una segunda entrega.** Los folios del inventario y la renumeración de todos los registros, con el
+    folio de 4 dígitos, el aviso antes del tope y qué hacer con `EXT-000`. Mientras, los folios siguen provisionales.
+  · **El histórico.** Se carga cuando Manuel confirme el guayabo (*Psidium cattleianum*, 20 árboles), sin esperar a
+    los folios: entra con folio provisional y la renumeración lo incluirá como a todo lo demás. Antes se había decidido
+    cargarlo después de la versión con folios definitivos.
+  · **Los manuales.** Se rehacen ahora para la 1.0.8, con capturas y PDF; en la entrega de los folios sólo se vuelven a
+    tomar las capturas que muestran un folio.
+
+- **D362. «Ayuda y manual»: el manual en PDF y un correo de contacto para todas las cuentas (bloque 278).**
+  11-12-2026.
+  · **Por qué.** Liber pidió que el manual en PDF, en su última versión, se pueda descargar desde el sistema, con un
+    botón a la vista para quien tenga dudas, y que todas las cuentas vean un correo para reportar fallas, pedir
+    mantenimiento o cualquier otra situación.
+  · **Dónde.** En el menú de la cuenta (el botón de la persona), «Ayuda y manual», para todos los perfiles: abre una
+    ventana con «¿Tiene dudas?» y el botón del manual, y «¿Algo no funciona?» con el correo. Configuración la ve sólo
+    la Administración global, así que no servía para el personal; ella tiene además la tarjeta «Ayuda y manuales», que
+    abre la misma ventana y dice si ya hay correo de contacto. Una pestaña más se descartó: la barra del teléfono ya va
+    llena.
+  · **Qué manual descarga cada quien.** Cabos, Coordinación y Dirección, el manual del personal; la Administración
+    global, ése y el suyo.
+  · **La última versión.** Los manuales viajan con la aplicación, en `docs/manual/`, y se piden con la marca de la
+    versión (`?v=`): una versión nueva trae los suyos y nadie descarga uno viejo. El archivo lleva la versión en el
+    nombre (`Manual-Personal-SRP-1.0.8.pdf`). No se guardan de antemano en el teléfono (son varios megas que no todos
+    van a usar): la primera vez se bajan con señal y, ya bajados, el service worker los guarda y se descargan también
+    sin señal hasta la versión siguiente. Sin señal y sin bajarlo antes, la ventana lo dice. En el teléfono se ofrecen
+    para compartir o guardar, como los reportes; en la computadora, se descargan.
+  · **El correo.** Va en la configuración de la aplicación (`SRP.CONFIG.AYUDA.CORREO`); vacío, la ventana no muestra
+    ese apartado. Cambiarlo es una versión nueva de la aplicación: un dato de texto editable desde Configuración pedía
+    cambiar la base, y la 1.0.8 no la cambia. La ventana lo da con su enlace para escribir (el asunto dice la versión) y
+    «Copiar el correo», para el teléfono sin una aplicación de correo configurada.
+  · **En el paquete.** `herramientas/preparar_produccion.py` copia los dos PDF a `app/docs/manual/` y se detiene si la
+    configuración pide otros; el servidor web los sirve con la regla general de `/srp/`, sin cambio en su fragmento.

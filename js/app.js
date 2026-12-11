@@ -22,7 +22,7 @@ SRP.app = {
     // Cancelar lleva tache y va en rojo de contorno
     I.poner(this.el('btn-cancelar-edicion'), 'cerrar', 'medio');
     I.poner(this.el('btn-confirmar-no'), 'cerrar', 'medio');
-    [['btn-contraste', 'sol'], ['btn-cerrar-sesion', 'salir']].forEach(([id, icono]) => I.poner(this.el(id), icono, 'medio'));
+    [['btn-contraste', 'sol'], ['btn-ayuda', 'info'], ['btn-cerrar-sesion', 'salir']].forEach(([id, icono]) => I.poner(this.el(id), icono, 'medio'));
     if (SRP.prueba) SRP.prueba.ponerIconos();
     // Los buscadores llevan la lupa dentro del campo, desde la hoja de estilos
     // Avisos informativos: el icono va al frente del texto
@@ -73,6 +73,7 @@ SRP.app = {
     SRP.duplicados.iniciar();
     SRP.carga.iniciar();
     SRP.especiesRevision.iniciar();
+    SRP.ayuda.iniciar();           // el manual en PDF y el correo, desde el menú de la cuenta
     this.cuidarCampoEnVentana();
     SRP.conexion.iniciar();
     SRP.sesion.avisarVaciado();
