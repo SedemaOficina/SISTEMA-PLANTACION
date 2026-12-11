@@ -1,0 +1,98 @@
+# Carga de históricos
+
+Los árboles plantados antes de usar el sistema entran una sola vez por **Configuración › Carga masiva**
+(`js/carga.js` en la aplicación, `cargas.ts` en el servidor; decisiones D196, D199, D309 y D318). Este documento
+dice qué se pide a las áreas, con qué archivo y qué se hace al recibirlo. Empezó el 08-12-2026, con el sistema ya
+en el SIA con datos reales.
+
+## Lo mínimo por árbol
+
+La carga exige siete datos por renglón; sin uno de ellos el renglón no entra.
+
+| Dato | Regla de la carga |
+|---|---|
+| Latitud y longitud | Grados decimales; el punto debe caer en la Ciudad (la longitud sin signo se toma como negativa). |
+| Nombre científico | Debe estar en el catálogo de especies, sin autor. Una especie que falta se da de alta antes en Catálogos. |
+| Fecha de plantación | Desde `FECHA_MINIMA` (01-10-2024, inicio del programa) hasta hoy. |
+| Programa | Del catálogo, salvo «Solicitud especial», que pide solicitante y descripción. |
+| Tipo de institución e institución | Del catálogo; la institución, del tipo elegido. |
+
+Lo que las áreas suelen tener (especie, nombre común, coordenada y fecha) cubre cuatro de los siete: **programa,
+tipo de institución e institución** hay que pedirlos o completarlos al revisar (casi siempre son los mismos para todo
+un envío). El nombre común no se carga, pero sirve para comprobar el científico.
+
+Otras reglas que conviene decir al pedir los datos:
+- Un renglón por árbol. Dos renglones con el mismo punto, especie y fecha se rechazan como repetidos.
+- Hasta 5,000 renglones en total (`MAX_RENGLONES`), en una sola carga.
+- Lo cargado queda a nombre de quien carga, en jornadas cerradas marcadas como carga histórica, y cada árbol recibe
+  folio. Deshacer una carga la oculta, pero sus folios no se vuelven a usar.
+
+## La plantilla para las áreas
+
+`herramientas/plantilla_historicos.py` arma `servidor/local/historicos/Plantilla_historico_plantaciones_SRP.xlsx`
+(fuera de git). Lee del código la fecha mínima, el máximo de renglones, los encabezados de la carga y los tipos de
+institución, y de `assets/catalogos/` las especies, los programas y las instituciones. Se vuelve a correr cuando cambia
+un catálogo:
+
+```
+python herramientas/plantilla_historicos.py [salida.xlsx]
+```
+
+Hojas:
+- **Árboles** (primera, porque `js/excel.js` lee la primera hoja del libro): las siete columnas con el mismo
+  encabezado que la plantilla de la aplicación, más «Nombre común», «Árboles en este punto» y «Observaciones», que la
+  carga ignora. Listas para elegir especie, programa, tipo e institución, con aviso que deja seguir (lo que no está en
+  la lista se revisa después). Dos columnas grises que se llenan solas: el nombre común que tiene en el catálogo la
+  especie elegida y la **Revisión** del renglón, con las reglas de la carga («Completo» o lo que falta).
+- **Instrucciones** (la que se ve al abrir): qué llenar, con un renglón de ejemplo, y las reglas.
+- **Datos del envío**: quién manda, de dónde salen los datos, el periodo, el formato de las coordenadas y si cada
+  árbol tiene la suya; con un resumen de renglones completos y por revisar. Sirve también de constancia de la fuente.
+- **Especies** (83, con otros nombres comunes y clave), **Programas** e **Instituciones**: las listas válidas.
+
+Las instituciones son las de arranque; si en el SIA se agregaron otras, una que no esté sale marcada para revisarla
+y la carga la reconoce si ya existe allá.
+
+### Cómo se probó (08-12-2026)
+
+Una copia con 14 renglones (uno bueno, especie mal escrita, sólo nombre común, coordenadas UTM, fecha anterior, fecha
+imposible, programa e institución equivocados, un par repetido, cantidad 3, sólo una nota, longitud sin signo,
+coordenada con coma, fecha futura) se recalculó en Excel: 0 errores de fórmula y la Revisión de cada renglón dijo lo
+esperado. La plantilla vacía también recalcula sin errores. La misma copia, guardada por Excel y sin guardar, se subió
+a la carga masiva de la aplicación en modo de prueba: la leyó entera (13 renglones; el de sólo una nota no cuenta),
+5 listos y 8 con error, los mismos que marca la Revisión. Dos diferencias, a propósito: la plantilla pide punto
+decimal aunque la carga acepta coma, y la carga ignora «Árboles en este punto».
+
+## Al recibir los archivos
+
+1. Guardar el original sin tocar en `originales/historicos/` con su suma sha256 y los datos del envío.
+2. Normalizar a la plantilla de la carga: especies (por nombre científico, común, otros nombres y los nombres
+   anteriores del catálogo), instituciones y programas; coordenadas en UTM o grados-minutos-segundos a grados
+   decimales; fechas; renglones con «Árboles en este punto» mayor que 1, separados como dice «Decidido».
+3. Juntar los envíos de todas las áreas en un solo archivo (una sola carga, hasta 5,000 árboles).
+4. Probar el archivo en la base local antes de producción.
+5. Dar de alta en Catálogos lo que falte (especies, instituciones) y cargar en el SIA.
+
+## Decidido
+
+- **Fecha mínima (08-12-2026).** Todo el histórico es posterior al 01-10-2024 (lo confirmó la Secretaría), así que la
+  regla de la carga no cambia: un renglón anterior es un error de captura y se consulta con el área.
+- **Una coordenada para varios árboles (Liber, 10-12-2026).** Se separan al normalizar. Un renglón con «Árboles en
+  este punto» igual a N se vuelve N renglones con la misma especie, fecha, programa e institución:
+  - el primero conserva la coordenada; los demás se acomodan en espiral alrededor de él, a unos 20 cm entre sí (con
+    50 árboles, a menos de 1.5 m del centro). Es lo justo para que la carga no los tome como repetidos, porque compara
+    el punto a seis decimales (unos 10 cm);
+  - el acomodo sale siempre igual para el mismo renglón, así que subir dos veces el mismo archivo se sigue
+    reconociendo como «Ya está en el sistema»;
+  - en el mapa se ven en el sitio, cuentan en las cifras y cada uno recibe su folio. La lista de posibles duplicados
+    no los marca, porque sólo compara árboles de otra institución y otra jornada;
+  - su ubicación es la del sitio, no la de cada árbol. La constancia del envío, en `originales/historicos/`, lista qué
+    renglones salieron de un punto compartido y cuántos árboles dio cada uno.
+  No cambia el sistema ni el servidor del SIA. La plantilla ya pide eso: un renglón por punto y cuántos árboles tiene.
+- **Cuándo se carga (Liber, 10-12-2026).** Después de que el SIA instale la 1.0.8, que renumera los folios al
+  inventario por UGA (llega hacia el 22-12-2026) y los pasa a cuatro dígitos. Así el histórico entra ya con su folio
+  definitivo y la renumeración no tiene que incluirlo. Si los archivos de las áreas llegan antes, se normalizan y se
+  prueban en la base local, y esperan a la 1.0.8.
+
+## Por decidir
+
+Nada por ahora.
