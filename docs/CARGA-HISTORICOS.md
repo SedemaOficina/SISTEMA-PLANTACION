@@ -88,10 +88,10 @@ decimal aunque la carga acepta coma, y la carga ignora «Árboles en este punto�
   - su ubicación es la del sitio, no la de cada árbol. La constancia del envío, en `originales/historicos/`, lista qué
     renglones salieron de un punto compartido y cuántos árboles dio cada uno.
   No cambia el sistema ni el servidor del SIA. La plantilla ya pide eso: un renglón por punto y cuántos árboles tiene.
-- **Cuándo se carga (Liber, 10-12-2026).** Después de que el SIA instale la 1.0.8, que renumera los folios al
-  inventario por UGA (llega hacia el 22-12-2026) y los pasa a cuatro dígitos. Así el histórico entra ya con su folio
-  definitivo y la renumeración no tiene que incluirlo. Si los archivos de las áreas llegan antes, se normalizan y se
-  prueban en la base local, y esperan a la 1.0.8.
+- **Cuándo se carga (Liber, 10-12-2026; cambió el mismo día, D361).** Con la 1.0.8, en cuanto el área confirme
+  *Psidium cattleianum*, sin esperar a los folios del inventario. Primero se había decidido cargarlo después de la
+  versión con folios definitivos, pero esa renumeración se fue a una entrega posterior: el histórico entra con folio
+  provisional y la renumeración lo incluirá como a todo lo demás.
 
 ## Primer envío: Reforestación Urbana (10-12-2026)
 
@@ -104,7 +104,7 @@ Trae 5,255 renglones: SEDEMA 3,753 y Green Cover (empresa privada, programa Palm
 
 | Hallazgo | Renglones | Decisión |
 |---|---|---|
-| Más de 5,000 renglones, el límite de la carga | 5,255 | Un solo archivo: la 1.0.8 sube el límite (`MAX_RENGLONES`). El servidor no limita el total, porque va por tandas |
+| Más de 5,000 renglones, el límite de la carga | 5,255 | Un solo archivo: la 1.0.8 sube el límite a 6,000 (`MAX_RENGLONES`, D360). El servidor no limita el total, porque va por tandas |
 | *Vachellia farnesiana* | 176 | Es el nombre que tuvo ESP-0074 hasta el 04-12-2026: pasa a *Acacia farnesiana* |
 | *Citrus x aurantiifolia* | 1 | Es el nombre que tuvo ESP-0015 hasta el 04-12-2026: pasa a *Citrus x limon* |
 | *Psidium cattleianum*, que no está en el catálogo | 20 | Se le pregunta al área; si la confirma, se da de alta (ESP-0084, fuera de la paleta) antes de cargar. Mientras, queda en espera |
@@ -112,7 +112,7 @@ Trae 5,255 renglones: SEDEMA 3,753 y Green Cover (empresa privada, programa Palm
 | Mismo punto con fechas distintas | 15 pares | Es una reposición: queda sólo el de la fecha más reciente |
 | Mismo punto y misma fecha, distinta especie | 2 pares | Se separan en espiral, como se decidió arriba |
 | Coordenada con cuatro decimales o menos (de 10 a 110 m) | 79 | Se cargan y quedan anotadas en la lista de cambios |
-| Green Cover tendrá cuentas | 1,502 | La 1.0.8 hace que los árboles de una carga los vea la institución de su jornada. Hoy quedan a nombre de quien sube el archivo, y Green Cover vería sus jornadas sin los árboles |
+| Green Cover tendrá cuentas | 1,502 | En la 1.0.8 los árboles de una carga son de la institución de su jornada (D360): la Coordinación de Green Cover ve y corrige su histórico, y ve como quien lo registró el nombre de la cuenta que subió el archivo |
 
 ### Cómo se normaliza
 
@@ -162,6 +162,8 @@ Si se confirma *Psidium cattleianum* y se da de alta, se vuelve a normalizar con
     La base quedó con los mismos conteos que antes.
 
 ### En el SIA, con la 1.0.8
+
+Cuando el SIA haya instalado la 1.0.8 y el área haya respondido sobre *Psidium cattleianum*:
 
 1. Si el área confirmó *Psidium cattleianum*: darla de alta en Catálogos › Especies y volver a normalizar con `--alta`.
 2. Configuración › Carga masiva: elegir el archivo para la carga. La revisión debe decir los árboles listos de la tabla
