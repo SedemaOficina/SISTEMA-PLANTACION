@@ -93,6 +93,82 @@ decimal aunque la carga acepta coma, y la carga ignora «Árboles en este punto�
   definitivo y la renumeración no tiene que incluirlo. Si los archivos de las áreas llegan antes, se normalizan y se
   prueban en la base local, y esperan a la 1.0.8.
 
+## Primer envío: Reforestación Urbana (10-12-2026)
+
+Llegó por WhatsApp el 10-12-2026, del área responsable de Reforestación Urbana. El original, su suma y la constancia
+de quién lo mandó están en `originales/historicos/2026-12-10_reforestacion/`, que no se publica. Vino en la plantilla
+de carga de la aplicación (siete columnas), con la lista de especies anterior al 04-12-2026, y sin fotografías.
+Trae 5,255 renglones: SEDEMA 3,753 y Green Cover (empresa privada, programa Palmeras) 1,502.
+
+### Lo que decidió la Secretaría, una por una (10-12-2026)
+
+| Hallazgo | Renglones | Decisión |
+|---|---|---|
+| Más de 5,000 renglones, el límite de la carga | 5,255 | Un solo archivo: la 1.0.8 sube el límite (`MAX_RENGLONES`). El servidor no limita el total, porque va por tandas |
+| *Vachellia farnesiana* | 176 | Es el nombre que tuvo ESP-0074 hasta el 04-12-2026: pasa a *Acacia farnesiana* |
+| *Citrus x aurantiifolia* | 1 | Es el nombre que tuvo ESP-0015 hasta el 04-12-2026: pasa a *Citrus x limon* |
+| *Psidium cattleianum*, que no está en el catálogo | 20 | Se le pregunta al área; si la confirma, se da de alta (ESP-0084, fuera de la paleta) antes de cargar. Mientras, queda en espera |
+| Dos renglones idénticos en todo | 2 | Queda uno |
+| Mismo punto con fechas distintas | 15 pares | Es una reposición: queda sólo el de la fecha más reciente |
+| Mismo punto y misma fecha, distinta especie | 2 pares | Se separan en espiral, como se decidió arriba |
+| Coordenada con cuatro decimales o menos (de 10 a 110 m) | 79 | Se cargan y quedan anotadas en la lista de cambios |
+| Green Cover tendrá cuentas | 1,502 | La 1.0.8 hace que los árboles de una carga los vea la institución de su jornada. Hoy quedan a nombre de quien sube el archivo, y Green Cover vería sus jornadas sin los árboles |
+
+### Cómo se normaliza
+
+`herramientas/normalizar_historico.py` lee el archivo tal como llegó, sin modificarlo, y aplica esas reglas en este
+orden: espacios, especie, idénticos, reposiciones, espiral y coordenadas aproximadas. Deja dos archivos:
+
+- **el archivo para la carga**, con los siete encabezados más «Renglón original», que la carga ignora y que sirve para
+  rastrear cada árbol hasta el archivo recibido;
+- **la lista de cambios**, en Excel: el resumen y una hoja por cada tipo de cambio (cambios, fuera, en espera y
+  coordenada aproximada). Comprueba que recibidos = para la carga + fuera + en espera.
+
+Una especie dada de alta en el SIA después del 04-12-2026, que todavía no está en `assets/catalogos/`, se indica con
+`--alta "Nombre científico"`. Lo demás (punto dentro de la Ciudad, fechas, programa e institución) lo revisa la carga.
+Este primer archivo no traía la columna «Árboles en este punto» de nuestra plantilla. Cuando un área la use, el
+normalizador tendrá que repartir esos árboles en espiral antes de cargar.
+
+```
+python herramientas/normalizar_historico.py "originales/historicos/2026-12-10_reforestacion/Historico Plantaciones_10_12_2026.xlsx" servidor/local/historicos/2026-12-10/Carga_historica_SRP_2026-12-10.xlsx originales/historicos/2026-12-10_reforestacion/Lista_de_cambios_2026-12-10.xlsx
+```
+
+### Conteos de control
+
+| | Árboles |
+|---|---|
+| Recibidos | 5,255 |
+| Fuera: idéntico a otro renglón | 1 |
+| Fuera: reposición (había otro árbol después en el mismo punto) | 15 |
+| En espera: *Psidium cattleianum* | 20 |
+| **Para la carga** | **5,219**: SEDEMA 3,718 y Green Cover 1,501 |
+| Cambios hechos | 180: 177 de especie, 2 separados en espiral y 1 de espacios |
+| Jornadas que forma la carga | 198: SEDEMA 113 (del 12-02 al 30-11-2026) y Green Cover 85 (del 17-10-2025 al 11-09-2026), de 1 a 149 árboles |
+
+Si se confirma *Psidium cattleianum* y se da de alta, se vuelve a normalizar con `--alta "Psidium cattleianum"` y quedan
+5,239 árboles.
+
+### Cómo se probó (10-12-2026)
+
+- **La revisión de la carga, en modo de prueba:** 5,219 renglones listos, 0 errores y 0 avisos; 198 jornadas.
+- **La carga de verdad, en la base local**, por la pantalla de Carga masiva con una cuenta de Administración y con el
+  límite subido sólo en la página:
+  - tardó 51 segundos y el lote quedó completo con 5,219 árboles y 198 jornadas;
+  - todos los árboles tienen folio, UGA y sitio «suelo», y ninguno tiene foto;
+  - las jornadas quedaron cerradas, con su institución, nombre y fechas;
+  - volver a subir el mismo archivo reconoce los 5,219 como «ya estaban en el sistema» y no carga nada;
+  - «Deshacer carga» los quitó;
+  - al terminar, la prueba quitó su cuenta, sus árboles y su lote, y regresó las secuencias de folio a como estaban.
+    La base quedó con los mismos conteos que antes.
+
+### En el SIA, con la 1.0.8
+
+1. Si el área confirmó *Psidium cattleianum*: darla de alta en Catálogos › Especies y volver a normalizar con `--alta`.
+2. Configuración › Carga masiva: elegir el archivo para la carga. La revisión debe decir los árboles listos de la tabla
+   de arriba, 0 renglones con error y 198 jornadas cerradas de 2 instituciones, del 17-OCT-2025 al 30-NOV-2026.
+3. «Cargar»: el lote debe quedar «completo» con los mismos árboles y jornadas.
+4. Comparar con la tabla de conteos y anotar aquí el resultado.
+
 ## Por decidir
 
-Nada por ahora.
+- Si *Psidium cattleianum* es correcta (se le preguntó al área el 10-12-2026).
