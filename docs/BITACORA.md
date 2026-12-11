@@ -7846,3 +7846,8 @@ en una segunda entrega; el histórico se carga cuando Manuel confirme el guayabo
   detuvo en el paso del catálogo de especies: estaba escrito para la 1.0.7, que agregaba especies, y sin especies
   nuevas no tenía clave que probar. `pruebas/ensayo_instalacion.py` ahora comprueba en ese caso que el guion no cambia
   nada sobre lo que tiene el SIA y sigue.
+- La entrega en `srp-sia` (commit `8f0b093` encima de la 1.0.7, etiqueta `entrega-2026-12-11`), con el visto bueno de
+  Liber el 11-12-2026, bajada otra vez de GitHub por su etiqueta en dos copias (con y sin conversión de saltos de
+  renglón): 129 de 129 archivos con su suma e idéntica a la carpeta del paquete. Va sin correo de contacto en «Ayuda y
+  manual» (`SRP.CONFIG.AYUDA.CORREO` vacío): ponerlo después pide otra versión de la aplicación. El correo para Marcos
+  lo manda Liber.

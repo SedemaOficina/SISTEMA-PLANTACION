@@ -195,7 +195,8 @@ aplique. Los folios del inventario van en una entrega posterior (D361).
 
 ## 9. Siguiente paso
 
-Que el SIA aplique la versión 1.0.8 (D361): la entrega `entrega-2026-12-11` del repositorio privado `srp-sia`, con la
+Que el SIA aplique la versión 1.0.8 (D361): la entrega `entrega-2026-12-11` del repositorio privado `srp-sia` (subida
+el 11-12-2026), con la
 sección «Actualizar de la 1.0.7 a la 1.0.8» de su instructivo: el backend y la aplicación, sin vaciado ni guiones en la
 base. Después, la Secretaría sube el histórico de plantaciones desde la carga masiva (D360). Lo que el SIA dejó como
 condición para operar con datos reales sigue abierto: el respaldo de la
