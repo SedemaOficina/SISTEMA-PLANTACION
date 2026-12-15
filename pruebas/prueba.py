@@ -4599,7 +4599,7 @@ with sync_playwright() as p:
     with pg51.expect_download() as d51: pg51.click('#btn-cat-excel')
     d51.value.save_as(sal('especies51.xlsx')); w51=_xl51.load_workbook(sal('especies51.xlsx')); h51=w51['especies']
     # El libro de origen vive en originales/, fuera de git: en un equipo sin esa carpeta (GitHub) no se compara
-    ruta_o51=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'originales','16._Registro_plantaciones_catalogos_04_12_2026.xlsx')
+    ruta_o51=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'originales','16._Registro_plantaciones_catalogos_15_12_2026.xlsx')
     if os.path.exists(ruta_o51):
         o51=_xl51.load_workbook(ruta_o51)
         val51=lambda h: [[('' if c is None else c) for c in r] for r in h.iter_rows(values_only=True)]
@@ -6930,8 +6930,8 @@ with sync_playwright() as p:
     d84 = pg84.evaluate("""() => { const e = SRP.ref.deTipo('especie', false), x = id => SRP.ref.catalogoPorId[id];
       return [e.length, e.filter(c => c.paleta_vegetal === 'No').map(c => c.id).sort().join(','), e.filter(c => c.fruto_comestible === 'Sí').length,
         e.every(c => ['Sí', 'No'].includes(c.paleta_vegetal) && ['Sí', 'No', 'Por determinar'].includes(c.fruto_comestible)), x('ESP-0078').nombre, x('ESP-0078').fruto_comestible]; }""")
-    ok(d84 == [83, 'ESP-0077,ESP-0078,ESP-0079,ESP-0080,ESP-0081,ESP-0082,ESP-0083', 17, True, 'Peral', 'Sí'],
-       'el catálogo trae 83 especies: siete fuera de la paleta (Níspero, Peral, Ciruelo y las cuatro altas del vivero), 17 con fruto comestible, y todas con las dos respuestas: %s' % d84)
+    ok(d84 == [83, 'ESP-0059,ESP-0077,ESP-0078,ESP-0079,ESP-0080,ESP-0081,ESP-0082,ESP-0083', 17, True, 'Peral', 'Sí'],
+       'el catálogo trae 83 especies: ocho fuera de la paleta (Guayabo japónico, Níspero, Peral, Ciruelo y las cuatro altas del vivero), 17 con fruto comestible, y todas con las dos respuestas: %s' % d84)
     pg84.evaluate("SRP.app.mostrarVista('catalogos')"); pg84.wait_for_timeout(400)
     pg84.click('#cat-tipos .chip[data-tipo=especie]'); pg84.wait_for_timeout(500)
     m84 = pg84.evaluate("""() => { const fila = id => document.querySelector('#tabla-catalogo tr[data-id="' + id + '"]');
@@ -6948,7 +6948,7 @@ with sync_playwright() as p:
     f84 += [pg84.is_hidden('#caja-cat-filtro-especie')]
     pg84.click('#cat-tipos .chip[data-tipo=especie]'); pg84.wait_for_timeout(400)
     f84 += [pg84.input_value('#cat-filtro-especie'), pg84.locator('#tabla-catalogo tbody tr').count()]
-    ok(f84 == [17, '17 de 83 especies', 7, '7 de 83 especies', True, '', 83],
+    ok(f84 == [17, '17 de 83 especies', 8, '8 de 83 especies', True, '', 83],
        '«Mostrar» deja sólo las de fruto comestible o sólo las de fuera de la paleta, con su cuenta; en otro catálogo no aparece y al volver empieza en «Todas»: %s' % f84)
     # Alta: las dos preguntas sin respuesta de inicio; las dos son obligatorias
     pg84.click('#btn-cat-agregar'); pg84.wait_for_timeout(300)

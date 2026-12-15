@@ -237,7 +237,7 @@
     },
     "id_especie": {
       "valores": "`ESP-0000`, consecutivo del SIA; hoy ESP-0001…ESP-0083 y las altas continúan en ESP-0084",
-      "fuente": "assets/catalogos/catalogo-especies.js (16._Registro_plantaciones_catalogos_04_12_2026.xlsx)"
+      "fuente": "assets/catalogos/catalogo-especies.js (16._Registro_plantaciones_catalogos_15_12_2026.xlsx)"
     },
     "calle_estado": {
       "valores": [
@@ -2635,8 +2635,8 @@
     },
     {
       "capa": "catálogo de especies",
-      "archivo": "assets/catalogos/catalogo-especies.js (fuente originales/16._Registro_plantaciones_catalogos_04_12_2026.xlsx)",
-      "version": "2026-12-04",
+      "archivo": "assets/catalogos/catalogo-especies.js (fuente originales/16._Registro_plantaciones_catalogos_15_12_2026.xlsx)",
+      "version": "2026-12-15",
       "alimenta": "especies",
       "estado": "Definitivo"
     },

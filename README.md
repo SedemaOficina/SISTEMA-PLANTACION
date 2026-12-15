@@ -440,11 +440,12 @@ pantalla (etiqueta ↔ campo). Los tres se auditan.
 
 ## Catálogo de especies
 
-Las especies son las reales del SIA, del libro `16._Registro_plantaciones_catalogos_04_12_2026.xlsx`: 83 especies,
-las 76 de la paleta vegetal de la Secretaría (verificadas ficha por ficha contra EncicloVida/CONABIO el
-22-09-2026) y siete fuera de ella; cada una dice si es de la paleta y si su fruto es comestible. Ese libro es el del
+Las especies son las reales del SIA, del libro `16._Registro_plantaciones_catalogos_15_12_2026.xlsx`: 83 especies,
+75 de la paleta vegetal de la Secretaría (verificadas ficha por ficha contra EncicloVida/CONABIO el
+22-09-2026) y ocho fuera de ella; cada una dice si es de la paleta y si su fruto es comestible. Ese libro es el del
 05-10-2026 con siete cambios de nombre y cuatro altas (ESP-0080 a ESP-0083) que pidió la Secretaría el 04-12-2026,
-consultados ese día en EncicloVida; lo que cambió y por qué está en la columna `nota_discrepancia` de cada especie.
+consultados ese día en EncicloVida (lo que cambió y por qué está en la columna `nota_discrepancia` de cada especie), y
+con el Guayabo japónico (ESP-0059, *Psidium cattleyanum*) fuera de la paleta desde el 15-12-2026.
 Dos especies van sólo con el género porque los árboles del vivero no están identificados («Bauhinia sp.»,
 «Melaleuca sp.»). El Excel vive en `originales/` (no se publica) y
 `herramientas/generar_especies.py` lo convierte en `assets/catalogos/catalogo-especies.js`, que se siembra en el

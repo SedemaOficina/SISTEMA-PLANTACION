@@ -1,11 +1,11 @@
 /* CATÁLOGO DE ESPECIES. Generado por herramientas/generar_especies.py a partir de
-   originales/16._Registro_plantaciones_catalogos_04_12_2026.xlsx: no se edita a mano. */
+   originales/16._Registro_plantaciones_catalogos_15_12_2026.xlsx: no se edita a mano. */
 window.SRP = window.SRP || {};
 SRP.CATALOGO_ESPECIES = {
  "meta": {
-  "fuente": "16._Registro_plantaciones_catalogos_04_12_2026.xlsx",
+  "fuente": "16._Registro_plantaciones_catalogos_15_12_2026.xlsx",
   "fecha_corte": "2026-09-22",
-  "version": "2026-12-04",
+  "version": "2026-12-15",
   "total": 83,
   "verificado_contra": "EncicloVida (CONABIO)",
   "siguiente_clave": "ESP-0084",
@@ -147,7 +147,7 @@ SRP.CATALOGO_ESPECIES = {
       "enum",
       "Sí",
       "Sí · No",
-      "Indica si la especie pertenece a la paleta vegetal de la Secretaría. «Sí»: las 76 especies del catálogo original (ESP-0001 a ESP-0076). «No»: especies fuera de la paleta que se dieron de alta porque aparecen en el histórico de plantaciones o porque ya se tienen los ejemplares y se plantan; hoy son siete: ESP-0077 (Níspero), ESP-0078 (Peral), ESP-0079 (Ciruelo), ESP-0080 (Amate amarillo), ESP-0081 (Cazahuate blanco), ESP-0082 (Coralillo) y ESP-0083 (Parota). Toda alta nueva debe declarar este campo. Estar fuera de la paleta no impide registrar la plantación.",
+      "Indica si la especie pertenece a la paleta vegetal de la Secretaría. «Sí»: las 75 especies del catálogo original (ESP-0001 a ESP-0076) que siguen en ella. «No»: las que están fuera de la paleta; hoy son ocho: ESP-0059 (Guayabo japónico), del catálogo original y fuera desde el 15-12-2026, y las que se dieron de alta porque aparecen en el histórico de plantaciones o porque ya se tienen los ejemplares y se plantan: ESP-0077 (Níspero), ESP-0078 (Peral), ESP-0079 (Ciruelo), ESP-0080 (Amate amarillo), ESP-0081 (Cazahuate blanco), ESP-0082 (Coralillo) y ESP-0083 (Parota). Toda alta nueva debe declarar este campo. Estar fuera de la paleta no impide registrar la plantación.",
       "SEDEMA / Coordinación del SIA"
      ],
      [
@@ -283,14 +283,14 @@ SRP.CATALOGO_ESPECIES = {
      [
       "paleta_vegetal",
       "Sí",
-      76,
-      "Especie de la paleta vegetal de la Secretaría: catálogo original, ESP-0001 a ESP-0076."
+      75,
+      "Especie de la paleta vegetal de la Secretaría: catálogo original, ESP-0001 a ESP-0076, menos ESP-0059."
      ],
      [
       "paleta_vegetal",
       "No",
-      7,
-      "Fuera de la paleta. Se conserva en el catálogo porque aparece en el histórico de plantaciones o porque ya se tienen los ejemplares en vivero: ESP-0077, ESP-0078, ESP-0079 y, desde el 04-12-2026, ESP-0080 a ESP-0083."
+      8,
+      "Fuera de la paleta. Se conserva en el catálogo porque aparece en el histórico de plantaciones o porque ya se tienen los ejemplares en vivero: ESP-0077, ESP-0078, ESP-0079 y, desde el 04-12-2026, ESP-0080 a ESP-0083. Desde el 15-12-2026, también ESP-0059."
      ],
      [
       "fruto_comestible",
@@ -1589,7 +1589,7 @@ SRP.CATALOGO_ESPECIES = {
    "otros_nombres_comunes": "Guayabita del Perú, Arazá rojo",
    "tipo_distribucion": "Exótica",
    "formadecrecimiento": "Árbol, Arbusto",
-   "paleta_vegetal": "Sí",
+   "paleta_vegetal": "No",
    "fruto_comestible": "Sí",
    "id_snib": "30013ANGIO",
    "id_enciclovida": 165892,

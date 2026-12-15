@@ -7851,3 +7851,49 @@ en una segunda entrega; el histórico se carga cuando Manuel confirme el guayabo
   renglón): 129 de 129 archivos con su suma e idéntica a la carpeta del paquete. Va sin correo de contacto en «Ayuda y
   manual» (`SRP.CONFIG.AYUDA.CORREO` vacío): ponerlo después pide otra versión de la aplicación. El correo para Marcos
   lo manda Liber.
+
+## Bloque 279 — El Guayabo japónico fuera de la paleta, y los 20 guayabos del histórico (15-12-2026)
+
+**Sin versión nueva: entra en la 1.0.9.** Liber mandó la última versión del catálogo de especies: sólo cambia la paleta
+vegetal de ESP-0059, *Psidium cattleyanum*, de «Sí» a «No». Al revisarla salió que los 20 *Psidium cattleianum* del
+histórico, que esperaban confirmación del área para darse de alta como ESP-0084, son esa misma especie con la grafía
+anterior (D363).
+
+**Qué cambió: el catálogo (rama `catalogo-2026-12-15`).**
+- `originales/catalogo_especies_recibido_15_12_2026.xlsx`, tal como llegó (sha256
+  `66228539300cf6f21be33309b56065211847c3aa1cc6e387cdd1915c4ae6ebb3`). Comparado celda por celda con el del 04-12-2026:
+  una celda distinta.
+- Fuente nueva: `originales/16._Registro_plantaciones_catalogos_15_12_2026.xlsx` (sha256
+  `df48d256398aad45f2d01cedea6e3e0817db62b089e7d792fb4f11cf6116cf3e`). Es el recibido, con los textos y la cuenta de
+  `paleta_vegetal` al día en «diccionario_datos» y «catalogos», que seguían diciendo 76 y siete: la aplicación publica
+  esas hojas al descargar el catálogo. La hoja «especies» es idéntica a la recibida.
+- Cuentas: 83 especies; 75 de la paleta y 8 fuera; fruto 17 «Sí» y 66 «No». La siguiente clave sigue en ESP-0084.
+- `herramientas/generar_especies.py` (fuente y versión 2026-12-15), `assets/catalogos/catalogo-especies.js` regenerado,
+  el README, `datos/MAPEO-CAMPOS.md` y `datos/esquema.json` → `datos/DICCIONARIO-DATOS.md`.
+- El comentario de `srp.especies.paleta_vegetal` en la base sigue diciendo «Sí en las 76 del catálogo original»: se deja
+  para no meter un cambio de base en la próxima entrega, como el de «79 de arranque» (bloque 273).
+- Un teléfono con datos de prueba ya sembrados conserva la paleta que tenía: el catálogo nuevo se ve al restablecerlos.
+  Con datos reales manda el servidor.
+
+**Qué cambió: el histórico (rama `carga-historicos`, puesta al día con la 1.0.8).**
+- `herramientas/normalizar_historico.py`: *Psidium cattleianum* → *Psidium cattleyanum* en `NOMBRES_ANTERIORES`.
+- Archivo para la carga del 15-12: 5,239 árboles (SEDEMA 3,738 y Green Cover 1,501), 16 fuera y ninguno en espera. Son
+  los 5,219 del 10-12, idénticos renglón por renglón, más los 20. `docs/CARGA-HISTORICOS.md` al día.
+
+**Pruebas que cambiaron.** `pruebas/prueba.py` (ocho fuera de la paleta y el libro del 15-12),
+`servidor/pruebas/datos.test.js` (8 fuera) y `pruebas/ensayo_instalacion.py`: si la entrega edita una especie y no
+agrega ninguna, el paso del catálogo se detenía porque buscaba una clave nueva. Ahora hace el cambio como la
+Administración, desde Catálogos, y comprueba que el catálogo queda igual que los datos de arranque y con su renglón en la
+bitácora.
+
+**Verificación.**
+- `pruebas/por_tramos.py`: 89 tramos, 1,614 comprobaciones, 0 fallas. `pruebas/auditoria.py`: 154, 0 hallazgos.
+  `npm test` en `servidor/`: sin fallas.
+- El ensayo de instalación, con un paquete desechable (el 1.0.8 con los datos de arranque de hoy) y `--anterior` la
+  1.0.7: 96 de 96. La edición quedó como «ESP-0059 Campos: paleta_vegetal» y la base local, idéntica.
+- El archivo del histórico: 5,239 renglones listos, 0 errores y 0 avisos en la revisión. Cargado de verdad en la base
+  local en 34 segundos, 198 jornadas, 20 árboles en ESP-0059, todos con folio y UGA; volver a subirlo los reconoce;
+  deshecho, la base quedó con los mismos conteos y secuencias.
+
+**Qué falta.** En el SIA, que la Administración ponga «No» en la paleta de ESP-0059 (Catálogos › Especies) y, con la
+1.0.8 o la entrega que la incluya, subir el histórico.
