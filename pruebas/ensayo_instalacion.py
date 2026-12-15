@@ -6,7 +6,9 @@ prueba y que un cuerpo roto o de más responda { codigo, mensaje } detrás del l
 --anterior, también la actualización: sobre lo que dejó la entrega anterior, el diff de la actualización debe dejar
 sia-backend igual que esta entrega. Si el paquete trae un guion del catálogo de especies (db/srp/especies-*.sql), lo
 corre con psql después del vaciado, como lo dice el LEEME: en la instalación nueva no cambia nada; con --anterior, sobre
-las especies de la entrega anterior (las que tiene el SIA) y con una especie de la prueba en una de sus claves.
+las especies de la entrega anterior (las que tiene el SIA) y con una especie de la prueba en una de sus claves. Si la
+entrega no agrega especies y sólo edita alguna, el guion no la toca: el ensayo la edita como la Administración, desde
+Catálogos, y el catálogo debe quedar igual que el de los datos de arranque.
 
 !! BORRA EL ESQUEMA srp DE srp_local (y lo restaura al final). Sólo se corre con --ejecutar cuando nadie más usa la
 !! base: ni las pruebas del servidor, ni la de conexión, ni los programas de los manuales.
@@ -544,17 +546,27 @@ def especies(pedir, jar, correo, contrasena):
     ok(c != 0 and 'no es una cuenta activa de la Administración global' in e and huella_esp() == antes, 'con una cuenta que no es de la Administración global, tampoco')
     nuevas = sorted(set(x['id'] for x in esperadas) - set(x['id'] for x in viejas))
     editadas = [x['id'] for x in esperadas if x['id'] not in nuevas and x != next(v for v in viejas if v['id'] == x['id'])]
-    # La entrega anterior ya traía este catálogo (desde la 1.0.8: el SIA lo aplicó con la 1.0.7): sobre lo que tiene el
-    # SIA, el guion tampoco cambia nada, y no hay clave nueva que pueda chocar con una especie dada de alta
-    if not nuevas and not editadas:
+    def entrar():
+        jar.clear()
+        pedir('POST', '/srp/api/acceso/entrar', {'correo': correo, 'contrasena': contrasena})
+        return (pedir('GET', '/srp/api/acceso/yo')[1] or {}).get('sello')
+    # La entrega anterior ya traía estas claves (desde la 1.0.8: el SIA aplicó el guion con la 1.0.7): sobre lo que tiene
+    # el SIA, el guion tampoco cambia nada, y no hay clave nueva que pueda chocar con una especie dada de alta
+    if not nuevas:
         c, _, e = guion(correo)
-        ok(c == 0 and 'ya tenía estos cambios' in e and huella_esp() == antes and en_base() == esperadas,
-           'la entrega anterior ya traía estas %d especies: sobre lo que tiene el SIA, el guion no cambia nada %s' % (len(esperadas), e.strip()[-160:]))
+        ok(c == 0 and 'ya tenía estos cambios' in e and huella_esp() == antes,
+           'la entrega anterior ya traía las claves de estas %d especies: sobre lo que tiene el SIA, el guion no cambia nada %s' % (len(esperadas), e.strip()[-160:]))
+        # Lo que cambió después en una especie no va en el guion: lo hace la Administración desde Catálogos (D363)
+        if editadas:
+            sello, desde = entrar(), uno('SELECT clock_timestamp()')
+            estados = [pedir('PUT', '/srp/api/catalogos/especies/' + i, next(x for x in esperadas if x['id'] == i), sello=sello)[0] for i in editadas]
+            renglones = uno("SELECT string_agg(entidad_id || ' ' || detalle, ' · ' ORDER BY entidad_id) FROM srp.bitacora WHERE accion = 'EDITADO' AND entidad = 'catalogo' AND fecha >= '%s'" % desde)
+            ok(all(s == 200 for s in estados) and [r.split(' ')[0] for r in renglones.split(' · ')] == editadas,
+               'la Administración edita desde Catálogos lo que cambió, con su renglón en la bitácora: %s' % renglones)
+        ok(en_base() == esperadas, 'las %d especies quedan idénticas a las de los datos de arranque de esta entrega' % len(esperadas))
         return
     # Una especie dada de alta en la prueba, con la primera clave que el guion agrega
-    jar.clear()
-    pedir('POST', '/srp/api/acceso/entrar', {'correo': correo, 'contrasena': contrasena})
-    sello = (pedir('GET', '/srp/api/acceso/yo')[1] or {}).get('sello')
+    sello = entrar()
     prueba = {'nombre': 'Especie de la prueba', 'nombre_cientifico': 'Pruebus ensayi', 'tipo_distribucion': 'Nativa', 'paleta_vegetal': 'No', 'fruto_comestible': 'No'}
     s, fila = pedir('POST', '/srp/api/catalogos/especies', prueba, sello=sello)
     ok(s == 201 and (fila or {}).get('clave') == nuevas[0], 'la Administración da de alta una especie, como en la prueba en campo: queda con %s' % (fila or {}).get('clave', s))

@@ -5119,7 +5119,7 @@
     folio de 4 dígitos, el aviso antes del tope y qué hacer con `EXT-000`. Mientras, los folios siguen provisionales.
   · **El histórico.** Se carga cuando Manuel confirme el guayabo (*Psidium cattleianum*, 20 árboles), sin esperar a
     los folios: entra con folio provisional y la renumeración lo incluirá como a todo lo demás. Antes se había decidido
-    cargarlo después de la versión con folios definitivos.
+    cargarlo después de la versión con folios definitivos. Desde el 15-12 ya no espera a Manuel: es ESP-0059 (D363).
   · **Los manuales.** Se rehacen ahora para la 1.0.8, con capturas y PDF; en la entrega de los folios sólo se vuelven a
     tomar las capturas que muestran un folio.
 
@@ -5147,3 +5147,18 @@
     «Copiar el correo», para el teléfono sin una aplicación de correo configurada.
   · **En el paquete.** `herramientas/preparar_produccion.py` copia los dos PDF a `app/docs/manual/` y se detiene si la
     configuración pide otros; el servidor web los sirve con la regla general de `/srp/`, sin cambio en su fragmento.
+
+- **D363. El Guayabo japónico (ESP-0059) sale de la paleta vegetal, y los 20 guayabos del histórico son esa especie
+  (bloque 279).**
+  15-12-2026.
+  · **La paleta.** Liber mandó la última versión del catálogo de especies. Comparada celda por celda con la del
+    04-12-2026 cambia una sola: ESP-0059, *Psidium cattleyanum*, pasa de «Sí» a «No» en la paleta vegetal. Quedan 75
+    especies en la paleta y ocho fuera. Estar fuera no impide registrar ni cargar: sólo se avisa.
+  · **En el SIA.** Los datos de arranque no tocan las especies que ya están en la base, así que la Administración global
+    lo cambia a mano en Catálogos › Especies, con su renglón en la bitácora. Un guion para una sola respuesta no se
+    justifica, y no hace falta esperar otra versión.
+  · **El histórico.** El área escribió *Psidium cattleianum* en 20 árboles y se dieron por una especie que faltaba en el
+    catálogo: se iba a preguntar al área y a darla de alta como ESP-0084 (D361). Es ESP-0059 con la grafía anterior, como
+    ya decía su nota de discrepancia. No se da de alta nada (sería un duplicado): al normalizar, esos 20 pasan a *Psidium
+    cattleyanum*, con los otros nombres anteriores del catálogo. Con eso el histórico ya no espera nada del área; se
+    carga cuando el SIA tenga la 1.0.8 o la entrega que la incluya.

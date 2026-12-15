@@ -37,7 +37,7 @@ test('territorio y la capa propia están completos y en la versión de la aplica
 
 test('el catálogo de especies es el de la aplicación, con su paleta vegetal y su fruto comestible', { skip: omitir }, async () => {
   const r = await uno(`SELECT count(*)::int AS n, count(*) FILTER (WHERE paleta_vegetal = 'No')::int AS fuera, count(*) FILTER (WHERE fruto_comestible = 'Sí')::int AS fruto FROM srp.especies`);
-  assert.deepEqual(r, { n: 83, fuera: 7, fruto: 17 });
+  assert.deepEqual(r, { n: 83, fuera: 8, fruto: 17 });
 });
 
 test('todo lo que guarda la aplicación cupo en la base, tabla por tabla', { skip: omitir }, async () => {

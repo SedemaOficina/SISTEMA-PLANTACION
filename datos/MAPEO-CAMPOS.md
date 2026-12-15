@@ -140,8 +140,8 @@ tipo; las instituciones y los solicitantes, su tipo; los programas, quién puede
 | — | `fecha_creacion`, `creado_por_id` | Sí | Sistema | En las especies del catálogo: fecha de corte del SIA y creador nulo |
 | — | `fecha_ultima_edicion`, `editado_por_id` | No | Sistema | |
 
-**Sólo en especies** (libro `16._Registro_plantaciones_catalogos_04_12_2026.xlsx`, 83 especies: las 76 de la
-paleta vegetal, verificadas contra EncicloVida/CONABIO el 22-09-2026, y siete fuera de ella; se genera con
+**Sólo en especies** (libro `16._Registro_plantaciones_catalogos_15_12_2026.xlsx`, 83 especies: 75 de la
+paleta vegetal, verificadas contra EncicloVida/CONABIO el 22-09-2026, y ocho fuera de ella; se genera con
 `herramientas/generar_especies.py`):
 
 | Etiqueta en pantalla | Campo | Obligatorio | Origen | Se ve en el formulario de registro | Notas |
