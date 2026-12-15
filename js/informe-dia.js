@@ -45,6 +45,11 @@ SRP.informeDia = {
     if (this.armando) return;
     const dia = this.dia();
     if (!dia) return;
+    // El informe es de todas las jornadas del día: sin lo enviado saldría incompleto, y no se arma
+    if (!SRP.remoto.listo()) {
+      SRP.util.anunciar('Todavía no llega del servidor lo enviado: el informe saldría incompleto. Espere a que llegue o toque «Traer ahora».', 'aviso');
+      return;
+    }
     // Lo más reciente: desde que se pintó la lista, el envío pudo traer árboles, cierres o reportes
     await SRP.jornadas.pintarLista(true);
     const lista = SRP.jornadas.lista.slice();

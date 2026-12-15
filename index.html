@@ -212,6 +212,8 @@
     <p id="edicion-aviso" class="franja-edicion" hidden></p>
     <!-- Con datos reales: los árboles de una jornada que la Coordinación cerró esperan aquí a que la reabra (js/jornada-activa.js) -->
     <div id="registrar-espera" class="franja-remoto" role="status" hidden><p class="franja-remoto-rotulo">Árboles en espera</p><p class="franja-remoto-texto"></p></div>
+    <!-- Con datos reales y con conexión, cuando lo enviado no llegó: los árboles que faltan no se perdieron (js/remoto.js) -->
+    <div id="registrar-remoto" class="franja-remoto" data-remoto="registrar" hidden><div role="status"><p class="franja-remoto-rotulo"></p><p class="franja-remoto-texto"></p></div><button type="button" class="btn btn-chico btn-editar franja-remoto-boton"></button></div>
 
     <!-- INICIAR JORNADA: sin jornada abierta no se registra; se declara una sola vez -->
     <section id="panel-iniciar-jornada" class="tarjeta panel-iniciar" hidden aria-labelledby="titulo-iniciar-jornada">
@@ -459,7 +461,7 @@
   <section id="vista-registros" class="vista vista-ancha" hidden aria-labelledby="titulo-registros">
     <h1 id="titulo-registros">Mis registros</h1>
     <!-- Con datos reales, cuando lo enviado no llegó del servidor: sólo se ve lo del teléfono (js/remoto.js) -->
-    <div id="registros-remoto" class="franja-remoto" role="status" hidden><p class="franja-remoto-rotulo"></p><p class="franja-remoto-texto"></p></div>
+    <div id="registros-remoto" class="franja-remoto" data-remoto="registros" hidden><div role="status"><p class="franja-remoto-rotulo"></p><p class="franja-remoto-texto"></p></div><button type="button" class="btn btn-chico btn-editar franja-remoto-boton"></button></div>
 
     <!-- Cuatro bloques con título, en el orden en que se usan: filtrar, ver, sacar el reporte, cuidar los datos -->
     <section class="bloque" aria-labelledby="titulo-filtros">
@@ -525,7 +527,7 @@
     <div id="jornadas-lista-caja" class="jornadas-lista-caja">
       <h1 id="titulo-jornadas">Jornadas</h1>
       <!-- Con datos reales, cuando lo enviado no llegó del servidor: sólo se ve lo del teléfono (js/remoto.js) -->
-      <div id="jornadas-remoto" class="franja-remoto" role="status" hidden><p class="franja-remoto-rotulo"></p><p class="franja-remoto-texto"></p></div>
+      <div id="jornadas-remoto" class="franja-remoto" data-remoto="jornadas" hidden><div role="status"><p class="franja-remoto-rotulo"></p><p class="franja-remoto-texto"></p></div><button type="button" class="btn btn-chico btn-editar franja-remoto-boton"></button></div>
       <!-- Filtros: Todas · Hoy · Un día · Un periodo; año, mes y cabo plegados en «Más filtros» -->
       <section class="bloque" aria-labelledby="jornada-titulo-filtros">
         <!-- Misma cabecera que en Registros: título, «Filtros», «Quitar filtros» y fichas de lo elegido. En el
@@ -1244,6 +1246,8 @@
   </div>
   <!-- Sólo en un iPhone desde Safari: agregar el SRP a la pantalla de inicio para no perder lo guardado -->
   <dl id="senal-estado" class="senal-estado" hidden></dl>
+  <!-- Con datos reales y con conexión, cuando lo enviado no llegó del servidor (js/remoto.js) -->
+  <div id="senal-remoto" class="franja-remoto" data-remoto="guia" hidden><div role="status"><p class="franja-remoto-rotulo"></p><p class="franja-remoto-texto"></p></div><button type="button" class="btn btn-chico btn-editar franja-remoto-boton"></button></div>
   <!-- Sólo cuando hay registros en cola: cuántos y de qué días -->
   <div id="senal-cola" class="senal-cola" hidden>
     <p id="senal-cola-texto" aria-live="polite"></p>

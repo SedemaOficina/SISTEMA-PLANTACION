@@ -8447,6 +8447,61 @@ with sync_playwright() as p:
     ok(not err106, 'sin errores en consola: %s' % err106[:2])
     ctx106.close()
 
+    # ---------- ctx107: reportes de campo del 15-12-2026: el acercamiento del mapa, el punto del GPS siempre a la vista, la ubicación aproximada y la especie escrita primero ----------
+    ctx107 = b.new_context(viewport={'width': 390, 'height': 844}, permissions=['geolocation'], geolocation={'latitude': 19.4326, 'longitude': -99.1332, 'accuracy': 60}, timezone_id='America/Mexico_City')
+    pg107 = ctx107.new_page(); err107 = []
+    pg107.on('pageerror', lambda e: err107.append(str(e))); pg107.on('console', lambda m: m.type == 'error' and 'net::' not in m.text and 'Failed to load' not in m.text and err107.append(m.text))
+    pg107.goto(BASE); pg107.wait_for_selector('html[data-listo]')
+    entrar_como(pg107, 'u-cabo-1'); pg107.wait_for_function("() => SRP.sesion && SRP.sesion.usuario"); aceptar_avisos(pg107)
+    pg107.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); SRP.app.mostrarVista('registrar'); }"); pg107.wait_for_timeout(400)
+    if pg107.is_hidden('#panel-iniciar-jornada'):
+        pg107.click('#btn-jornada-cambiar'); pg107.wait_for_timeout(200); pg107.click('#btn-cambiar-nueva'); pg107.wait_for_timeout(300)
+    pg107.fill('#ini-nombre', 'Jornada de campo 107'); pg107.click('#btn-ini-hoy'); pg107.select_option('#ini-programa', 'p-refor'); pg107.fill('#ini-meta', '5')
+    pg107.click('#btn-ini-detectar'); pg107.wait_for_timeout(700)
+    ok('aproximada' not in pg107.inner_text('#ini-detectado') + pg107.inner_text('#panel-iniciar-jornada'), 'con ±60 m la jornada se ubica sin hablar de ubicación aproximada')
+    pg107.click('#btn-iniciar-jornada'); pg107.wait_for_timeout(700); aceptar_avisos(pg107)
+    # Dos árboles a 3 m se distinguen en el mapa: se acerca hasta 22 y la imagen se amplía cuando el proveedor ya no trae más cerca
+    z107 = pg107.evaluate("""() => { const m = SRP.mapa.mapa, C = SRP.CONFIG.MAPA; m.setView([19.4326, -99.1332], 30, { animate: false });
+      const a = m.latLngToContainerPoint([19.4326, -99.1332]), b = m.latLngToContainerPoint([19.4326 + 3 / 111320, -99.1332]), nativos = [];
+      m.eachLayer(l => { if (l instanceof L.TileLayer) nativos.push(l.options.maxNativeZoom, l.options.maxZoom); });
+      return { zoom: m.getZoom(), px3m: Math.round(Math.abs(a.y - b.y)), nativos, topes: [C.ZOOM_NATIVO, C.GOOGLE.ZOOM_NATIVO, C.ZOOM_MAX] }; }""")
+    ok(z107['zoom'] == 22 and z107['px3m'] >= 70 and z107['topes'] == [19, 21, 22] and z107['nativos'] and all(x in (19, 21, 22) for x in z107['nativos']),
+       'el mapa se acerca hasta 22: dos árboles a 3 m quedan a %s puntos de la pantalla: %s' % (z107['px3m'], z107))
+    VIS107 = """() => { const m = SRP.mapa, q = m.lat === null ? null : m.mapa.latLngToContainerPoint([m.lat, m.lng]), t = m.mapa.getSize();
+      return { precision: m.lat === null ? null : m.precision, zoom: m.mapa.getZoom(), aLaVista: !!q && q.x >= 0 && q.y >= 0 && q.x <= t.x && q.y <= t.y, texto: document.getElementById('mapa-estado').textContent }; }"""
+    leer107 = lambda lat, lng, ac, ms=900: (ctx107.set_geolocation({'latitude': lat, 'longitude': lng, 'accuracy': ac}), pg107.wait_for_timeout(ms), pg107.evaluate(VIS107))[2]
+    pg107.evaluate("() => { SRP.mapa.limpiar(); SRP.mapa.mapa.setView([19.40, -99.15], 13, { animate: false }); }")
+    pg107.click('#btn-ubicacion'); pg107.wait_for_timeout(900); g107 = [pg107.evaluate(VIS107)]
+    # La segunda lectura cae 130 m al norte: antes el punto quedaba fuera del mapa
+    g107.append(leer107(19.4326 + 130 / 111320, -99.1332, 25))
+    ok([x['precision'] for x in g107] == [60, 25] and all(x['aLaVista'] for x in g107) and [x['zoom'] for x in g107] == [17, 19], 'cada lectura mejor del GPS deja el punto a la vista, y con una que sirve el mapa se acerca: %s' % [{k: x[k] for k in ('precision', 'zoom', 'aLaVista')} for x in g107])
+    # Si la persona acercó más, se respeta; si arrastró el mapa, no se le mueve
+    pg107.evaluate("() => SRP.mapa.mapa.setZoom(21, { animate: false })")
+    c107 = leer107(19.4326, -99.1332, 9)
+    ok(c107['precision'] == 9 and c107['zoom'] == 21 and c107['aLaVista'], 'si acercó el mapa mientras llega el GPS, se queda su acercamiento y el punto sigue a la vista: %s' % {k: c107[k] for k in ('precision', 'zoom', 'aLaVista')})
+    ctx107.set_geolocation({'latitude': 19.4326, 'longitude': -99.1332, 'accuracy': 60}); pg107.click('#btn-ubicacion'); pg107.wait_for_timeout(900)
+    a107 = pg107.evaluate("() => { const m = SRP.mapa.mapa; m.fire('dragstart'); m.panBy([0, -120], { animate: false }); const c = m.getCenter(); return [c.lat, c.lng]; }")
+    d107 = leer107(19.4326 + 40 / 111320, -99.1332, 9); b107 = pg107.evaluate("() => { const c = SRP.mapa.mapa.getCenter(); return [c.lat, c.lng]; }")
+    ok(a107 == b107 and d107['precision'] == 9, 'si arrastró el mapa, la lectura siguiente mueve el punto pero no el mapa')
+    # El teléfono que sólo da la ubicación aproximada (±2 km): no se pone el árbol ahí; se dice cómo dar la precisa, y con el GPS entra solo
+    ctx107.set_geolocation({'latitude': 19.4400, 'longitude': -99.1400, 'accuracy': 2000})
+    pg107.evaluate("() => { SRP.mapa.limpiar(); SRP.CONFIG.MAPA.GPS_AFINAR_MS = 2500; }"); pg107.click('#btn-ubicacion'); pg107.wait_for_timeout(900)
+    x107 = pg107.evaluate(VIS107); pg107.wait_for_function("() => SRP.mapa.vigilancia == null", timeout=15000); y107 = pg107.evaluate(VIS107)
+    ok(x107['precision'] is None and 'aproximada (±2,000 m)' in x107['texto'] and y107['precision'] is None and 'la ubicación precisa' in y107['texto'] and 'toque el mapa' in y107['texto'],
+       'con la ubicación aproximada del teléfono el árbol no se coloca, y se dice qué hacer: %s' % y107['texto'])
+    pg107.evaluate("() => { SRP.CONFIG.MAPA.GPS_AFINAR_MS = 30000; }"); pg107.click('#btn-ubicacion'); pg107.wait_for_timeout(600)
+    h107 = leer107(19.4327, -99.1333, 8)
+    ok(h107['precision'] == 8 and h107['aLaVista'], 'y en cuanto llega una lectura buena, el punto se coloca')
+    # La especie que se llama como lo escrito sale primero, aunque otra lo tenga entre sus otros nombres
+    e107 = pg107.evaluate("""() => { const f = SRP.formulario, i = f.el('campo-especie'), ver = q => { i.value = q; f.estado.especieId = null; f.filtrarEspecies();
+        return [...f.el('lista-especies').querySelectorAll('[role="option"]')].map(o => o.textContent.trim()); };
+      const r = { vaca: ver('pata de vaca'), pata: ver('PATA'), fresno: ver('fresno'), cientifico: ver('bauhinia'), todas: ver('').length }; f.cerrarCombo(); i.value = ''; return r; }""")
+    ok(len(e107['vaca']) >= 2 and e107['vaca'][0].startswith('Pata de vaca') and e107['pata'][0].startswith('Pata de vaca') and e107['fresno'] and e107['fresno'][0].startswith('Fresno')
+       and e107['cientifico'] and 'Bauhinia' in e107['cientifico'][0] and e107['todas'] > 50,
+       'al buscar una especie sale primero la que se llama así: %s' % {k: (v[:3] if isinstance(v, list) else v) for k, v in e107.items()})
+    ok(not err107, 'sin errores en consola: %s' % err107[:2])
+    ctx107.close()
+
     b.close()
 
 

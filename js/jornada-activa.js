@@ -488,6 +488,23 @@ SRP.activa = {
     return 'Compartida' + (partes.length ? ' · ' + partes.join(', ') : '');
   },
 
+  // Mientras lo enviado no llega, la cuenta es la de este teléfono y se dice: quien tenía 21 no cree que perdió 20
+  colaCuenta() { return SRP.remoto.viene() ? ' · trayendo los ya enviados…' : SRP.remoto.falta() ? ' en este teléfono' : ''; },
+
+  /* Con lo que llegó del servidor, o con lo que falta: la cuenta de la franja y los puntos del mapa, sin tocar lo que se
+     está capturando. Antes sólo se contaba al abrir la pantalla, y los árboles que llegaban después no se veían */
+  async refrescarCuenta() {
+    if (!SRP.almacen.db || !SRP.sesion.usuario || SRP.app.vista !== 'registrar' || SRP.formulario.estado.editando) return;
+    if (!this.jornada) { if (this.el('panel-iniciar-jornada').hidden) await this.preparar(); return; }
+    const id = this.jornada.id, j = (await SRP.almacen.uno('jornadas', id)) || this.jornada;
+    const regs = await this.registrosDe(j);
+    // Mientras se leía se cambió de pantalla o de jornada, o se entró a editar un árbol
+    if (SRP.app.vista !== 'registrar' || SRP.formulario.estado.editando || !this.jornada || this.jornada.id !== id) return;
+    if (j.estatus === 'abierta') this.jornada = j;
+    this.pintarFranja(this.jornada, regs, false);
+    SRP.mapa.pintarPlantados(regs, id);
+  },
+
   pintarFranja(j, registros, editando) {
     const f = this.el('franja-jornada');
     f.hidden = !j;
@@ -509,7 +526,7 @@ SRP.activa = {
       '<span class="franja-jornada-titulo"><strong>' + esc(j.nombre) + '</strong></span>' +
       (apoyo ? '<span class="franja-jornada-coordina">Jornada compartida · coordina <b>' + esc(SRP.ref.nombreUsuario(j.cabo_id)) + '</b></span>' : '') +
       // Lo que cambia con cada árbol va siempre a la vista: cuántos van, y su barra frente a lo previsto
-      '<span class="franja-jornada-avance"><b>' + n + (meta !== null ? ' de ' + meta : '') + (n === 1 && meta === null ? ' árbol' : ' árboles') + '</b>' +
+      '<span class="franja-jornada-avance"><b>' + n + (meta !== null ? ' de ' + meta : '') + (n === 1 && meta === null ? ' árbol' : ' árboles') + '</b>' + this.colaCuenta() +
         (apoyo ? ' · ' + suyos + (suyos === 1 ? ' suyo' : ' suyos') : '') +
         (meta ? '<svg class="jornada-barra" data-tono="' + (n >= meta ? 'ok' : 'curso') + '" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="' + Math.min(100, Math.round(n / meta * 100)) + '" height="8"/></svg>' : '') + '</span>' +
       (comp ? '<span class="franja-jornada-compartida">' + (tocaApoyos ? '<button type="button" class="franja-compartida-boton" data-apoyos>' + esc(comp) + '</button>' : esc(comp)) + '</span>' : '') +
@@ -625,7 +642,9 @@ SRP.activa = {
         this.punto = { lat, lng, precision, t, origen: 'gps' };
         this.pintarDetectar(false);
         const borde = t.fuera_m ? ' El punto cae a ' + t.fuera_m + ' m fuera del límite: se toma ' + t.alcaldia + ', la alcaldía más cercana.' : '';
-        this.avisoDetectar('Ubicación detectada' + (m != null ? ' (±' + m + ' m)' : '') + '.' + borde,
+        // Una ubicación aproximada (la de la red, o un teléfono que no da la precisa) puede caer en otra colonia
+        const lejana = m != null && m > SRP.CONFIG.MAPA.PRECISION_APROXIMADA_M ? ' Es aproximada y la colonia puede ser otra: salga a un lugar abierto y toque «Detectar de nuevo». Si sigue igual, dé al navegador la ubicación precisa en los ajustes del teléfono.' : '';
+        this.avisoDetectar('Ubicación detectada' + (m != null ? ' (±' + m.toLocaleString('es-MX') + ' m)' : '') + '.' + borde + lejana,
           (m != null && m > SRP.CONFIG.MAPA.PRECISION_ACEPTABLE_M) || t.fuera_m ? 'alerta' : 'bien');
       },
       (err) => {
@@ -753,14 +772,17 @@ SRP.activa = {
      estructurada: lo pendiente en viñetas, para que no se pierda en un párrafo. Con puntos por
      revisar ofrece primero revisarlos (SRP.app.elegir devuelve 'otro') y «Cerrar jornada» va de contorno. */
   async confirmacionCierre(j) {
-    // Con señal, la jornada compartida se trae al día: qué cabos ya terminaron y cuántos árboles suyos llegaron
-    if (SRP.jornadas.compartida(j)) j = (await SRP.remoto.alDia(j.id)) || j;
+    /* Con señal, la jornada compartida se trae al día: qué cabos ya terminaron y cuántos árboles suyos llegaron. También
+       cualquiera si lo enviado no ha llegado: la cuenta con que se cierra tiene que ser la completa */
+    let faltan = !SRP.remoto.listo();
+    if (faltan || SRP.jornadas.compartida(j)) { const x = await SRP.remoto.alDia(j.id); if (x) { j = x; faltan = false; } }
     const regs = await this.registrosDe(j);
     const vista = SRP.jornadas.jornadasAlcance ? (await SRP.jornadas.jornadasAlcance()).find(x => x.id === j.id) : null;
     const pend = vista ? SRP.jornadas.pendientes(vista, SRP.jornadas.avisos(vista), j).length : 0;
     const meta = SRP.jornadas.previstosDe(j);
     const n = regs.length;
     const avisos = this.apoyosPendientes(j, regs);
+    if (faltan) avisos.unshift('Se cuentan sólo los árboles de este teléfono: los ya enviados no han llegado del servidor');
     if (pend) avisos.push(pend === 1 ? '1 punto por revisar' : pend + ' puntos por revisar');
     if (meta !== null && n < meta) avisos.push((meta - n) + (meta - n === 1 ? ' árbol' : ' árboles') + ' por debajo de lo previsto (' + n + ' de ' + meta + ')');
     if (meta !== null && n > meta) avisos.push((n - meta) + (n - meta === 1 ? ' árbol' : ' árboles') + ' por encima de lo previsto (' + n + ' de ' + meta + ')');

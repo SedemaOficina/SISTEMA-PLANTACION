@@ -30,9 +30,12 @@ da una contraseña temporal que se ve una vez y con la que la cuenta nueva entra
 «Restablecer contraseña», desactivar, eliminar una cuenta sin uso —que el Registro de cambios sigue nombrando
 por su correo—, y sin conexión nada cambia; y el relevo de una jornada que cambió en el servidor después de que el
 teléfono la trajo, que llega sin «El servidor no aceptó»; y lo que hace la Coordinación, que llega al cabo sin volver
-a entrar, pidiendo sólo lo que cambió, con la franja «Al día» y «Actualizar».
+a entrar, pidiendo sólo lo que cambió, con la franja «Al día» y «Actualizar»; y la señal débil: el servidor ocupado al
+entrar, y lo enviado que no llega al abrir, que se dice, no baja la cuenta de la jornada y se vuelve a pedir solo.
 
 Uso, desde la carpeta del proyecto (con la base local cargada):  python pruebas/prueba_conexion.py [--app <carpeta>]
+Los puertos 3109 y 8098 se cambian con SRP_PUERTO_API y SRP_PUERTO_APP, y la base, con las variables PG…, para no
+chocar con otra corrida.
 Con --app corre sobre la copia que se publica en el SIA (herramientas/preparar_produccion.py), que ya viene con
 datos reales y sin los archivos de prueba, y comprueba además que no los pide.
 """
@@ -54,7 +57,7 @@ from playwright.sync_api import sync_playwright
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVIDOR = os.path.join(RAIZ, 'servidor')
 COPIA = os.path.abspath(sys.argv[sys.argv.index('--app') + 1]) if '--app' in sys.argv else None
-PUERTO_API, PUERTO_APP = 3109, 8098
+PUERTO_API, PUERTO_APP = int(os.environ.get('SRP_PUERTO_API', 3109)), int(os.environ.get('SRP_PUERTO_APP', 8098))
 BASE = 'http://127.0.0.1:%d/' % PUERTO_APP
 CLAVE = 'Conexion de prueba 2026'
 HOY = time.strftime('%Y-%m-%d')
@@ -66,7 +69,8 @@ TEMPORAL = cuenta('temporal', 'CABO', temporal=True)
 ADMIN = cuenta('admin', 'ADMIN')
 COORD = cuenta('coord', 'COORDINADOR')
 APOYO = cuenta('apoyo', 'CABO')
-CUENTAS = [CABO, TEMPORAL, ADMIN, COORD, APOYO]
+LENTO = cuenta('lento', 'CABO')
+CUENTAS = [CABO, TEMPORAL, ADMIN, COORD, APOYO, LENTO]
 
 resultados = []
 
@@ -223,6 +227,17 @@ CREAR = """async (jpeg) => {
   const f = await fetch(SRP.CONFIG.API + '/fotos/' + fotos[0], { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'image/jpeg' }, body: bin });
   return r.ok ? r.datos.resultados.map(x => x.estado).concat(f.status) : r;
 }"""
+
+# Árboles en una jornada ya iniciada, mandados como los mandaría otro teléfono: [jornada, cuántos, desde cuál]. Dice cuántos recibió
+MANDAR = """async ([j, n, de]) => { const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
+  const esp = SRP.ref.deTipo('especie', true), ops = [];
+  for (let i = de; i < de + n; i++) ops.push({ tipo: 'registro.crear', datos: { id: crypto.randomUUID(), jornada_id: j, lat: 19.357 + i * 0.00004, lng: -99.06, punto_origen: 'mapa', especie_id: esp[i].id, fecha_plantacion: hoy, comentarios: '', foto_id: null } });
+  const r = await SRP.servidor.pedir('POST', '/envios', { operaciones: ops }); return r.ok ? r.datos.resultados.filter(x => x.estado === 'recibido').length : r; }"""
+# La cuenta de la jornada en Nuevo registro, sus puntos en el mapa, la franja de lo que no ha llegado y la pastilla
+CUENTA_JORNADA = """async () => { const f = document.getElementById('registrar-remoto'), p = document.getElementById('conexion');
+  return { jornada: SRP.activa.jornada && SRP.activa.jornada.id, cuenta: document.querySelector('.franja-jornada-avance').textContent, mapa: document.getElementById('mapa-plantados-texto').textContent,
+    puntos: document.querySelectorAll('.punto-plantado').length, franja: f.hidden ? null : f.textContent.replace(/\\s+/g, ' ').trim(), pastilla: p.textContent.trim(), dato: p.dataset.estado,
+    locales: (await SRP.almacen.todosLocales('plantaciones')).length }; }"""
 
 # Las miniaturas de Mis registros: la imagen (oculta, cargada, del servidor) y la miniatura vacía
 MINIATURAS = """async () => { SRP.app.mostrarVista('registros'); await new Promise(r => setTimeout(r, 1500));
@@ -429,6 +444,30 @@ def main():
             entrar(pg, CABO['correo'], CLAVE)
             ok(not dentro(pg) and 'desde esta conexión. Espere 15 minutos' in pg.inner_text('#acceso-errores'), 'pasado el tope de entradas fallidas desde una conexión, se dice que espere')
             ctx.unroute('**/srp/api/acceso/entrar')
+            # Muchas personas entrando a la vez: el servidor web pide esperar (503 o 429, sin respuesta del servicio). Se intenta otra vez solo y entra
+            turnos = {'van': 0, 'rechazar': 2}
+            def ocupado(r):
+                turnos['van'] += 1
+                if turnos['van'] <= turnos['rechazar']:
+                    r.fulfill(status=503 if turnos['van'] % 2 else 429, content_type='text/html', body='<html><h1>ocupado</h1></html>')
+                else:
+                    r.continue_()
+            ctx.route('**/srp/api/acceso/entrar', ocupado)
+            pg.evaluate("() => { SRP.sesion.ESPERAS_ENTRAR_MS = [900, 900, 900, 900]; }")
+            pg.fill('#acceso-correo', CABO['correo']); pg.fill('#acceso-clave', CLAVE); pg.click('#form-acceso button[type="submit"]'); pg.wait_for_timeout(500)
+            boton = pg.inner_text('#form-acceso button[type="submit"]'); aviso = pg.evaluate("() => document.getElementById('aviso').textContent")
+            pg.wait_for_function("() => !document.getElementById('navegacion').hidden", timeout=30000)
+            ok(dentro(pg) and turnos['van'] == 3 and 'intentando otra vez' in boton and 'Se intenta otra vez solo' in aviso,
+               'con el servidor ocupado al entrar, la app lo dice, vuelve a intentar sola y entra: %s intentos, %s' % (turnos['van'], boton))
+            pg.evaluate("() => { SRP.sesion.cerrar(); SRP.app.mostrarAcceso(); }"); pg.wait_for_timeout(800)
+            # Si sigue ocupado, lo dice sin culpar al correo ni a la contraseña, y el botón vuelve
+            turnos.update(van=0, rechazar=99)
+            pg.fill('#acceso-correo', CABO['correo']); pg.fill('#acceso-clave', CLAVE); pg.click('#form-acceso button[type="submit"]')
+            pg.wait_for_function("() => !document.getElementById('acceso-errores').hidden && !document.querySelector('#form-acceso button[type=submit]').disabled", timeout=30000)
+            o = pg.evaluate("() => [document.getElementById('acceso-errores').textContent, document.getElementById('acceso-correo').getAttribute('aria-invalid'), document.querySelector('#form-acceso button[type=submit]').textContent.trim()]")
+            ok(not dentro(pg) and turnos['van'] == 5 and 'no es por su correo ni su contraseña' in o[0] and 'Falta corregir' not in o[0] and o[1] != 'true' and o[2] == 'Entrar',
+               'si el servidor sigue ocupado, se dice sin marcar ningún campo, y se puede volver a tocar «Entrar»: %s' % o)
+            ctx.unroute('**/srp/api/acceso/entrar')
             # Con una contraseña temporal, antes de entrar se escribe una propia
             entrar(pg, TEMPORAL['correo'], CLAVE)
             t = pg.evaluate("() => [document.getElementById('form-acceso').hidden, !document.getElementById('form-temporal').hidden, document.getElementById('temporal-quien').textContent]")
@@ -479,8 +518,8 @@ def main():
             esperar_remoto(pg)
             v = pg.evaluate(VISTA, 'registros')
             n = pg.evaluate("async () => [(await SRP.almacen.todosLocales('plantaciones')).length, (await SRP.almacen.todosLocales('jornadas')).length, (await SRP.almacen.todos('plantaciones')).length]")
-            ok(v['total'] == 'Total: 2 registros' and v['franja'] is None and n == [0, 0, 2],
-               'al abrir, lo enviado llega del servidor y se ve en Mis registros, sin guardarse en el teléfono: %s, %s' % (v, n))
+            ok(v['total'] == 'Total: 2 registros' and v['franja'] is None and n == [2, 1, 2],
+               'al abrir, lo enviado llega del servidor y se ve en Mis registros; su jornada abierta y los árboles que registró en ella se guardan para seguir sin señal (D364): %s, %s' % (v, n))
             v = pg.evaluate(VISTA, 'jornadas')
             ok(v['total'] == '1 jornada · 2 árboles', 'y en Jornadas: %s' % v['total'])
 
@@ -492,9 +531,9 @@ def main():
               const r = [...SRP.remoto.plantaciones.values()].find(x => x.foto_id && document.querySelector('.galeria-foto img[src$="' + x.foto_id + '"]:not([hidden])'));
               const b = r ? await SRP.foto.bytes(r) : null;
               return { cuadros: [...document.querySelectorAll('#galeria-rejilla > li')].filter(li => !li.hidden).length, bytes: b ? b.datos.length : null, tipo: b && b.tipo,
-                locales: (await SRP.almacen.todosLocales('plantaciones')).length }; }""")
+                locales: (await SRP.almacen.todosLocales('plantaciones')).filter(x => x.foto_base64).length }; }""")
             ok(g == {'cuadros': 1, 'bytes': len(__import__('base64').b64decode(JPEG)), 'tipo': 'image/jpeg', 'locales': 0},
-               'en Fotografías se ve la del servidor, se descarga entera y no queda en el teléfono; la que no llegó no ocupa cuadro: %s' % g)
+               'en Fotografías se ve la del servidor, se descarga entera y la fotografía no queda en el teléfono; la que no llegó no ocupa cuadro: %s' % g)
 
             # Los parámetros del servidor valen en el teléfono, y se quedan para abrir sin señal
             apoyo('parametro', {'clave': 'JORNADA.DUPLICADO_M', 'valor': 7, 'id': CABO['id']})
@@ -507,8 +546,8 @@ def main():
             abrir(pg)
             esperar_remoto(pg, ('sin-senal',))
             v = pg.evaluate(VISTA, 'registros')
-            ok(v['franja'] and 'Sin señal' in v['franja'] and 'Sólo puede ver y corregir lo que aún no se envía' in v['franja'] and v['total'] == '',
-               'sin señal, Mis registros dice por qué no se ve lo enviado y enseña sólo lo del teléfono: %s' % v)
+            ok(v['franja'] and 'Sin señal' in v['franja'] and 'Se ve sólo lo que guarda este teléfono' in v['franja'] and 'aparece solo cuando la señal alcance' in v['franja'] and v['total'] == 'Total: 2 registros en este teléfono',
+               'sin señal, Mis registros dice por qué no se ve todo lo enviado y enseña sólo lo del teléfono, con la jornada abierta: %s' % v)
             v = pg.evaluate(VISTA, 'supervision')
             oculto = pg.evaluate("() => getComputedStyle(document.getElementById('sup-nota')).display")
             ok(v['aviso'] and 'Sin señal' in v['aviso'] and 'Mi avance se arma con lo que ya envió' in v['aviso'] and oculto == 'none',
@@ -979,6 +1018,9 @@ def main():
             # La sesión de antes de la prueba de la sesión vencida sigue abierta en el servidor: se cuenta una menos
             ok(not dentro(pg) and antes['abiertas'] >= 1 and despues['abiertas'] == antes['abiertas'] - 1, '«Cerrar sesión» cierra también la sesión en el servidor: %s → %s' % (antes, despues))
             ok(pg.evaluate("() => [SRP.remoto.plantaciones.size, SRP.remoto.jornadas.size, SRP.remoto.estado]") == [0, 0, 'sin-cargar'], 'y suelta lo enviado que tenía en memoria')
+            q = pg.evaluate("""async () => { const cola = new Set((await SRP.almacen.todosLocales('envios')).map(o => o.registro_id)), r = await SRP.almacen.todosLocales('plantaciones');
+              return [cola.size, r.filter(x => !cola.has(x.id)).length]; }""")
+            ok(q[0] == 1 and q[1] == 0, 'en el teléfono sólo queda lo que espera envío: %s' % q)
             abrir(pg)
             ok(not dentro(pg), 'y al volver a abrir se pide entrar')
 
@@ -1241,8 +1283,9 @@ def main():
             lista = pg.evaluate("() => [...document.querySelectorAll('#carga-lotes > li')].map(li => li.textContent)")
             pg.set_input_files('#carga-archivo', archivo); pg.wait_for_timeout(2500)
             otra_vez = pg.inner_text('#btn-carga-cargar')
+            visto = [len(folios), lista[0][-60:]]
             ok(k.get('estado') == 'deshecha' and folios == [] and 'Deshecha el' in lista[0] and otra_vez.strip() == 'Cargar 4 árboles',
-               '«Deshacer carga» la quita de la vista y del teléfono, y el mismo archivo se puede volver a cargar: %s · %s' % (k, otra_vez))
+               '«Deshacer carga» la quita de la vista y del teléfono, y el mismo archivo se puede volver a cargar: %s · %s · %s' % (k, otra_vez, visto))
 
             # Mientras otra carga sube, ésta espera y se dice; no llega nada
             otro_lote = str(uuid.uuid4())
@@ -1515,7 +1558,10 @@ def main():
             franja = pgT.evaluate("() => { const c = document.getElementById('jornadas-al-dia'); return [c.hidden, c.dataset.estado, c.querySelector('.al-dia-texto').textContent]; }")
             r3 = relevar(APOYO['id'], None, None)
             pgT.evaluate("() => { SRP.remoto.novedades('reloj'); }")
-            pgT.wait_for_function("id => !SRP.remoto.buscando && (document.getElementById('dlg-confirmar').open || (SRP.remoto.uno('jornadas', id) || {}).relevo_id)", arg=jr, timeout=30000)
+            # Lo que llegó se guarda antes de abrir el aviso: se espera a la ventana, o a que ya no haya avisos por enseñar
+            pgT.wait_for_function("id => !SRP.remoto.buscando && (SRP.remoto.uno('jornadas', id) || {}).relevo_id", arg=jr, timeout=30000)
+            try: pgT.wait_for_function("() => document.getElementById('dlg-confirmar').open", timeout=8000)
+            except Exception: pass   # la comprobación de abajo lo dice
             titulo = pgT.evaluate("() => document.getElementById('dlg-confirmar').open ? document.getElementById('dlg-confirmar-titulo').textContent : null")
             if titulo: pgT.click('#btn-confirmar-si'); pgT.wait_for_timeout(500)
             llego = pgT.evaluate("id => (SRP.remoto.uno('jornadas', id) || {}).relevo_id", jr)
@@ -1572,9 +1618,10 @@ def main():
             enviar_ante_vaciado(pgV)
             pgV.wait_for_function("() => !!sessionStorage.getItem('srp_aviso_vaciado') || document.getElementById('aviso').textContent.includes('se vació')", timeout=30000)
             pgV.wait_for_selector('html[data-listo]'); pgV.wait_for_function("() => document.getElementById('aviso').textContent.includes('se vació')", timeout=30000)
-            v1 = pgV.evaluate("""async () => ({ aviso: document.getElementById('aviso').textContent, arboles: (await SRP.almacen.todosLocales('plantaciones')).length,
-              jornadas: (await SRP.almacen.todosLocales('jornadas')).length, cola: (await SRP.almacen.todos('envios')).length, sello: SRP.sesion.selloServidor(),
+            v1 = pgV.evaluate("""async () => ({ aviso: document.getElementById('aviso').textContent, arboles: (await SRP.almacen.todosLocales('plantaciones')).filter(x => !SRP.remoto.plantaciones.has(x.id)).length,
+              jornadas: (await SRP.almacen.todosLocales('jornadas')).filter(x => !SRP.remoto.jornadas.has(x.id)).length, cola: (await SRP.almacen.todos('envios')).length, sello: SRP.sesion.selloServidor(),
               dentro: !!SRP.sesion.usuario })""")
+            # La prueba no vacía el servidor: lo de una jornada abierta vuelve a bajar. Se cuenta lo que no viene de él
             ok(v1['aviso'].strip().startswith('El servidor se vació después de la prueba: se borró lo que guardaba este teléfono.') and v1['arboles'] == 0 and v1['jornadas'] == 0
                and v1['cola'] == 0 and v1['sello'] == 'sello-vaciado-%s' % CORRIDA and v1['dentro'],
                'el teléfono que envía con el sello de antes borra lo que guardaba, sigue dentro y lo dice: %s' % {k: v1[k] for k in ('arboles', 'jornadas', 'cola', 'dentro')})
@@ -1587,7 +1634,7 @@ def main():
             ctxV.set_offline(False)
             entrar(pgV, APOYO['correo'], CLAVE)
             pgV.wait_for_function("() => document.getElementById('aviso').textContent.includes('se vació')", timeout=30000)
-            v2 = pgV.evaluate("async () => [(await SRP.almacen.todosLocales('jornadas')).length, (await SRP.almacen.todos('envios')).length, SRP.sesion.selloServidor(), !!SRP.sesion.usuario]")
+            v2 = pgV.evaluate("async () => [(await SRP.almacen.todosLocales('jornadas')).filter(x => !SRP.remoto.jornadas.has(x.id)).length, (await SRP.almacen.todos('envios')).length, SRP.sesion.selloServidor(), !!SRP.sesion.usuario]")
             ok(v2 == [0, 0, 'sello-vaciado-2-%s' % CORRIDA, True], 'quien entra después del vaciado con algo guardado lo pierde al entrar, y se le dice: %s' % v2)
             # Cada operación lleva el sello con que se anotó y viaja con él: un teléfono que pierde lo que guarda el navegador
             # (la sesión, los borradores) y conserva la cola no manda lo de la prueba al servidor vaciado
@@ -1604,7 +1651,7 @@ def main():
             entrar(pgV, APOYO['correo'], CLAVE)
             pgV.wait_for_function("() => document.getElementById('aviso').textContent.includes('se vació')", timeout=30000)
             pgV.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
-            v3 = pgV.evaluate("async () => [(await SRP.almacen.todosLocales('plantaciones')).length, (await SRP.almacen.todos('envios')).length, SRP.sesion.selloServidor(), !!SRP.sesion.usuario]")
+            v3 = pgV.evaluate("async () => [(await SRP.almacen.todosLocales('plantaciones')).filter(x => !SRP.remoto.plantaciones.has(x.id)).length, (await SRP.almacen.todos('envios')).length, SRP.sesion.selloServidor(), !!SRP.sesion.usuario]")
             ok(v3 == [0, 0, 'sello-vaciado-3-%s' % CORRIDA, True] and apoyo('leer', {'id': rv3})['arbol'] is None,
                'quien pierde lo del navegador y conserva la cola entra después del vaciado: se borra lo suyo y no llega al servidor: %s' % v3)
             # Aunque el teléfono tome el sello nuevo sin borrar —como hacía la versión anterior—, lo anotado con el de antes
@@ -1618,12 +1665,79 @@ def main():
             enviar_ante_vaciado(pgV)
             pgV.wait_for_function("() => !!sessionStorage.getItem('srp_aviso_vaciado') || document.getElementById('aviso').textContent.includes('se vació')", timeout=30000)
             pgV.wait_for_selector('html[data-listo]'); pgV.wait_for_function("() => document.getElementById('aviso').textContent.includes('se vació')", timeout=30000)
-            v4 = pgV.evaluate("async () => [(await SRP.almacen.todosLocales('plantaciones')).length, (await SRP.almacen.todos('envios')).length, !!SRP.sesion.usuario]")
+            v4 = pgV.evaluate("async () => [(await SRP.almacen.todosLocales('plantaciones')).filter(x => !SRP.remoto.plantaciones.has(x.id)).length, (await SRP.almacen.todos('envios')).length, !!SRP.sesion.usuario]")
             ok(v4 == [0, 0, True] and apoyo('leer', {'id': rv4})['arbol'] is None,
                'lo anotado con el sello de antes viaja con el suyo aunque el teléfono ya tenga el nuevo: no entra y se borra: %s' % v4)
             apoyo('sello', {'valor': sello0, 'nota': sello_antes['nota']})
             ok(not errV, 'sin errores en el teléfono del vaciado: %s' % errV[:2])
             ctxV.close()
+
+            # ---------- Lo enviado que no llega al abrir (reportes de campo del 15-12-2026) ----------
+            # Antes, si la descarga fallaba una vez al abrir, la cuenta bajaba —21 árboles se veían como 1— hasta cerrar y volver a abrir
+            ctxL = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', geolocation={'latitude': 19.357, 'longitude': -99.06, 'accuracy': 5}, permissions=['geolocation'], timezone_id='America/Mexico_City')
+            ctxL.route('**/js/config.js*', config_real)
+            pgL = ctxL.new_page(); errL = []
+            pgL.on('pageerror', lambda e: errL.append(str(e)))
+            abrir(pgL); entrar(pgL, LENTO['correo'], CLAVE); esperar_remoto(pgL)
+            iniciar_jornada(pgL, 'Jornada que no llega'); esperar_cola(pgL)
+            jl = pgL.evaluate("() => SRP.activa.jornada.id")
+            ok(pgL.evaluate(MANDAR, [jl, 5, 0]) == 5, 'otro teléfono con la misma cuenta manda 5 árboles de esa jornada')
+            abrir(pgL); esperar_remoto(pgL)
+            pgL.evaluate("SRP.app.mostrarVista('registrar')"); pgL.wait_for_timeout(900)
+            l0 = pgL.evaluate(CUENTA_JORNADA)
+            ok(l0['cuenta'] == '5 de 10 árboles' and l0['puntos'] == 5 and l0['franja'] is None and 'Al día' in l0['pastilla'] and l0['locales'] == 5,
+               'con todo al día se ven los 5, y los de la jornada abierta quedan en el teléfono: %s' % l0)
+            # Se cierra la aplicación, entran 3 más y al abrir la descarga falla, aunque el teléfono tiene conexión
+            pgL.evaluate(MANDAR, [jl, 3, 5])
+            cortar = lambda r: r.abort('timedout')
+            ctxL.route('**/srp/api/plantaciones*', cortar)
+            abrir(pgL); pgL.evaluate("SRP.app.mostrarVista('registrar')"); esperar_remoto(pgL, ('sin-senal',)); pgL.wait_for_timeout(700)
+            l1 = pgL.evaluate(CUENTA_JORNADA)
+            ok(l1['cuenta'] == '5 de 10 árboles en este teléfono' and l1['puntos'] == 5 and 'en este teléfono' in l1['mapa'] and l1['franja'] and 'Todavía no llega lo enviado' in l1['franja'] and 'no se perdieron' in l1['franja']
+               and 'Incompleto' in l1['pastilla'] and l1['dato'] == 'falta',
+               'si lo enviado no llega, la cuenta no baja, dice «en este teléfono», la franja lo explica y la pastilla no dice «Al día»: %s' % l1)
+            v = pgL.evaluate(VISTA, 'registros')
+            ok(v['franja'] and 'Se ve sólo lo que guarda este teléfono' in v['franja'], 'Mis registros también lo dice: %s' % v['franja'])
+            # Cerrar la jornada y sacar su reporte con la cuenta a medias se avisa
+            ctxL.route('**/srp/api/jornadas/*', cortar)
+            CIERRE = "async () => JSON.stringify(await SRP.activa.confirmacionCierre(SRP.activa.jornada))"
+            c1 = pgL.evaluate(CIERRE)
+            ctxL.unroute('**/srp/api/jornadas/*', cortar)
+            c2 = pgL.evaluate(CIERRE)
+            ok('Se cuentan sólo los árboles de este teléfono' in c1 and 'Se cuentan sólo' not in c2 and '8' in c2 and pgL.evaluate("() => SRP.remoto.falta()"),
+               'al cerrar la jornada sin lo enviado, se trae al menos esa jornada y se cuentan sus 8; si tampoco llega, la confirmación lo dice: %s' % c2[:200])
+            # «Traer ahora», que sigue sin poder: lo dice y no toca lo que se está capturando
+            pgL.evaluate("SRP.app.mostrarVista('registrar')"); pgL.wait_for_timeout(500); pgL.fill('#campo-comentarios', 'a medias')
+            pgL.click('#registrar-remoto .franja-remoto-boton'); pgL.wait_for_function("() => document.getElementById('aviso').textContent.includes('Todavía no llega lo enviado')", timeout=15000)
+            ok(pgL.evaluate("() => SRP.remoto.falta()"), '«Traer ahora» sin señal dice que se seguirá intentando solo')
+            # La señal vuelve: llega solo, sin cerrar la aplicación ni cambiar de pantalla, y no se pierde lo escrito
+            ctxL.unroute('**/srp/api/plantaciones*', cortar)
+            esperar_remoto(pgL); pgL.wait_for_timeout(900)
+            l2 = pgL.evaluate(CUENTA_JORNADA)
+            ok(l2['cuenta'] == '8 de 10 árboles' and l2['puntos'] == 8 and l2['franja'] is None and 'Al día' in l2['pastilla'] and pgL.input_value('#campo-comentarios') == 'a medias',
+               'al volver la señal llega solo: se ven los 8 sin volver a abrir, con lo que se estaba escribiendo: %s' % l2)
+            pgL.fill('#campo-comentarios', '')
+            # Una descarga que se queda a medias se da por perdida y se vuelve a pedir: antes se quedaba en «Trayendo…» para siempre
+            m1 = pgL.evaluate("""async () => { const C = SRP.CONFIG, ms = C.ESPERA_SERVIDOR_MS, real = window.fetch; C.ESPERA_SERVIDOR_MS = 200;
+              window.fetch = (u, o) => Promise.resolve(new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"filas": [')); o.signal.addEventListener('abort', () => c.error(new DOMException('x', 'AbortError'))); } }), { status: 200, headers: { 'content-type': 'application/json' } }));
+              const t = Date.now(), r = await Promise.race([SRP.servidor.pedir('GET', '/plantaciones?limite=1'), new Promise(s => setTimeout(() => s('colgada'), 8000))]);
+              window.fetch = real; C.ESPERA_SERVIDOR_MS = ms; return [r === 'colgada' ? r : r.ok === true && !!r.datos, Date.now() - t]; }""")
+            ok(m1[0] is False and 800 <= m1[1] < 4000, 'una respuesta que se corta a medias no se queda esperando: %s' % m1)
+            # En otro teléfono, la misma cuenta sigue en su jornada aunque después se quede sin señal
+            ctxM = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', geolocation={'latitude': 19.357, 'longitude': -99.06, 'accuracy': 5}, permissions=['geolocation'], timezone_id='America/Mexico_City')
+            ctxM.route('**/js/config.js*', config_real)
+            pgM = ctxM.new_page(); pgM.on('pageerror', lambda e: errL.append(str(e)))
+            abrir(pgM); entrar(pgM, LENTO['correo'], CLAVE); esperar_remoto(pgM); pgM.wait_for_timeout(600)
+            ctxM.route('**/srp/api/**', cortar)
+            abrir(pgM); pgM.evaluate("SRP.app.mostrarVista('registrar')"); esperar_remoto(pgM, ('sin-senal',)); pgM.wait_for_timeout(900)
+            l3 = pgM.evaluate(CUENTA_JORNADA)
+            ok(l3['jornada'] == jl and l3['cuenta'] == '8 de 10 árboles en este teléfono', 'en un segundo teléfono con la misma cuenta, sin señal, sigue la jornada abierta con sus árboles: %s' % l3)
+            # Al salir no queda nada de lo enviado en el teléfono
+            pgM.evaluate("() => { SRP.sesion.cerrar(); SRP.app.mostrarAcceso(); }"); pgM.wait_for_timeout(900)
+            ok(pgM.evaluate("async () => [(await SRP.almacen.todosLocales('plantaciones')).length, (await SRP.almacen.todosLocales('jornadas')).length]") == [0, 0], 'al cerrar sesión no queda en el teléfono nada de lo enviado')
+            ctxM.close()
+            ok(not errL, 'sin errores en el teléfono de la señal débil: %s' % errL[:2])
+            ctxL.close()
 
             ok(not errores, 'sin errores en la página: %s' % errores)
             ctx.close()

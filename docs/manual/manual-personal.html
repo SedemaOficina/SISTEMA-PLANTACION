@@ -219,7 +219,8 @@
       <h3>Si no puede entrar</h3>
       <ul>
         <li>Cualquier error dice lo mismo: «Correo o contraseña incorrectos». El sistema no dice cuál de los dos falló, para que nadie averigüe qué correos tienen cuenta.</li>
-        <li>Varios intentos fallidos seguidos bloquean la cuenta unos minutos. Espere y vuelva a intentar.</li>
+        <li>Con cinco intentos fallidos seguidos, la cuenta espera <b>15 minutos</b>, aunque después escriba la contraseña correcta. No siga intentando: espere, o pida una temporal nueva.</li>
+        <li>Si dice que el servidor está ocupado, la app vuelve a intentar sola; no cierre la página. No es por su correo ni su contraseña.</li>
         <li>Si olvidó su contraseña, pida a la Administración global una temporal nueva.</li>
         <li>Si no tiene cuenta, la da de alta la Administración global, a petición de su Coordinación.</li>
       </ul>
@@ -250,7 +251,7 @@
       <h3>Arriba</h3>
       <ul>
         <li>El membrete: en el teléfono, el SIA y Reforestación Urbana; en la computadora, también el Gobierno de la Ciudad y la Secretaría.</li>
-        <li>La <b>pastilla de conexión</b>: «Con conexión · Al día» quiere decir que todo lo suyo ya llegó al servidor. Si dice «Sin conexión» con un número, son los registros que esperan señal. Al tocarla se abre «¿Qué hacer sin internet?» (sección 5).</li>
+        <li>La <b>pastilla de conexión</b>: «Con conexión · Al día» quiere decir que todo lo suyo ya llegó al servidor. Si dice «Sin conexión» con un número, son los registros que esperan señal. Si dice <b>«Incompleto»</b>, todavía no llega al teléfono lo que ya envió: no se perdió (sección 5). Al tocarla se abre «¿Qué hacer sin internet?» (sección 5).</li>
         <li>El <b>botón de la persona</b>: su nombre, su perfil, «Modo sol (alto contraste)», para ver mejor a pleno sol, «Ayuda y manual» y «Cerrar sesión».</li>
         <li><b>Ayuda y manual</b> descarga este manual en PDF, el de la versión que tiene el teléfono. La primera vez necesita señal. Si algo no funciona, ahí está también el correo para reportar una falla o pedir mantenimiento.</li>
         <li>La <b>versión</b> del sistema. Si reporta un problema, dígala.</li>
@@ -302,9 +303,11 @@
       </ul>
       <h3>Lo que espera a la señal</h3>
       <ul>
-        <li>Sin señal, Registros y Jornadas enseñan sólo lo que todavía no se envía, y una franja lo dice.</li>
+        <li>Sin señal, Registros y Jornadas enseñan sólo lo que guarda el teléfono —lo que todavía no se envía y la jornada que tiene abierta, con los árboles que usted registró en ella—, y una franja lo dice.</li>
         <li>Mi avance, Supervisión y Fotografías se arman con lo que ya llegó al servidor: sin señal enseñan un aviso.</li>
       </ul>
+      <h3>Si ve menos árboles de los que registró</h3>
+      <p>Con señal débil, lo que ya envió puede tardar en llegar al teléfono. La pastilla dice <b>«Incompleto»</b>, la cuenta de la jornada dice «en este teléfono» y una franja dice <b>«Todavía no llega lo enviado»</b>. Sus árboles <b>no se perdieron</b>: están en el servidor. La app los vuelve a pedir sola y aparecen en cuanto llegan; «Traer ahora» los pide en ese momento. Siga registrando y <b>no los registre otra vez</b>.</p>
     </div>
   </div>
   <div class="con-captura">
@@ -392,7 +395,8 @@
       <p>La franja dice qué hacer. En <span class="nivel ambar">ámbar</span>, revise en la imagen que el punto esté en el árbol; si no, arrástrelo hasta él. En <span class="nivel rojo">rojo</span>, espere unos segundos al aire libre y toque «Actualizar ubicación con mi posición», o arrastre el punto.</p>
       <p>Si a los 30 segundos la precisión sigue baja, la franja dice «El GPS no mejoró en 30 s.»: vaya a un lugar abierto y vuelva a ubicar, o arrastre el punto hasta el árbol.</p>
       <p>Una precisión baja <b>no impide guardar</b>: al guardar, la app le pide revisar el punto antes.</p>
-      <p>En el mapa, los <b>puntos verdes</b> son los árboles ya registrados en esta jornada: sirven para no registrar dos veces el mismo. Al tocar uno, la app dice cuál es y deja verlo.</p>
+      <p>Si dice que el teléfono sólo da una <b>ubicación aproximada</b>, a Chrome le falta el permiso de la ubicación precisa (sección 2). Mientras, toque el mapa donde está el árbol.</p>
+      <p>En el mapa, los <b>puntos verdes</b> son los árboles ya registrados en esta jornada: sirven para no registrar dos veces el mismo. Al tocar uno, la app dice cuál es y deja verlo. Si están muy juntos, acerque el mapa con «+» o con dos dedos: se distinguen árboles a 3 m uno de otro.</p>
     </div>
   </div>
 
@@ -401,7 +405,7 @@
     <div>
       <h3>2. Los datos del árbol</h3>
       <ul>
-        <li><b>Especie</b>: escriba parte del nombre común o del científico y elíjala de la lista. Si no está, elija «Otra especie» y escriba su nombre en «Especifique la especie».</li>
+        <li><b>Especie</b>: escriba parte del nombre común o del científico y elíjala de la lista. Sale primero la que se llama como lo que escribió. Si no está, elija «Otra especie» y escriba su nombre en «Especifique la especie».</li>
         <li><b>Sitio de plantación</b>: «Suelo» o «Macetón». Empieza en «Suelo».</li>
         <li><b>Comentarios</b> (opcional): lo que convenga saber del sitio o del ejemplar.</li>
         <li><b>Fotografía</b> (opcional): <b>«Tomar foto»</b> abre la cámara; <b>«Galería»</b>, las fotos guardadas en el teléfono. Con una foto puesta, los mismos botones la cambian y el bote rojo la quita.</li>
@@ -833,6 +837,7 @@
   <table>
     <tr><th style="width: 68mm">Si…</th><th>Qué hacer</th></tr>
     <tr><td>El punto sale ámbar o rojo</td><td>Revise los ajustes del teléfono y despierte el GPS a cielo abierto (sección 2). Arrastre el punto hasta el árbol si hace falta.</td></tr>
+    <tr><td>Ve menos árboles de los que registró, o la pastilla dice «Incompleto»</td><td>No se perdieron ni hay que registrarlos otra vez: todavía no llegan del servidor. Aparecen solos cuando la señal alcance, o toque «Traer ahora» (sección 5).</td></tr>
     <tr><td>No hay señal</td><td>Siga registrando: todo se guarda en el teléfono y se envía solo (sección 5). No borre los datos del navegador.</td></tr>
     <tr><td>La pastilla dice que hay registros por enviar y ya hay señal</td><td>Tóquela y use «Enviar ahora».</td></tr>
     <tr><td>Una franja dice «El servidor no aceptó…»</td><td>Toque «Revisar» y decida qué hacer con cada cambio. Si no sabe, pregunte a su Coordinación.</td></tr>
@@ -847,6 +852,7 @@
     <tr><td>Ve la jornada que le pasaron, pero Nuevo registro sigue en otra</td><td>Abra la jornada en Jornadas (va en verde azulado) y toque «Registrar árbol», o use «Cambiar jornada» (sección 10).</td></tr>
     <tr><td>Nuevo registro dice que la Coordinación cerró su jornada y que sus árboles se enviarán cuando la reabra</td><td>Avísele. Al reabrirla, sus árboles se envían solos. No los registre otra vez (sección 10).</td></tr>
     <tr><td>Dice que ya no está en una jornada compartida</td><td>La Coordinación lo quitó. Lo que registró antes de esa hora se recibe; lo de después, páselo a otra jornada o elimínelo en «Revisar» (sección 10).</td></tr>
+    <tr><td>No lo deja entrar aunque su contraseña es correcta</td><td>Si falló cinco veces, espere 15 minutos sin intentar. Si sigue igual, avise a la Administración global con la hora y lo que dice la pantalla.</td></tr>
     <tr><td>Olvidó su contraseña o se bloqueó su cuenta</td><td>Pida a la Administración global una contraseña temporal nueva.</td></tr>
     <tr><td>Dice que el sistema se abrió en otra pestaña</td><td>Toque «Usar aquí» en la pestaña que quiere usar.</td></tr>
     <tr><td>Al entrar dice «El servidor se vació después de la prueba: se borró lo que guardaba este teléfono.»</td><td>Pasa una sola vez, cuando el servidor se deja en blanco después de la prueba en campo: lo que había en el teléfono era de prueba. Siga trabajando.</td></tr>

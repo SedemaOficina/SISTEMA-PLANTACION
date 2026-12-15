@@ -80,6 +80,22 @@ SRP.ref = {
     return otro || false;
   },
 
+  /* Qué tan cerca está una especie de lo escrito, para ordenar las que coinciden: primero la que se llama así, después
+     la que empieza así, y al final las que sólo lo tienen entre sus otros nombres. Con «pata de vaca» salía antes el
+     Duraznillo, que también se llama así en otros lados, y en campo se elegía el primero (15-12-2026) */
+  especieRango(e, q) {
+    const n = SRP.util.normalizar, nombre = n(e.nombre), cientifico = n(e.nombre_cientifico || '');
+    const empieza = t => t.startsWith(q) || t.split(/[^a-z0-9ñ]+/).some(p => p && p.startsWith(q)) || t.includes(' ' + q);
+    if (nombre === q) return 0;
+    if (nombre.startsWith(q)) return 1;
+    if (empieza(nombre)) return 2;
+    if (cientifico.startsWith(q)) return 3;
+    const otros = (e.otros_nombres_comunes || '').split(',').map(t => n(t.trim())).filter(Boolean);
+    if (otros.includes(q)) return 4;
+    if (otros.some(t => t.startsWith(q)) || empieza(cientifico)) return 5;
+    return 6;
+  },
+
   // Una especie se nombra igual en todas partes: común y científico, como viene en el catálogo
   textoEspecie(id) {
     const e = this.catalogoPorId[id];

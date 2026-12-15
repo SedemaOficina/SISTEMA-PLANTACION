@@ -2,14 +2,17 @@
 
    QUÉ SE QUEDA EN EL TELÉFONO Y QUÉ NO (S-11). En el teléfono: los catálogos, las cuentas que ve cada quien
    (sin correo, salvo la Administración global) y los parámetros, para trabajar sin señal, además de lo que aún
-   no se envía. Lo ya enviado —jornadas y árboles del alcance de cada quien— vive en el servidor: se trae al
-   entrar o al abrir con señal y se tiene sólo en memoria mientras la aplicación está abierta. Al cerrarla o al
-   cerrar sesión no queda nada, y un teléfono perdido no expone el historial.
+   no se envía y la jornada abierta donde registra, con los árboles que él registró en ella. Lo demás ya enviado
+   —jornadas y árboles del alcance de cada quien— vive en el servidor: se trae al entrar o al abrir con señal y se
+   tiene sólo en memoria mientras la aplicación está abierta. Al cerrarla o al cerrar sesión no queda nada, y un
+   teléfono perdido no expone el historial.
 
    CÓMO SE VE. El almacén (js/almacen.js) entrega lo enviado junto con lo del teléfono; si un registro está en
-   los dos lados, manda el del teléfono, que lleva lo que aún no se envía. Mientras no se tiene lo enviado:
-     · Registros y Jornadas enseñan sólo lo del teléfono, con una franja que dice por qué, y el total dice
-       «en este teléfono», o «Trayendo lo enviado del servidor…» mientras llega;
+   los dos lados, manda el del teléfono, que lleva lo que aún no se envía. Si lo enviado no llega, se vuelve a pedir
+   solo hasta que llegue (reintentar). Mientras no se tiene:
+     · Nuevo registro, Registros y Jornadas enseñan sólo lo del teléfono, con una franja que dice por qué y «Traer
+       ahora»; la cuenta de la jornada y el total dicen «en este teléfono», o que se está trayendo mientras llega;
+     · la pastilla de arriba no dice «Al día» (js/conexion.js);
      · Supervisión (Mi avance, para el cabo) y Fotografías, que se arman con lo enviado, enseñan sólo un aviso. */
 window.SRP = window.SRP || {};
 
@@ -19,10 +22,15 @@ SRP.remoto = {
   jornadas: new Map(),
   plantaciones: new Map(),
   PAGINA: 2000,
+  PAGINA_LENTA: 500,       // al reintentar, por tramos más chicos: cada uno tiene su propio tiempo (js/servidor.js)
   CLAVE_PARAMETROS: 'srp_parametros',
 
   activo() { return !!SRP.sesion && SRP.sesion.delServidor(); },
   listo() { return !this.activo() || this.estado === 'listo'; },
+  // Lo enviado no llegó: lo que se ve está incompleto
+  falta() { return this.activo() && !!SRP.sesion.usuario && (this.estado === 'sin-senal' || this.estado === 'error'); },
+  // Todavía viene en camino
+  viene() { return this.activo() && !!SRP.sesion.usuario && (this.estado === 'cargando' || this.estado === 'sin-cargar'); },
 
   /* ---------- Lo que se queda en el teléfono ---------- */
 
@@ -82,11 +90,11 @@ SRP.remoto = {
   /* Todas las páginas de una consulta del servidor. `cambios`: la marca de la vez anterior, para traer sólo lo que
      cambió desde entonces. De la primera página se toman la marca para la vez siguiente y, con `cambios`, las
      jornadas eliminadas y si hay que traer todo (servidor/src/modulos/srp/consultas.ts) */
-  async todo(ruta, cambios) {
+  async todo(ruta, cambios, pagina) {
     const filas = [], extra = cambios ? '&cambios=' + encodeURIComponent(cambios) : '';
     let despues = null, primera = null;
     do {
-      const r = await SRP.servidor.pedir('GET', ruta + '?limite=' + this.PAGINA + extra + (despues ? '&despues=' + encodeURIComponent(despues) : ''));
+      const r = await SRP.servidor.pedir('GET', ruta + '?limite=' + (pagina || this.PAGINA) + extra + (despues ? '&despues=' + encodeURIComponent(despues) : ''));
       if (!r.ok) return r;
       primera = primera || r.datos;
       filas.push(...r.datos.filas);
@@ -95,25 +103,84 @@ SRP.remoto = {
     return { ok: true, filas, marca: primera.marca || null, eliminadas: primera.eliminadas || [], completo: !!primera.completo };
   },
 
-  /* Trae las jornadas y los árboles del alcance de quien entró; dos llamadas seguidas no traen dos veces. `silencioso`,
-     con lo enviado ya a la vista: lo de antes se sigue viendo mientras llega y, si no llega, se queda */
-  async cargar(o = {}) {
-    if (!this.activo() || !SRP.sesion.usuario || this.estado === 'cargando' || this.buscando) return;
-    const silencioso = !!o.silencioso && this.estado === 'listo';
-    if (silencioso) { this.buscando = true; this.pintarAlDia(); } else this.cambiar('cargando');
-    const j = await this.todo('/jornadas');
-    const p = j.ok ? await this.todo('/plantaciones') : j;
+  /* Trae las jornadas y los árboles del alcance de quien entró; dos llamadas seguidas no traen dos veces: la segunda
+     espera a la primera. `deNuevo`, después de un cambio en el servidor (una carga masiva): si ya venía algo en camino
+     es de antes del cambio, así que se espera y se trae otra vez. `silencioso`, con lo enviado ya a la vista: lo de antes se sigue viendo mientras llega y, si
+     no llega, se queda. `reintento`: no llegó y se vuelve a pedir; las pantallas no cambian hasta que llegue */
+  cargar(o = {}) {
+    if (!this.activo() || !SRP.sesion.usuario) return Promise.resolve();
+    if (this.trayendo) return o.deNuevo ? this.trayendo.then(() => this.cargar({ silencioso: o.silencioso })) : this.trayendo;
+    if (this.buscando && !o.deNuevo) return Promise.resolve();
+    const p = this.traer(o);
+    this.trayendo = p;
+    const soltar = () => { if (this.trayendo === p) this.trayendo = null; };
+    p.then(soltar, soltar);
+    return p;
+  },
+  trayendo: null,   // la promesa de la descarga en curso
+  vez: 0,           // sube al cerrar sesión: lo que venía en camino para la cuenta anterior ya no se usa
+
+  async traer(o) {
+    const silencioso = !!o.silencioso && this.estado === 'listo', vez = this.vez;
+    const pagina = o.reintento ? this.PAGINA_LENTA : this.PAGINA;
+    if (silencioso) { this.buscando = true; this.pintarAlDia(); } else if (!(o.reintento && this.falta())) this.cambiar('cargando');
+    const j = await this.todo('/jornadas', null, pagina);
+    const p = j.ok ? await this.todo('/plantaciones', null, pagina) : j;
+    if (vez !== this.vez) return;   // cerró sesión mientras llegaba
     this.buscando = false;
-    if (!SRP.sesion.usuario) { this.vaciar(); return; }   // cerró sesión mientras llegaba
     if (!j.ok || !p.ok) {
-      if (silencioso) { this.fallo = true; this.pintarAlDia(); return; }
-      this.cambiar((j.ok ? p : j).sinRed ? 'sin-senal' : 'error'); return;
+      if (silencioso) { this.fallo = true; this.pintarAlDia(); } else this.noLlego(j.ok ? p : j);
+      return;
     }
     this.jornadas = new Map(j.filas.map(f => [f.id, f]));
     this.plantaciones = new Map(p.filas.map(f => [f.id, f]));
     this.puestoAlDia(j.marca);
-    await this.tomarLocales();
+    this.intentos = 0;
+    clearTimeout(this._reintento);
+    // Lo que llegó se ve aunque no se pueda guardar en el teléfono (sin espacio)
+    try { await this.tomarLocales(); } catch (e) { /* se guarda la próxima vez */ }
+    if (vez !== this.vez) return;
     if (silencioso) await this.llegoLoNuevo(); else this.cambiar('listo');
+  },
+
+  /* ---------- Si lo enviado no llegó, se vuelve a pedir ----------
+     Con señal débil la descarga puede fallar una vez al abrir. Antes se quedaba así hasta cerrar y volver a abrir la
+     aplicación, y quien registraba veía 1 árbol en lugar de 21 (reportes de campo del 15-12-2026). Ahora se pide otra
+     vez sola: cada REINTENTOS_MS mientras la aplicación está a la vista, al volver a ella, al volver la señal, después
+     de un envío que sí llegó y con «Traer ahora». Cada teléfono espera un poco distinto, para no pedir todos juntos */
+  REINTENTOS_MS: [10000, 20000, 40000, 60000],   // los siguientes, como el último
+  intentos: 0,
+  reintentando: false,
+
+  // `r`: la respuesta del servidor que no sirvió
+  noLlego(r) {
+    const estado = r.sinRed ? 'sin-senal' : 'error';
+    if (this.estado === estado) this.pintar(); else this.cambiar(estado);
+    this.programarReintento();
+  },
+
+  programarReintento() {
+    clearTimeout(this._reintento);
+    if (!this.falta()) return;
+    const ms = this.REINTENTOS_MS[Math.min(this.intentos, this.REINTENTOS_MS.length - 1)];
+    this._reintento = setTimeout(() => { if (!document.hidden) this.reintentar('reloj'); }, ms * (0.8 + Math.random() * 0.4));
+  },
+
+  // `motivo`: 'reloj', 'volver', 'senal', 'envio' o 'boton'
+  async reintentar(motivo) {
+    if (!this.falta() || this.reintentando) return;
+    const vez = this.vez;
+    this.reintentando = true;
+    this.intentos++;
+    this.pintar();
+    // Si al abrir tampoco se pudo confirmar la sesión, se empieza por ahí: después trae lo enviado
+    try { await (SRP.sesion.confirmada ? this.cargar({ reintento: true }) : SRP.sesion.confirmar({ reintento: true })); }
+    finally { if (vez === this.vez) this.reintentando = false; }
+    if (vez !== this.vez) return;
+    this.pintar();
+    if (motivo !== 'boton') return;
+    if (this.falta()) SRP.util.anunciar('Todavía no llega lo enviado: ' + (this.estado === 'sin-senal' ? 'la señal no alcanza' : 'el servidor no respondió bien') + '. Se seguirá intentando solo.', 'aviso');
+    else if (this.estado === 'listo') SRP.util.anunciar('Ya se ve todo lo enviado.', 'exito');
   },
 
   /* ---------- Lo enviado, al día ----------
@@ -151,11 +218,12 @@ SRP.remoto = {
       if (motivo === 'boton') this.decirResultado(true);
       return;
     }
+    const vez = this.vez;
     this.buscando = true; this.pintarAlDia();
     const j = await this.todo('/jornadas', this.marca);
     const p = j.ok ? await this.todo('/plantaciones', this.marca) : j;
+    if (vez !== this.vez) return;   // cerró sesión mientras llegaba
     this.buscando = false;
-    if (!SRP.sesion.usuario) return;
     if (!j.ok || !p.ok) {
       this.fallo = true; this.pintarAlDia();
       if (motivo === 'boton') SRP.util.anunciar(j.sinRed || p.sinRed ? 'Sin señal: no se pudo buscar lo nuevo. Se intentará otra vez.' : 'El servidor no respondió. Intente en unos minutos.', 'aviso');
@@ -173,7 +241,10 @@ SRP.remoto = {
     arboles.forEach(f => this.plantaciones.set(f.id, f));
     this.puestoAlDia(j.marca || this.marca);
     if (nuevas) {
-      await this.tomarLocales(jornadas.map(f => f.id));
+      try {
+        await this.tomarLocales(jornadas.map(f => f.id));
+        if (eliminadas.length) await this.soltarEliminadas(eliminadas);
+      } catch (e) { /* sin espacio: lo que llegó se ve de todos modos */ }
       await this.llegoLoNuevo();
     } else {
       this.pintarAlDia();
@@ -187,7 +258,7 @@ SRP.remoto = {
   // Con lo que llegó: los avisos de relevo y de jornada compartida, y lo que se ve vuelve a pintarse
   async llegoLoNuevo() {
     this.pintarAlDia();
-    if (SRP.sesion.usuario && SRP.activa) await SRP.activa.alLlegarLoEnviado();
+    if (SRP.sesion.usuario && SRP.activa) { await SRP.activa.alLlegarLoEnviado(); await SRP.activa.refrescarCuenta(); }
     await this.repintar();
   },
 
@@ -205,10 +276,14 @@ SRP.remoto = {
   vigilar() {
     setInterval(() => { if (!document.hidden && this.automatico()) this.novedades('reloj'); }, SRP.CONFIG.ACTUALIZAR_MS);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && this.alDiaEn && Date.now() - Date.parse(this.alDiaEn) > this.VOLVER_MS) this.novedades('volver');
+      if (document.hidden) return;
+      if (this.falta()) this.reintentar('volver');
+      else if (this.alDiaEn && Date.now() - Date.parse(this.alDiaEn) > this.VOLVER_MS) this.novedades('volver');
     });
-    window.addEventListener('online', () => { if (this.fallo) this.novedades('senal'); });
+    window.addEventListener('online', () => { if (this.falta()) this.reintentar('senal'); else if (this.fallo) this.novedades('senal'); });
+    window.addEventListener('offline', () => this.pintar());
     document.querySelectorAll('.al-dia-boton').forEach(b => b.addEventListener('click', () => this.novedades('boton')));
+    document.querySelectorAll('.franja-remoto-boton').forEach(b => b.addEventListener('click', () => this.reintentar('boton')));
   },
 
   // La franja de Registros y Jornadas: a qué hora se trajo lo de los demás, y «Actualizar»
@@ -236,16 +311,38 @@ SRP.remoto = {
       const f = this.jornadas.get(local.id);
       if (f && (!ids || ids.includes(local.id)) && !SRP.cola.de(local.id).length) await SRP.almacen.ponerLocal('jornadas', f);
     }
-    /* La jornada abierta donde registra sin ser su titular —cabo de apoyo vigente o cabo del relevo— se guarda en el
-       teléfono: si la aplicación se cierra sin señal, sigue en Nuevo registro. Sólo la jornada, sin los árboles de los
-       demás; js/cola.js limpiar() la suelta cuando ya no registra en ella */
+    /* La jornada abierta donde registra —la suya aunque la iniciara en otro teléfono, la compartida donde es cabo de
+       apoyo vigente o la que recibió en relevo— se guarda en el teléfono: si la aplicación se cierra sin señal, sigue en
+       Nuevo registro. Con ella van los árboles que él registró, también los de otro teléfono con su cuenta: así la
+       cuenta no baja al reabrir sin lo enviado. Los de los demás no; js/cola.js limpiar() la suelta cuando ya no
+       registra en ella */
     const u = SRP.sesion.usuario;
     if (!u) return;
-    for (const f of this.jornadas.values()) {
-      if (ids && !ids.includes(f.id)) continue;
-      if (f.estatus !== 'abierta' || f.cabo_id === u.id || !(f.relevo_id === u.id || SRP.permisos.apoyoVigente(f, u.id))) continue;
-      if (!(await SRP.almacen.unoLocal('jornadas', f.id))) await SRP.almacen.ponerLocal('jornadas', f);
+    const abiertas = new Set([...this.jornadas.values()].filter(f => f.estatus === 'abierta' && (SRP.activa.capturista(f) === u.id || SRP.permisos.apoyoVigente(f, u.id))).map(f => f.id));
+    for (const id of abiertas) {
+      if (!(await SRP.almacen.unoLocal('jornadas', id))) await SRP.almacen.ponerLocal('jornadas', this.jornadas.get(id));
     }
+    // Los árboles que el teléfono guarda toman lo que cambió en el servidor, si nada suyo espera envío, y entran los que faltan
+    const locales = new Map((await SRP.almacen.todosLocales('plantaciones')).map(r => [r.id, r])), poner = [];
+    for (const f of this.plantaciones.values()) {
+      const local = locales.get(f.id);
+      if (local ? SRP.cola.version('plantaciones', local) !== SRP.cola.version('plantaciones', f) && !SRP.cola.de(f.id).length
+        : f.estatus === 'activo' && f.cabo_id === u.id && abiertas.has(f.jornada_id)) poner.push(local ? SRP.cola.conFoto(f, local) : f);
+    }
+    // Si cerró sesión mientras tanto, ya no se guarda nada suyo
+    if (poner.length && SRP.sesion.usuario === u) await SRP.almacen.ponerLocales('plantaciones', poner);
+  },
+
+  // Una jornada que se eliminó en otro teléfono sale de éste, si nada suyo espera envío; si era la activa, se elige otra
+  async soltarEliminadas(ids) {
+    const arboles = await SRP.almacen.todosLocales('plantaciones');
+    const fuera = [];
+    for (const id of ids) {
+      if (SRP.cola.de(id).length || arboles.some(r => r.jornada_id === id)) continue;
+      if (await SRP.almacen.unoLocal('jornadas', id)) fuera.push(id);
+      if (SRP.activa.jornada && SRP.activa.jornada.id === id) SRP.activa.jornada = null;
+    }
+    if (fuera.length) await SRP.almacen.quitarLocales({ jornadas: fuera });
   },
 
   /* Una jornada al día, sin traer todo: ella y los árboles que se ven de ella (GET /jornadas/:id). La Coordinación la
@@ -266,6 +363,9 @@ SRP.remoto = {
     this.jornadas = new Map();
     this.plantaciones = new Map();
     this.estado = 'sin-cargar';
+    this.vez++;
+    clearTimeout(this._reintento);
+    Object.assign(this, { trayendo: null, reintentando: false, intentos: 0 });
     Object.assign(this, { marca: null, alDiaEn: null, buscando: false, fallo: false, repintarPendiente: false });
     this.pintar();
   },
@@ -289,7 +389,9 @@ SRP.remoto = {
     this.estado = estado;
     this.pintar();
     // Una jornada que vive en el servidor —compartida o recibida en relevo— se toma y se avisa al llegar
-    if (estado === 'listo' && SRP.sesion.usuario && SRP.activa) SRP.activa.alLlegarLoEnviado();
+    if (estado === 'listo' && SRP.sesion.usuario && SRP.activa) SRP.activa.alLlegarLoEnviado().then(() => SRP.activa.refrescarCuenta());
+    else if (SRP.sesion.usuario && SRP.activa) SRP.activa.refrescarCuenta();
+    if (SRP.conexion && SRP.almacen.db) SRP.conexion.refrescar();
     // Lo que se ve se vuelve a pintar con lo que llegó o con lo que falta
     const v = SRP.app && SRP.app.vista;
     if (SRP.sesion.usuario && ['registros', 'jornadas', 'supervision', 'galeria'].includes(v)) SRP.app.mostrarVista(v, true);
@@ -304,21 +406,30 @@ SRP.remoto = {
 
   // Las franjas de Registros y Jornadas, y el aviso de Supervisión y Fotografías
   pintar() {
-    const falta = this.activo() && !!SRP.sesion.usuario && (this.estado === 'sin-senal' || this.estado === 'error');
-    const cargando = this.activo() && !!SRP.sesion.usuario && (this.estado === 'cargando' || this.estado === 'sin-cargar');
+    const falta = this.falta(), cargando = this.viene();
     const sinSenal = this.estado === 'sin-senal';
-    document.querySelectorAll('.franja-remoto').forEach(f => {
-      f.hidden = !falta;
-      if (!falta) return;
-      f.querySelector('.franja-remoto-rotulo').textContent = sinSenal ? 'Sin señal' : 'No se pudo traer lo enviado';
-      f.querySelector('.franja-remoto-texto').textContent = sinSenal
-        ? 'Sólo puede ver y corregir lo que aún no se envía. Lo ya enviado aparece cuando vuelve la señal.'
-        : 'No se pudo traer lo enviado del servidor; inténtelo más tarde. Mientras, sólo puede ver y corregir lo que aún no se envía.';
+    document.querySelectorAll('.franja-remoto[data-remoto]').forEach(f => {
+      /* En Nuevo registro, y en la guía que abre la pastilla, lo que importa es que no se perdió nada y que puede seguir;
+         en las listas, qué se ve mientras. Sin conexión es lo normal en campo y la pastilla ya lo dice: ahí no se repite */
+      const enRegistrar = f.dataset.remoto !== 'registros' && f.dataset.remoto !== 'jornadas';
+      f.hidden = !falta || (enRegistrar && !SRP.conexion.enLinea());
+      if (f.hidden) return;
+      const texto = enRegistrar ? 'Se ven sólo los árboles que guarda este teléfono. Los demás que ya envió no se perdieron: están en el servidor y aparecen solos en cuanto lleguen. Puede seguir registrando.'
+        : 'Se ve sólo lo que guarda este teléfono: lo que aún no se envía y la jornada que tiene abierta. ' + (sinSenal ? 'Lo demás está en el servidor y aparece solo cuando la señal alcance.'
+          : 'Lo demás está en el servidor, que no respondió bien; se sigue pidiendo solo.');
+      // El mismo texto no se vuelve a escribir: el lector de pantalla lo repetiría en cada intento
+      const poner = (n, t) => { if (n.textContent !== t) n.textContent = t; };
+      poner(f.querySelector('.franja-remoto-rotulo'), enRegistrar ? 'Todavía no llega lo enviado' : sinSenal ? 'Sin señal' : 'No se pudo traer lo enviado');
+      poner(f.querySelector('.franja-remoto-texto'), texto);
+      const b = f.querySelector('.franja-remoto-boton');
+      b.disabled = this.reintentando;
+      b.setAttribute('aria-busy', String(this.reintentando));
+      b.innerHTML = SRP.ICONOS.svg('regenerar', 'chico') + '<span>' + (this.reintentando ? 'Trayendo…' : 'Traer ahora') + '</span>';
     });
     const cabo = SRP.sesion.usuario && SRP.permisos.de(SRP.sesion.usuario).alcance === 'propios';
-    [['supervision', cabo ? 'Mi avance se arma con lo que ya envió, y eso vive en el servidor. Vuelva a abrirlo cuando tenga señal. Lo de hoy que aún no se envía está en Mis registros.'
-      : 'Supervisión se arma con lo enviado, y eso vive en el servidor. Vuelva a abrirla cuando tenga señal.'],
-     ['galeria', 'Las fotografías de lo enviado viven en el servidor. Vuelva a abrir Fotografías cuando tenga señal.']].forEach(([vista, texto]) => {
+    [['supervision', cabo ? 'Mi avance se arma con lo que ya envió, y eso vive en el servidor. Aparece solo cuando la señal alcance. Lo de hoy que aún no se envía está en Mis registros.'
+      : 'Supervisión se arma con lo enviado, y eso vive en el servidor. Aparece sola cuando la señal alcance.'],
+     ['galeria', 'Las fotografías de lo enviado viven en el servidor. Aparecen solas cuando la señal alcance.']].forEach(([vista, texto]) => {
       const v = document.getElementById('vista-' + vista), aviso = document.getElementById(vista + '-remoto');
       if (!v || !aviso) return;
       v.classList.toggle('vista-sin-remoto', falta || cargando);
@@ -326,7 +437,7 @@ SRP.remoto = {
       if (aviso.hidden) return;
       aviso.querySelector('.vacio-icono').innerHTML = SRP.ICONOS.svg(cargando ? 'reloj' : sinSenal ? 'sinSenal' : 'info', 'grande');
       aviso.querySelector('.vacio-titulo').textContent = cargando ? 'Trayendo lo enviado del servidor…' : sinSenal ? 'Sin señal' : 'No se pudo traer lo enviado';
-      aviso.querySelector('.vacio-texto').textContent = cargando ? '' : sinSenal ? texto : 'El servidor no respondió. Inténtelo más tarde.';
+      aviso.querySelector('.vacio-texto').textContent = cargando ? '' : sinSenal ? texto : 'El servidor no respondió bien; se sigue intentando solo.';
     });
     this.pintarAlDia();
   }

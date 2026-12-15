@@ -68,6 +68,9 @@ SRP.mapa = {
     // El centro de la mira marca la coordenada exacta: el anclaje va en él
     this.icono = L.divIcon({ className: 'pin', html: this.ICONO_SVG, iconSize: [44, 44], iconAnchor: [22, 22] });
     this.mapa.on('click', (e) => this.alTocar(e.latlng));
+    // Si la persona mueve o acerca el mapa mientras el GPS afina, se respeta (encuadrarGps)
+    this.mapa.on('dragstart', () => { this.arrastrado = true; });
+    this.mapa.on('zoomstart', () => { if (!this.encuadrando) this.acercado = true; });
     this.capaPlantados = L.layerGroup().addTo(this.mapa);
     const ver = document.getElementById('btn-plantado-ver');
     ver.innerHTML = SRP.ICONOS.svg('ver', 'chico') + '<span>Ver</span>';
@@ -116,7 +119,7 @@ SRP.mapa = {
     m.attributionControl.setPrefix(this.PREFIJO + ' | ' + (sesion || libre ? c.GOOGLE.CREDITO_PROVEEDOR : c.CREDITO_ESRI));
     const defs = sesion ? [this.capaGoogle(sesion)] : libre ? [libre] : (tipo === 'calles' ? c.CAPAS_CALLES : c.CAPAS);
     reg.capas = defs.map(def => {
-      const capa = L.tileLayer(def.url, Object.assign({ attribution: def.atribucion, maxZoom: c.ZOOM_MAX }, def.opciones || {}, reg.op.capa || {}));
+      const capa = L.tileLayer(def.url, Object.assign({ attribution: def.atribucion, maxZoom: c.ZOOM_MAX, maxNativeZoom: sesion || libre ? c.GOOGLE.ZOOM_NATIVO : c.ZOOM_NATIVO }, def.opciones || {}, reg.op.capa || {}));
       if (def.base && reg.op.alCrearBase) reg.op.alCrearBase(capa);
       return capa.addTo(m);
     });
@@ -318,7 +321,7 @@ SRP.mapa = {
         // Con el mapa escondido no hay qué encuadrar: se hará la próxima vez que se pinte a la vista
         if (this.lat !== null || document.getElementById('mapa').offsetParent === null) return;
         this.mapa.invalidateSize();
-        this.mapa.fitBounds(L.latLngBounds(puntos), { padding: [40, 40], maxZoom: SRP.CONFIG.MAPA.ZOOM_MAX, animate: false });
+        this.mapa.fitBounds(L.latLngBounds(puntos), { padding: [40, 40], maxZoom: SRP.CONFIG.MAPA.ZOOM_ENCUADRE, animate: false });
         this.jornadaVista = jornadaId || null;
       }, 80);
     }
@@ -339,12 +342,15 @@ SRP.mapa = {
     if (!caja) return;
     const n = Object.keys(this.plantados).length;
     caja.hidden = !n;
-    const p = this.plantados[this.elegido], esc = SRP.util.escapar;
+    const p = this.plantados[this.elegido], esc = SRP.util.escapar, arboles = n === 1 ? '1 árbol' : n + ' árboles';
+    // Mientras lo enviado no llega, se dice que son los de este teléfono (js/remoto.js)
+    const cuantos = SRP.remoto.falta() ? arboles + ' de esta jornada en este teléfono.'
+      : arboles + (n === 1 ? ' ya registrado' : ' ya registrados') + ' en esta jornada' + (SRP.remoto.viene() ? '; trayendo los demás ya enviados…' : '.');
     document.getElementById('btn-plantado-ver').hidden = !p;
     document.getElementById('mapa-plantados-texto').innerHTML = p
       ? '<i class="punto-muestra" data-tono="' + (p.registro.sustituye_id ? 'sust' : 'ok') + '" aria-hidden="true"></i><span><strong>' + esc(SRP.ref.especieDe(p.registro).comun) + '</strong>' + (SRP.folio.valido(p.registro.folio) ? ' · ' + esc(p.registro.folio) : '') +
         ' · plantado el ' + esc(SRP.util.formatearFecha(p.registro.fecha_plantacion)) + (p.registro.sustituye_id ? ' · sustituto' : '') + '</span>'
-      : '<i class="punto-muestra" data-tono="ok" aria-hidden="true"></i><span>' + (n === 1 ? '1 árbol ya registrado en esta jornada' : n + ' árboles ya registrados en esta jornada') + '. Toque un punto para ver cuál es.</span>';
+      : '<i class="punto-muestra" data-tono="ok" aria-hidden="true"></i><span>' + cuantos + ' Toque un punto para ver cuál es.</span>';
   },
 
   // Renglón de avisos bajo la precisión: cada tipo se pone o se quita sin borrar los demás
@@ -443,7 +449,7 @@ SRP.mapa = {
   },
 
   /* Coloca el punto y deja constancia de cómo llegó ahí.
-     `op`: { origen, precision, centrar }. El origen es obligatorio en la práctica: sin él el
+     `op`: { origen, precision, centrar, seguir }. El origen es obligatorio en la práctica: sin él el
      registro no puede decir de dónde salió su coordenada. Devuelve false si cae fuera del ámbito. */
   colocar(lat, lng, mensaje, op) {
     op = op || {};
@@ -476,6 +482,7 @@ SRP.mapa = {
         this.marcador.setLatLng([this.lat, this.lng]);
       }
       if (op.centrar) this.mapa.setView([this.lat, this.lng], Math.max(this.mapa.getZoom(), SRP.CONFIG.MAPA.ZOOM_PUNTO));
+      if (op.seguir) this.encuadrarGps(this.precision);
     }
     // Sin la coordenada: la franja dice qué pasó, y el dato vive en su campo del formulario.
     // Con GPS la franja es la insignia de precisión; en cualquier otro caso el margen se borra
@@ -488,10 +495,25 @@ SRP.mapa = {
     return true;
   },
 
+  /* EL MAPA SIGUE AL PUNTO DEL GPS. Cada lectura mejor puede mover el punto decenas de metros: si el mapa se queda en la
+     primera, el punto sale de la pantalla y parece que el GPS «lo mandó lejos» (reportes de campo del 15-12-2026). Con
+     una lectura que sirve se acerca a ZOOM_GPS. Si la persona arrastró el mapa, ya no se mueve; si sólo lo acercó o lo
+     alejó, se conserva su acercamiento y el mapa se mueve nada más cuando el punto queda fuera de la vista */
+  arrastrado: false, acercado: false, encuadrando: false,
+  encuadrarGps(m) {
+    if (!this.mapa || this.lat === null || this.arrastrado) return;
+    const c = SRP.CONFIG.MAPA, punto = [this.lat, this.lng];
+    if (this.acercado && this.mapa.getBounds().pad(-0.15).contains(punto)) return;
+    const z = this.acercado ? this.mapa.getZoom() : Math.max(this.mapa.getZoom(), m != null && m <= c.PRECISION_ACEPTABLE_M ? c.ZOOM_GPS : c.ZOOM_PUNTO);
+    this.encuadrando = true;
+    try { this.mapa.setView(punto, z, { animate: false }); } finally { this.encuadrando = false; }
+  },
+
   /* EL GPS SE AFINA. Una sola lectura puede ser de ±80 m. El punto aparece con la primera y el
      GPS se sigue escuchando hasta GPS_AFINAR_MS: cada lectura más precisa mueve el punto; una peor
      no. Se detiene al llegar a «buena», al vencer el tiempo, al revisar o guardar, o en cuanto la
-     persona coloca el punto a mano. */
+     persona coloca el punto a mano. Una ubicación aproximada (PRECISION_APROXIMADA_M) no coloca el
+     árbol: se sigue esperando al GPS y, si no llega, se dice cómo darle al navegador la precisa. */
   ubicar() {
     if (!navigator.geolocation) {
       this.estado('Este teléfono no ofrece ubicación. Toque el mapa o capture coordenadas.', 'alerta');
@@ -500,21 +522,34 @@ SRP.mapa = {
     this.detenerAfinado();
     this.estado('Obteniendo su ubicación…');
     this.marcarBuscando(true);
-    const c = SRP.CONFIG.MAPA;
-    let mejor = null;
+    this.arrastrado = false; this.acercado = false;
+    const c = SRP.CONFIG.MAPA, tope = Math.max(c.PRECISION_APROXIMADA_M, c.PRECISION_ACEPTABLE_M);
+    let mejor = null, aproximada = null;
     const lectura = (pos) => {
       const acc = pos.coords.accuracy;
+      if (mejor === null && acc > tope) {
+        // Sin colocar el árbol, el mapa se acerca a la zona: sirve para tocar dónde está
+        if (aproximada === null && this.mapa && SRP.derivacion.dentroDelAmbito(pos.coords.latitude, pos.coords.longitude)) {
+          this.encuadrando = true;
+          try { this.mapa.setView([pos.coords.latitude, pos.coords.longitude], Math.max(this.mapa.getZoom(), 15), { animate: false }); } finally { this.encuadrando = false; }
+        }
+        aproximada = Math.round(acc);
+        this.estado('El teléfono dio una ubicación aproximada (±' + aproximada.toLocaleString('es-MX') + ' m), que no sirve para el árbol. Esperando al GPS…');
+        return;
+      }
       if (mejor !== null && !(acc < mejor)) return;
       const primera = mejor === null;
       mejor = acc;
       if (primera) this.marcarBuscando(false);
-      this.colocar(pos.coords.latitude, pos.coords.longitude, 'Ubicación obtenida.', { origen: 'gps', precision: acc, centrar: primera });
+      this.colocar(pos.coords.latitude, pos.coords.longitude, 'Ubicación obtenida.', { origen: 'gps', precision: acc, seguir: true });
       if (acc <= c.PRECISION_BUENA_M) this.detenerAfinado();
     };
     const error = (err) => {
       // Con punto ya puesto, una falla pasajera (sin señal un momento, tiempo agotado) no detiene la
       // escucha: el GPS la reporta y sigue; sólo quitar el permiso la termina
       if (mejor !== null) { if (err.code === 1) this.detenerAfinado(); return; }
+      // Con una aproximada se sigue esperando al GPS hasta que se acabe el tiempo
+      if (aproximada !== null && err.code !== 1) return;
       this.detenerAfinado();
       this.marcarBuscando(false);
       const motivo = err.code === 1 ? 'no se concedió el permiso de ubicación'
@@ -524,7 +559,13 @@ SRP.mapa = {
     this.vigilancia = navigator.geolocation.watchPosition(lectura, error, { enableHighAccuracy: true, timeout: c.GPS_ESPERA_MS, maximumAge: 0 });
     // Si no llega ninguna lectura, el tiempo de espera de la primera decide; si ya llegó, se afina hasta aquí
     this.inicioAfinado = Date.now();
-    this.finAfinado = setTimeout(() => { if (mejor !== null) this.detenerAfinado(true); }, c.GPS_AFINAR_MS);
+    this.finAfinado = setTimeout(() => {
+      if (mejor !== null) { this.detenerAfinado(true); return; }
+      if (aproximada === null) return;
+      this.detenerAfinado();
+      this.marcarBuscando(false);
+      this.estado('El teléfono sólo da una ubicación aproximada (±' + aproximada.toLocaleString('es-MX') + ' m). En los ajustes del teléfono, dé al navegador la ubicación precisa, o toque el mapa donde está el árbol.', 'alerta');
+    }, c.GPS_AFINAR_MS);
     // La cuenta de los segundos que faltan, cada segundo, aunque no llegue otra lectura
     this.relojAfinado = setInterval(() => { const s = document.querySelector('#mapa-estado [data-faltan]'); if (s) s.textContent = this.faltanAfinado(); }, 1000);
   },

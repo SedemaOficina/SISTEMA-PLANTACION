@@ -147,7 +147,7 @@ SRP.conexion = {
 
   /* La pastilla con el envío, real o simulado: en lugar de cuántos guarda el teléfono, cuántos
      esperan envío: árboles y, con datos reales, jornadas con un cambio por enviar. «Al día» cuando no
-     queda nada; rojo cuando hay atraso (días anteriores o pasada la hora de cierre) o cuando algo no
+     queda nada y lo enviado ya llegó; «Incompleto», en dorado, si no ha llegado; rojo cuando hay atraso (días anteriores o pasada la hora de cierre) o cuando algo no
      sale aunque hay conexión; «Enviando 3…» mientras dura el envío. */
   async refrescarEnvio(ind, con) {
     const simulado = SRP.envio.simulado();
@@ -155,6 +155,9 @@ SRP.conexion = {
     const pend = p && p.lista, n = p === null ? null : p.total;
     const enviando = SRP.envio.enCurso;
     const atraso = SRP.envio.atraso(pend) || (con && SRP.envio.real() && SRP.cola.atorada());
+    /* Nada por enviar no basta para «Al día»: si lo enviado no ha llegado, lo que se ve está incompleto. Sin conexión es
+       lo normal y se queda como estaba */
+    const falta = con && SRP.remoto.falta(), viene = con && SRP.remoto.viene();
     let texto, etiqueta;
     if (enviando) {
       texto = 'Enviando ' + enviando + '…';
@@ -162,14 +165,14 @@ SRP.conexion = {
     } else {
       // «Al día» con un servidor simulado no es «enviado»: en pantallas anchas lo dice; en el
       // teléfono lo dicen la banda de datos ficticios, la etiqueta accesible y la guía
-      const cuenta = n === null ? '' : n === 0 ? ' · Al día' + (simulado ? '<span class="cx-palabra"> (simulado)</span>' : '') : ' · ' + n + '<span class="cx-palabra"> por enviar</span>';
+      const cuenta = n === null ? '' : n === 0 ? (falta ? ' · Incompleto' : viene ? ' · Trayendo…' : ' · Al día' + (simulado ? '<span class="cx-palabra"> (simulado)</span>' : '')) : ' · ' + n + '<span class="cx-palabra"> por enviar</span>';
       texto = (con ? 'Con conexión' : 'Sin conexión') + cuenta;
       etiqueta = (con ? 'Con conexión' : 'Sin conexión, puede seguir registrando') +
         (n === null ? '' : n === 0 ? ', todo enviado al servidor' + (simulado ? ' simulado' : '') : ', ' + SRP.envio.textoPendientes(p) + ' por enviar') +
-        (atraso ? ', con atraso' : '');
+        (atraso ? ', con atraso' : '') + (falta ? '. Lo que ya envió todavía no llega a este teléfono' : '');
     }
     ind.innerHTML = SRP.ICONOS.svg(con ? 'senal' : 'sinSenal', 'medio') + '<span>' + texto + '</span>';
-    ind.dataset.estado = enviando ? 'enviando' : atraso ? 'atraso' : con ? 'con' : 'sin';
+    ind.dataset.estado = enviando ? 'enviando' : atraso ? 'atraso' : falta ? 'falta' : con ? 'con' : 'sin';
     ind.setAttribute('aria-label', etiqueta + '. Abrir la guía de qué hacer sin internet');
   },
 

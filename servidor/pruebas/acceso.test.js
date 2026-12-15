@@ -87,7 +87,7 @@ test('sin sesión no se entra a nada, y la respuesta no se guarda en cachés', a
 test('una cuenta que no existe y una contraseña equivocada responden lo mismo', async () => {
   const a = await cliente().pedir('POST', '/acceso/entrar', { correo: 'nadie.prueba.x@ejemplo.local', contrasena: 'Lo que sea 123' });
   const b = await cliente().pedir('POST', '/acceso/entrar', { correo: ADMIN.correo, contrasena: 'Equivocada 123' });
-  assert.deepEqual([a.estado, a.datos], [401, { codigo: 'INCORRECTO', mensaje: 'Correo o contraseña incorrectos. Si son correctos y no puede entrar, consulte a la Administración global.' }]);
+  assert.deepEqual([a.estado, a.datos], [401, { codigo: 'INCORRECTO', mensaje: 'Correo o contraseña incorrectos. Con 3 intentos fallidos la cuenta espera 15 minutos, aunque después escriba la contraseña correcta. Si no puede entrar, consulte a la Administración global.' }]);
   assert.deepEqual([b.estado, b.datos], [a.estado, a.datos]);
 });
 
@@ -116,7 +116,7 @@ test('toda entrada fallida responde igual: desactivada, bloqueada o de instituci
   } finally {
     await admin.query("UPDATE srp.instituciones SET activo = true WHERE id = 'o-prueba-acceso'");
   }
-  for (const r of resultados) assert.deepEqual(r, [401, { codigo: 'INCORRECTO', mensaje: 'Correo o contraseña incorrectos. Si son correctos y no puede entrar, consulte a la Administración global.' }]);
+  for (const r of resultados) assert.deepEqual(r, [401, { codigo: 'INCORRECTO', mensaje: 'Correo o contraseña incorrectos. Con 3 intentos fallidos la cuenta espera 15 minutos, aunque después escriba la contraseña correcta. Si no puede entrar, consulte a la Administración global.' }]);
 });
 
 test('al entrar, la cookie es sólo HTTP, del mismo sitio y sólo para la API; al salir, la sesión se cierra', async () => {

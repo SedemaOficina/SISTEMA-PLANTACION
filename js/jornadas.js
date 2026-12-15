@@ -1015,11 +1015,11 @@ SRP.jornadas = {
     const c = SRP.CONFIG.MAPA;
     if (!this.mapa) {
       /* Los árboles de una jornada están a pocos metros y al zoom máximo del proveedor (19) los
-         pines se enciman. El mapa deja acercar hasta ZOOM_JORNADA escalando la imagen. */
-      this.mapa = L.map('jornada-mapa', { center: c.CENTRO, zoom: c.ZOOM_INICIAL, minZoom: c.ZOOM_MIN, maxZoom: c.ZOOM_JORNADA,
+         pines se enciman. El mapa deja acercar hasta ZOOM_MAX. */
+      this.mapa = L.map('jornada-mapa', { center: c.CENTRO, zoom: c.ZOOM_INICIAL, minZoom: c.ZOOM_MIN, maxZoom: c.ZOOM_MAX,
         maxBounds: c.LIMITES, maxBoundsViscosity: 1, gestureHandling: true });
       SRP.mapa.ponerCredito(this.mapa);   // el mismo crédito en todos los mapas
-      SRP.mapa.ponerBase(this.mapa, { capa: { maxZoom: c.ZOOM_JORNADA, maxNativeZoom: c.ZOOM_MAX } });
+      SRP.mapa.ponerBase(this.mapa);
       this.capaPuntos = L.layerGroup().addTo(this.mapa);
       // Los polígonos de la colonia de la jornada y de las colonias donde cayeron sus árboles, cada uno con el color de su prioridad; un botón sobre el mapa los apaga
       SRP.prioritarias.control(() => this.mapa, { grupo: 'campo', simple: true, leyenda: this.el('jornada-simbologia'),
@@ -1049,7 +1049,7 @@ SRP.jornadas = {
       if (encuadrar && regs.length) {
         if (regs.length === 1) this.mapa.setView([regs[0].lat, regs[0].lng], c.ZOOM_PUNTO);
         // Más margen arriba a la izquierda: ahí van los botones de acercar y tapaban el punto de la orilla
-        else this.mapa.fitBounds(L.latLngBounds(regs.map(r => [r.lat, r.lng])), { paddingTopLeft: [56, 44], paddingBottomRight: [32, 32], maxZoom: c.ZOOM_JORNADA - 1 });
+        else this.mapa.fitBounds(L.latLngBounds(regs.map(r => [r.lat, r.lng])), { paddingTopLeft: [56, 44], paddingBottomRight: [32, 32], maxZoom: c.ZOOM_MAX - 1 });
       }
     }, 60);
   },
@@ -1565,6 +1565,10 @@ SRP.jornadas = {
      los de un cabo de apoyo */
   async irAlReporte() {
     if (!this.jornada || this.jornada.estatus !== 'cerrada') return;
+    // Si lo enviado no ha llegado, se pide al menos esta jornada: el reporte lleva todos sus árboles, o se dice que no
+    if (!SRP.remoto.listo() && !(await SRP.remoto.alDia(this.jornada.id))) {
+      SRP.util.anunciar('El reporte sale sólo con los árboles que guarda este teléfono: los ya enviados no han llegado del servidor.', 'aviso');
+    }
     await this.pintarLista(true);
     const j = this._todas.find(x => x.clave === this.jornada.clave) || this.jornada;
     this.jornada = j;

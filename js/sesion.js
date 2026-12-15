@@ -15,6 +15,7 @@ window.SRP = window.SRP || {};
 SRP.sesion = {
   usuario: null,
   temporal: null,   // { cuenta, actual }: entró con una contraseña temporal y todavía no escribe la suya
+  confirmada: false,   // el servidor ya reconoció la sesión desde que se abrió la aplicación
   sello: null,      // el sello de los datos del servidor que conoce este teléfono, del almacén
 
   delServidor() { return SRP.CONFIG.AUTENTICACION.PROVEEDOR === 'servidor'; },
@@ -37,19 +38,20 @@ SRP.sesion = {
   // Sale de la sesión en este dispositivo; lo capturado se queda en el almacén y lo enviado se suelta
   olvidar() {
     this.usuario = null;
+    this.confirmada = false;
     SRP.remoto.vaciar();
     try { localStorage.removeItem(SRP.CONFIG.CLAVE_SESION); } catch (e) { /* nada que borrar */ }
   },
 
   // «Cerrar sesión» para todos; «Cambiar de perfil» (sólo pruebas) también pasa por aquí
   cerrar() {
-    // El servicio cierra la suya; sin señal, vence sola. La jornada de otro titular que se guardaba, se suelta
-    if (this.delServidor() && this.usuario) { SRP.servidor.pedir('POST', '/acceso/salir'); SRP.cola.soltarAjenas(this.usuario); }
+    // El servicio cierra la suya; sin señal, vence sola. Lo enviado que guardaba el teléfono, se suelta
+    if (this.delServidor() && this.usuario) { SRP.servidor.pedir('POST', '/acceso/salir'); SRP.cola.soltarEnviado(); }
     this.olvidar();
   },
 
-  async autenticar(correo, clave) {
-    return this.delServidor() ? this.autenticarEnServidor(correo, clave) : this.autenticarSimulado(correo);
+  async autenticar(correo, clave, alEsperar) {
+    return this.delServidor() ? this.autenticarEnServidor(correo, clave, alEsperar) : this.autenticarSimulado(correo);
   },
 
   /* ACCESO SIMULADO (versión de prueba).
@@ -72,10 +74,28 @@ SRP.sesion = {
     return { ok: true, usuario: u };
   },
 
-  /* ACCESO CON EL SERVIDOR. El mensaje de un rechazo es el del servicio: no dice si el correo existe. */
-  async autenticarEnServidor(correo, clave) {
-    const r = await SRP.servidor.pedir('POST', '/acceso/entrar', { correo, contrasena: clave });
-    if (!r.ok) return { ok: false, motivo: r.sinRed ? 'Para entrar hace falta conexión con el servidor. Intente de nuevo cuando tenga señal.' : r.mensaje };
+  /* ACCESO CON EL SERVIDOR. El mensaje de un rechazo es el del servicio: no dice si el correo existe. Con muchas personas
+     entrando a la vez, el servidor web puede pedir que se espere (429 o 503, sin respuesta del servicio): no es un dato
+     mal escrito, así que se vuelve a intentar solo, cada vez un poco después, y se avisa con `alEsperar`. Nada se marca
+     en un campo (`general`): el servicio no dice si falló el correo o la contraseña, y lo demás no es de ninguno */
+  ESPERAS_ENTRAR_MS: [1500, 3000, 5000, 8000],
+  servidorOcupado(r) { return !r.ok && ([502, 503, 504].includes(r.estado) || (r.estado === 429 && r.codigo !== 'DEMASIADOS_INTENTOS')); },
+  async autenticarEnServidor(correo, clave, alEsperar) {
+    const entrar = () => SRP.servidor.pedir('POST', '/acceso/entrar', { correo, contrasena: clave });
+    let r = await entrar();
+    for (const ms of this.ESPERAS_ENTRAR_MS) {
+      if (!this.servidorOcupado(r)) break;
+      if (alEsperar) alEsperar();
+      await new Promise(ya => setTimeout(ya, ms * (0.7 + Math.random() * 0.6)));
+      r = await entrar();
+    }
+    if (this.servidorOcupado(r)) {
+      return { ok: false, general: true, motivo: 'El servidor está ocupado o no responde por ahora; no es por su correo ni su contraseña. Espere un minuto y toque «Entrar» otra vez.' };
+    }
+    if (!r.ok) {
+      return { ok: false, general: true,
+        motivo: r.sinRed ? 'Para entrar hace falta conexión con el servidor. Intente de nuevo cuando tenga señal.' : r.mensaje };
+    }
     await this.revisarSello(r.datos.sello, false);
     // Con una temporal, primero escribe una propia; la de ahora hace falta para cambiarla
     if (r.datos.debeCambiar) {
@@ -92,7 +112,7 @@ SRP.sesion = {
       const catalogos = await SRP.remoto.bajarCatalogos();
       if (!catalogos.ok && !(await SRP.almacen.todos('instituciones')).length) {
         SRP.servidor.pedir('POST', '/acceso/salir');
-        return { ok: false, motivo: catalogos.mensaje, general: !!catalogos.general };
+        return { ok: false, motivo: catalogos.mensaje, general: true };
       }
       u = await this.ponerAlDia(cuenta);
     } catch (err) {
@@ -101,6 +121,7 @@ SRP.sesion = {
       throw err;
     }
     this.iniciar(u);
+    this.confirmada = true;
     // Lo enviado llega mientras tanto, sin detener la entrada
     SRP.remoto.cargar();
     return { ok: true, usuario: u };
@@ -136,26 +157,35 @@ SRP.sesion = {
 
   /* Al abrir con una sesión anotada: si hay señal, el servicio dice si la sigue reconociendo y cómo está la
      cuenta, se pone al día lo que se queda en el teléfono y se trae lo enviado. Sin señal se sigue con lo del
-     almacén, y lo enviado se avisa que falta. */
-  async confirmar() {
+     almacén, lo enviado se avisa que falta y se vuelve a intentar solo (js/remoto.js). `o`: cómo se trae lo enviado */
+  async confirmar(o) {
     if (!this.delServidor() || !this.usuario) return;
     const r = await SRP.servidor.pedir('GET', '/acceso/yo');
     if (!r.ok) {
       // Si la sesión ya no vale, SRP.servidor ya avisó
-      if (this.usuario) SRP.remoto.cambiar(r.sinRed ? 'sin-senal' : 'error');
+      if (this.usuario) SRP.remoto.noLlego(r);
       return;
     }
+    if (!this.usuario) return;   // cerró sesión mientras llegaba
     // El servidor se vació después de la prueba: lo de este teléfono se borra y la pantalla vuelve a empezar
     if (await this.revisarSello(r.datos.sello, true)) return;
     // La Administración le dio una temporal: se entra con ella para escribir una propia
     if (r.datos.debeCambiar) { this.perdida('Su contraseña ahora es temporal: entre con ella para escribir una propia.'); return; }
     const antes = this.usuario;
-    await SRP.remoto.bajarCatalogos();
-    const u = await this.ponerAlDia(r.datos.usuario);
+    let u;
+    try {
+      await SRP.remoto.bajarCatalogos();
+      u = await this.ponerAlDia(r.datos.usuario);
+    } catch (err) {
+      // No se pudo guardar lo que bajó (p. ej. sin espacio): se sigue con lo que había y lo enviado se trae de todos modos
+      u = Object.assign({}, antes, r.datos.usuario);
+    }
+    if (!this.usuario) return;
     this.usuario = u;
+    this.confirmada = true;
     // Si la Administración le cambió el perfil, la institución o el nombre, se vuelve a entrar con lo nuevo
     if (['perfil', 'organizacion_id', 'nombre_completo', 'activo'].some(k => antes[k] !== u[k])) SRP.app.entrar();
-    SRP.remoto.cargar();
+    return SRP.remoto.cargar(o);
   },
 
   /* EL SELLO DE LOS DATOS DEL SERVIDOR (servidor/src/modulos/srp/sello.ts). Llega al entrar y al confirmar la

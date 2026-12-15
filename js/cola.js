@@ -430,13 +430,18 @@ SRP.cola = {
     if (fuera.jornadas.length || fuera.plantaciones.length) await SRP.almacen.quitarLocales(fuera);
   },
 
-  /* Al cerrar sesión se suelta la jornada de otro titular que se guardaba para registrar en ella sin señal, si nada
-     suyo espera envío: lo enviado no se queda en el teléfono (S-11) */
-  async soltarAjenas(u) {
-    if (!u) return;
-    const pendientes = new Set((await SRP.almacen.todosLocales('envios')).map(o => o.registro_id));
-    const ajenas = (await SRP.almacen.todosLocales('jornadas')).filter(j => j.cabo_id !== u.id && !pendientes.has(j.id)).map(j => j.id);
-    if (ajenas.length) await SRP.almacen.quitarLocales({ jornadas: ajenas });
+  /* Al cerrar sesión no se queda en el teléfono nada de lo enviado (S-11): se sueltan la jornada abierta y sus árboles,
+     que se guardaban para seguir registrando sin señal. Para volver a entrar hace falta el servidor, y de ahí bajan otra
+     vez. Se quedan lo que espera envío y la jornada donde está */
+  async soltarEnviado() {
+    const [jornadas, arboles, cola] = await Promise.all(['jornadas', 'plantaciones', 'envios'].map(t => SRP.almacen.todosLocales(t)));
+    const pendientes = new Set(cola.map(o => o.registro_id));
+    const quedan = new Set(arboles.filter(r => pendientes.has(r.id)).map(r => r.jornada_id));
+    const fuera = {
+      jornadas: jornadas.filter(j => !pendientes.has(j.id) && !quedan.has(j.id)).map(j => j.id),
+      plantaciones: arboles.filter(r => !pendientes.has(r.id)).map(r => r.id)
+    };
+    if (fuera.jornadas.length || fuera.plantaciones.length) await SRP.almacen.quitarLocales(fuera);
   },
 
   /* ---------- Lo que el servidor no aceptó: lo que decide la persona ---------- */

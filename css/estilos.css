@@ -574,6 +574,9 @@ fieldset.campo { margin-inline: 0; }
   background: var(--editar-fondo); border: 1px solid var(--borde-suave); border-left: 4px solid var(--editar-borde); }
 .franja-remoto-rotulo { margin: 0 0 var(--e-1); font-family: var(--fuente-titulo); font-size: var(--t-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--editar); }
 .franja-remoto-texto { margin: 0; }
+.franja-remoto[data-remoto] { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; }
+.franja-remoto[data-remoto][hidden] { display: none; }
+.franja-remoto[data-remoto] > [role="status"] { flex: 1 1 16rem; }
 /* Con datos reales: a qué hora se trajo lo que hicieron los demás, y «Actualizar». Sin señal, el texto en ámbar */
 .al-dia { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); max-width: var(--ancho-max-tabla); margin: 0 0 var(--e-3);
   padding: var(--e-2) var(--e-3); border-radius: var(--radio-filtro); background: var(--fondo-suave); }
@@ -818,7 +821,7 @@ img[data-foto-servidor][hidden] { display: none; }
 /* Se ve de 32 px, pero se toca en 48: el área sensible sobresale arriba y abajo */
 .conexion::after { content: ''; position: absolute; inset: calc(-1 * var(--e-2)) 0; }
 .conexion[data-estado="con"] { background: var(--exito-fondo); color: var(--exito); border-color: var(--exito); }
-.conexion[data-estado="sin"] { background: var(--editar-fondo); color: var(--editar); border-color: var(--editar); }
+.conexion[data-estado="sin"], .conexion[data-estado="falta"] { background: var(--editar-fondo); color: var(--editar); border-color: var(--editar); }
 /* Envío simulado: «Enviando…» neutro; atraso en rojo, con palabras (el color no va solo) */
 .conexion[data-estado="enviando"] { background: var(--fondo-suave); color: var(--texto); border-color: var(--borde-control); }
 .conexion[data-estado="atraso"] { background: var(--error-fondo); color: var(--error); border-color: var(--error); }

@@ -153,8 +153,10 @@ export function rutasAcceso(pool: pg.Pool, config: ConfigSrp): { router: Router;
   r.post("/acceso/entrar", async (req: Request, res: Response) => {
     const correo = texto(req.body?.correo).trim().toLowerCase();
     const contrasena = texto(req.body?.contrasena);
-    // El mensaje le dice a quien sí tiene cuenta a quién acudir, sin decir qué pasó
-    const incorrecto = () => responder(res, 401, "INCORRECTO", "Correo o contraseña incorrectos. Si son correctos y no puede entrar, consulte a la Administración global.");
+    /* El mensaje le dice a quien sí tiene cuenta qué pudo pasar y a quién acudir, sin decir qué pasó: es el mismo para
+       toda entrada fallida. En campo se insistía con la contraseña buena sin saber de la espera (15-12-2026) */
+    const incorrecto = () => responder(res, 401, "INCORRECTO", "Correo o contraseña incorrectos. Con " + A.intentosMaximos + " intentos fallidos la cuenta espera " + A.bloqueoMinutos +
+      " minutos, aunque después escriba la contraseña correcta. Si no puede entrar, consulte a la Administración global.");
     if (!correo || !contrasena) return responder(res, 400, "FALTAN_DATOS", "Escriba su correo y su contraseña.");
     if (await demasiadasDesde(pool, req, A)) {
       return responder(res, 429, "DEMASIADOS_INTENTOS", "Hubo demasiados intentos fallidos desde esta conexión. Espere " + A.bloqueoMinutos + " minutos e intente de nuevo.");

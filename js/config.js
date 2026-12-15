@@ -87,9 +87,14 @@ SRP.CONFIG = {
     CENTRO: [19.4326, -99.1332],        // [latitud, longitud]: orden de Leaflet, no de GeoJSON
     ZOOM_INICIAL: 12,
     ZOOM_MIN: 10,
-    ZOOM_MAX: 19,
+    /* Hasta dónde se acerca cualquier mapa. Era 19: ahí dos árboles a 3 m quedan a 10 píxeles y sus puntos se enciman; a 21
+       quedan a 42 (reportes de campo del 15-12-2026, plantación en tresbolillo). ZOOM_NATIVO es hasta dónde hay imagen
+       de Esri; más cerca se agranda la última. El de Google va con sus capas, abajo */
+    ZOOM_MAX: 22,
+    ZOOM_NATIVO: 19,
     ZOOM_PUNTO: 17,
-    ZOOM_JORNADA: 22,      // hasta dónde se acerca el mapa de la jornada, escalando la imagen
+    ZOOM_GPS: 19,          // al ubicar con buena lectura, se ve el árbol y sus vecinos
+    ZOOM_ENCUADRE: 19,     // encuadrar lo ya plantado no se acerca más que esto
     LIMITES: [[19.04, -99.37], [19.60, -98.94]],   // caja de la ciudad: límite del mapa y primer filtro del ámbito
     // El ámbito es la unión de las alcaldías más este margen: el GPS de un árbol plantado junto
     // al límite puede caer unos metros afuera; ese punto toma la alcaldía más cercana y se avisa
@@ -124,6 +129,8 @@ SRP.CONFIG = {
          el dispositivo y se pide otra cuando le falta menos que esto, para no estrenarla a medias. */
       RENOVAR_ANTES_MS: 24 * 60 * 60 * 1000,
       ESPERA_MS: 10000,
+      // Hasta dónde hay imagen de Google en toda la ciudad (revisado el 15-12-2026 en 40 puntos)
+      ZOOM_NATIVO: 21,
       // Google pide su logotipo; donde no cabe, el texto «Google Maps» [pendiente: el logotipo oficial]
       CREDITO_PROVEEDOR: 'Google Maps',
 
@@ -178,7 +185,10 @@ SRP.CONFIG = {
        en la misma banqueta; hasta ±30 m sirve si se revisa en el mapa; más allá conviene esperar o
        ajustar a mano. Son una guía para el cabo: no impiden guardar. */
     PRECISION_BUENA_M: 10,
-    PRECISION_ACEPTABLE_M: 30
+    PRECISION_ACEPTABLE_M: 30,
+    /* Más allá de esto no es una lectura del GPS sino una ubicación aproximada: la de la red, o la del teléfono que sólo
+       da al navegador la ubicación «aproximada» (±2 km). El árbol no se coloca con ella */
+    PRECISION_APROXIMADA_M: 100
   },
 
   FOTO: { ANCHO_MAX: 800, ALTO_MAX: 600, CALIDAD: 0.7 },

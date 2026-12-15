@@ -316,11 +316,16 @@ SRP.formulario = {
     // siga vigente se ofrece la lista completa; en cuanto se teclea, especieId se anula y se filtra
     const q = this.estado.especieId ? '' : SRP.util.normalizar(this.el('campo-especie').value);
     // También se busca por los otros nombres comunes del catálogo; si coincidió por uno de ellos
-    // se dice («también: Fresno»), porque un mismo nombre puede señalar a varias especies
+    // se dice («también: Fresno»), porque un mismo nombre puede señalar a varias especies. Primero la que se llama como
+    // se escribió (SRP.ref.especieRango); las del mismo rango, por abecedario
     // Sin tope: con el catálogo real (79) la lista completa se recorre con desplazamiento
     const coinciden = SRP.ref.deTipo('especie', true)
       .map(e => ({ e, por: q ? SRP.ref.especieCoincide(e, q) : true }))
       .filter(x => x.por);
+    if (q) {
+      coinciden.forEach(x => { x.rango = SRP.ref.especieRango(x.e, q); });
+      coinciden.sort((a, b) => a.rango - b.rango);
+    }
     const lista = this.el('lista-especies');
     lista.innerHTML = coinciden.map(({ e, por }) =>
       '<li class="combo-opcion" role="option" id="op-' + e.id + '" data-id="' + SRP.util.escapar(e.id) + '" aria-selected="false">' +

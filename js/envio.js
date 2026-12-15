@@ -138,6 +138,8 @@ SRP.envio = {
     this.enviando = p;
     const soltar = () => { if (this.enviando === p) this.enviando = null; };
     p.then(soltar, soltar);
+    // Si algo salió, la señal alcanza: se vuelve a pedir lo enviado que no había llegado
+    p.then(res => { if (res && res.enviados && SRP.remoto.falta()) SRP.remoto.reintentar('envio'); }, () => {});
     return p;
   },
 

@@ -3654,7 +3654,8 @@
     · Supervisión (Mi avance, para el cabo) y Fotografías enseñan sólo un aviso, en lugar de cifras
       incompletas.
     · Si hay señal y el servidor falla, se dice «No se pudo traer lo enviado».
-    · Al volver la señal se confirma la sesión y se trae lo que faltaba.
+    · Al volver la señal se confirma la sesión y se trae lo que faltaba. Desde D364 se vuelve a pedir solo, y los
+      árboles propios de la jornada abierta se guardan en el teléfono.
   · **Qué cuentas ve cada quien:**
     · el directivo de la Secretaría, todas; el de otra institución, las de la suya;
     · la coordinación, la suya, las de su cuadrilla y las de sus coordinadores;
@@ -5147,3 +5148,46 @@
     «Copiar el correo», para el teléfono sin una aplicación de correo configurada.
   · **En el paquete.** `herramientas/preparar_produccion.py` copia los dos PDF a `app/docs/manual/` y se detiene si la
     configuración pide otros; el servidor web los sirve con la regla general de `/srp/`, sin cambio en su fragmento.
+
+- **D364. La 1.0.9 junta lo acumulado y corrige lo que se reportó en campo: lo enviado que no llega, el mapa, el GPS, la
+  búsqueda de especies y la entrada (bloque 280).** 15-12-2026.
+  · **Por qué.** Una brigada reportó con la 1.0.7 que los árboles «desaparecen» (tenía 21 y veía 1), que el mapa no
+    acerca lo suficiente, que el GPS manda el punto lejos, que al buscar una especie sale otra y que a veces la app no
+    deja entrar. Liber pidió mandar todo en una sola entrega, no una versión por cada cosa. La 1.0.8 no llegó a
+    instalarse: la 1.0.9 la incluye. Los folios del inventario (D356) y el correo de contacto (D362) quedan para la
+    segunda entrega.
+  · **Los árboles no se perdían.** Estaban en el servidor. La app traía lo enviado una sola vez, al abrir; si esa
+    descarga fallaba con señal débil, no se volvía a pedir hasta cerrar y abrir otra vez, y mientras la cuenta de la
+    jornada bajaba a lo que guardaba el teléfono, con la pastilla en «Al día». Ahora:
+    · se vuelve a pedir solo: a los 10, 20, 40 y 60 segundos, al volver a la app, al volver la señal, después de un envío
+      que sí llegó y con «Traer ahora». Cada teléfono espera un poco distinto, para no pedir todos juntos;
+    · la cuenta dice «en este teléfono» o «trayendo los ya enviados…», una franja en Nuevo registro explica que nada se
+      perdió y la pastilla dice «Incompleto». Sin conexión es lo normal en campo y la franja no se repite ahí;
+    · al llegar, la cuenta y los puntos del mapa se actualizan sin cambiar de pantalla y sin tocar lo que se captura;
+    · cerrar la jornada, sacar su reporte y el informe del día con la cuenta a medias se avisa o espera.
+  · **Excepción a D301 y S-11, la segunda (la primera, D343).** El teléfono guarda además los árboles que la persona
+    registró en la jornada abierta donde registra, también los que mandó desde otro teléfono con su cuenta, y la jornada
+    propia que abrió en otro. Son suyos y de una jornada en curso; los de otros cabos no se guardan. Salen del
+    teléfono al cerrar la jornada y, desde ahora, también al cerrar sesión: antes ahí se quedaba la jornada propia. Con
+    «Cerrar sesión» sólo se queda lo que espera envío.
+  · **Los tiempos de espera.** 20 s para todo dejaba a una señal de 100 kbps sin poder subir nunca una fotografía: lo que
+    sube tiene ahora 60 s. Lo que baja no tenía límite y una descarga cortada se quedaba en «Trayendo…»: tiene 100 s.
+    Al reintentar se pide por tramos de 500 en lugar de 2,000.
+  · **El mapa.** Se acerca hasta 22 (antes 19): dos árboles a 3 m, que se encimaban, quedan a unos 80 puntos. Google tiene
+    imagen hasta 21 en la ciudad —se revisaron 40 lugares al azar— y de ahí se amplía; la imagen de respaldo llega a 19 y
+    también se amplía. Se descartó abrir siempre más cerca: a 19 se reconoce la calle.
+  · **El GPS.** El punto sí seguía a la lectura mejor, pero el mapa se quedaba en la primera y el punto salía de la
+    pantalla. Ahora el mapa lo sigue, salvo que la persona lo haya arrastrado; si sólo lo acercó, se respeta. Una
+    ubicación de más de ±100 m (la aproximada, que da el teléfono cuando el navegador no tiene permiso de la precisa) ya
+    no coloca el árbol: se espera al GPS y, si no llega, se dice cómo dar el permiso.
+  · **La búsqueda.** Sale primero la especie que se llama como lo escrito y después las que lo tienen entre sus otros
+    nombres: con «pata de vaca» salía antes otra que también se llama así en otros lados.
+  · **La entrada.** Lo que no es del correo ni de la contraseña ya no los marca en rojo. Si el servidor web pide esperar
+    porque entran muchos a la vez, la app lo dice y reintenta sola cuatro veces. El mensaje de una entrada fallida, igual
+    para todas, dice ahora que con cinco intentos fallidos la cuenta espera 15 minutos aunque después se escriba la
+    contraseña correcta: en campo se insistía sin saberlo. El mensaje no dice si ése es el caso, para no revelar el
+    estado de una cuenta. El SIA revisó sus registros
+    y su servidor no rechazó a nadie: no hubo que cambiar ningún límite. Falta saber qué día fue y qué decía la pantalla.
+  · **No se tocó.** Más de cinco entradas correctas de la misma cuenta en la misma décima de segundo pueden recibir un
+    rechazo, porque cada intento se anota antes de verificar. No pasa con personas y cambiarlo abriría una forma de medir
+    contraseñas.

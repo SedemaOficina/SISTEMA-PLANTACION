@@ -77,9 +77,8 @@ SRP.app = {
     this.cuidarCampoEnVentana();
     SRP.conexion.iniciar();
     SRP.sesion.avisarVaciado();
-    // Con datos reales, al volver la señal se confirma la sesión y se trae lo enviado que faltaba
-    window.addEventListener('online', () => { if (SRP.sesion.usuario && !SRP.remoto.listo()) SRP.sesion.confirmar(); });
-    // Con datos reales, lo que hacen los demás llega solo mientras la aplicación está abierta
+    // Con datos reales, lo que hacen los demás llega solo mientras la aplicación está abierta, y lo enviado que faltaba
+    // se vuelve a pedir: al volver la señal, al volver a la aplicación y cada poco
     SRP.remoto.vigilar();
     SRP.jornadas.iniciar();
     SRP.informeDia.iniciar();      // el informe del día, desde la lista de Jornadas
@@ -210,12 +209,20 @@ SRP.app = {
       // Con el servidor, entrar tarda lo que tarde la red: el botón no se puede tocar dos veces
       const boton = this.el('form-acceso').querySelector('button[type="submit"]');
       if (boton.disabled) return;
-      boton.disabled = true; boton.setAttribute('aria-busy', 'true');
+      const entrar = boton.innerHTML;
+      boton.disabled = true; boton.setAttribute('aria-busy', 'true'); boton.textContent = 'Entrando…';
+      let avisado = false;
+      const alEsperar = () => {
+        boton.textContent = 'El servidor está ocupado; intentando otra vez…';
+        if (!avisado) SRP.util.anunciar('El servidor está ocupado. Se intenta otra vez solo: no cierre la página.', 'aviso');
+        avisado = true;
+      };
       // Un fallo al guardar lo que baja (el teléfono sin espacio) no deja el botón apagado: se dice qué pasó
       let r;
-      try { r = await SRP.sesion.autenticar(correo, clave); }
+      try { r = await SRP.sesion.autenticar(correo, clave, alEsperar); }
       catch (err) { r = { ok: false, fallo: err }; }
-      finally { boton.disabled = false; boton.removeAttribute('aria-busy'); }
+      finally { boton.disabled = false; boton.removeAttribute('aria-busy'); boton.innerHTML = entrar; }
+      if (avisado) SRP.util.quitarAviso();
       if (r.fallo) { this.noSePudoEntrar(caja, campos, r.fallo); return; }
       if (r.temporal) { caja.hidden = true; this.el('acceso-clave').value = ''; this.mostrarTemporal(r.cuenta); return; }
       if (!r.ok && r.general) { this.noSePudoEntrar(caja, campos, null, r.motivo); return; }

@@ -459,7 +459,7 @@ SRP.carga = {
     const r = await SRP.servidor.pedir('POST', '/cargas/' + lote + '/completa', { arboles: arboles.length });
     if (!r.ok) return this.noSeCargo(lote, r);
     // Lo cargado ya se ve en Jornadas, Registros y Supervisión
-    await SRP.remoto.cargar();
+    await SRP.remoto.cargar({ deNuevo: true });
     return { arboles: r.datos.arboles, jornadas: r.datos.jornadas, archivo, lote };
   },
 
@@ -607,7 +607,7 @@ SRP.carga = {
       SRP.util.anunciar(r.sinRed ? 'Sin conexión con el servidor: la carga no se deshizo. Intente de nuevo cuando haya señal.' : r.mensaje, 'aviso');
       return;
     }
-    await SRP.remoto.cargar();
+    await SRP.remoto.cargar({ deNuevo: true });
     this.el('carga-hecha').hidden = false;
     this.el('carga-hecha').textContent = r.datos.detalle + '.';
     SRP.util.anunciar(r.datos.detalle + '.', 'exito');
