@@ -5007,3 +5007,143 @@
     de prueba; el instructivo lo sigue diciendo en «Lo que falta antes de operar».
   · **Va a la etiqueta `entrega-2026-12-06`** del repositorio privado `srp-sia`. El correo para el SIA queda redactado
     en `servidor/local/borradores/` (privado); lo manda Liber.
+
+- **D357. El informe del día: un solo PDF con todas las jornadas de un día y su mapa (bloque 275).** 08-12-2026.
+  · **Por qué.** Liber notó que no había cómo descargar en un PDF todas las jornadas de un día con su mapa: el reporte
+    es de una jornada (D117) y los informes por periodo (Supervisión) no llevan mapa. La propuesta se le presentó como
+    página de Claude (privada) y decidió las cinco preguntas el mismo día.
+  · **De dónde sale.** De Jornadas, con «Hoy» o «Un día» y al menos una jornada en la lista: el botón «Informe del día
+    (PDF)» va debajo del total. Entran las jornadas que la lista enseña, con todos sus filtros (quién registró,
+    institución, alcaldía, programa, tipo de jornada, nombre), y cada perfil saca lo que ya ve; no hay permiso nuevo. Un
+    periodo de un solo día no lo ofrece: es otra pregunta.
+  · **Lo que lleva.** Una portada con el membrete y el título del reporte, el día en letra, de quién es lo informado y
+    los filtros; cinco cifras (árboles plantados, jornadas cerradas, en curso, alcaldías y el % de nativas o
+    endémicas); el mapa; la lista de las jornadas (número, jornada, lugar, cabo si quien lo saca ve a otros, árboles
+    de la meta, reporte y la hoja donde empieza cada una); y las notas. Detrás, la hoja de cada jornada cerrada con
+    árboles: la misma del reporte (`SRP.reportes.dibujarHoja`), con «Informe del día … · N.º n» arriba a la derecha.
+  · **Las cinco decisiones de Liber.**
+    1. Las jornadas abiertas van en el mapa (marcador blanco con borde guinda) y en la lista como «En curso», en gris y
+       cursiva, sin hoja y fuera de las cifras: el informe de la tarde ya dice qué falta.
+    2. Una cerrada sin reporte generado, o cuyo reporte dejó de estar vigente, entra con su hoja, armada con lo que la
+       jornada tiene, y una franja dorada: «Reporte de la jornada pendiente…». En la lista dice «Pendiente», en ámbar.
+       Una de carga masiva (como serán los históricos) no tiene reporte de campo que generar, como en los indicadores:
+       entra con su hoja, sin franja, y en la lista dice «Carga masiva».
+    3. En el mapa, un marcador numerado por jornada (en el promedio de sus árboles) sobre satélite de Esri, como el
+       croquis (D355: Google no va en documentos). Los árboles se ven en el croquis de cada hoja. Una jornada sin
+       árboles no tiene marcador ni hoja.
+    4. Sólo un día. Con más de 15 jornadas, antes de armarlo, un aviso sugiere filtrar por institución o alcaldía:
+       «Armarlo de todos modos» o «Filtrar primero», que abre «Más filtros».
+    5. Sale al SIA con la 1.0.8, junto con la renumeración de folios del inventario (hacia el 22-12-2026). Mientras,
+       vive en la rama `informe-del-dia`, sin cambiar la versión.
+  · **El orden y los números.** Primero las cerradas y después las que siguen abiertas, cada grupo por su hora de
+    inicio; ése es su número en la lista y en el mapa. La hoja de cada jornada sólo se sabe al dibujarlas: la celda
+    queda vacía, se anota dónde quedó y se escribe al final.
+  · **No escribe nada.** Descargarlo no marca ningún reporte como generado ni toca la jornada ni la bitácora; el
+    reporte de cada jornada se sigue generando desde su ficha. No lleva folio, como el reporte. Lo dicen sus notas.
+  · **Cómo se hizo.** El cuerpo de `SRP.reportes.generar` pasó a `dibujarHoja` (con `encabezado` y `pendiente`
+    opcionales) y el pie a `ponerPie`, para que el reporte y el informe usen la misma hoja; el reporte de una jornada
+    sale igual que antes. `distribucionDe` da la distribución y el % de nativas de cualquier lista de árboles.
+    `SRP.croquis.generar` acepta un `lema` propio y puntos con `etiqueta` (su número) y `hueco` (en curso: blanco con
+    borde guinda y una sombra, `--croquis-sombra`, para que no se pierda entre las calles).
+  · **El tamaño.** Un día de 9 jornadas (98 árboles) da 27 hojas y 1.7 MB: lo pesado son los croquis; el logotipo va una
+    sola vez, porque jsPDF no repite una imagen igual. Armarlo tarda unos segundos con conexión; sin ella, cada croquis
+    espera su imagen hasta 8 s y sale sobre papel, como el reporte.
+
+- **D358. En el detalle del registro, la fotografía se abre en grande al tocarla (bloque 276).** 09-12-2026.
+  · **Por qué.** Liber, en su teléfono con la 1.0.7: en la ficha de un árbol la fotografía sólo se veía chica (a lo más
+    9rem de alto) y tocarla no hacía nada; en Fotografías, en cambio, sí se abre grande. Pidió que vaya en el paquete de
+    la 1.0.8.
+  · **Cómo.** La fotografía de la ficha es un botón con «Ver en grande» debajo; abre el mismo visor de Fotografías
+    (`SRP.galeria.abrir`, el diálogo `dlg-foto`), encima de la ficha, con los datos del árbol y «Descargar». Sin «Ver
+    detalle», porque la ficha sigue abierta debajo: al cerrar el visor se vuelve a ella, con el foco en la fotografía.
+    Desde Fotografías el visor sigue igual, con «Ver detalle». Nada nuevo que permitir: quien ve la ficha ya podía ver y
+    descargar esa fotografía en Fotografías.
+  · **Sale con la 1.0.8**, junto con el informe del día (D357) y la renumeración de folios.
+
+- **D359. Filtros en el teléfono: los periodos en un renglón y «Más filtros» corto y plegado (bloque 277).**
+  09-12-2026.
+  · **Por qué.** Liber, en su iPhone con la 1.0.7: en Supervisión los botones «Semana, Mes, Año, Un periodo, Todo» se
+    veían muy apretados («Un periodo» se partía en dos renglones), y el acordeón decía «Más filtros: quién registró,
+    tipo de jornada, programa, alcaldía e institución», en dos renglones. Pidió que diga sólo «Más filtros» y que lo
+    demás se vea al desplegarlo. Luego, lo mismo en Registros, donde además «Más filtros» le salía desplegado. Va en el
+    paquete de la 1.0.8.
+  · **Los periodos.** Antes eran columnas iguales; ahora cada botón toma el ancho de su texto, sin partirlo, y lo que
+    sobra se reparte (`.chips-periodo` y `.chips-cinco`, con flex y 6 px entre botones). Así en Supervisión (cinco) y
+    en Jornadas, Registros y Fotografías (cuatro: Todas, Hoy, Un día, Un periodo). Caben en un renglón desde 360 px;
+    en una pantalla más angosta pasan a dos filas en lugar de partir el texto.
+  · **«Más filtros», corto, en todos los módulos.** El resumen es el mismo en Supervisión, Jornadas, Registros y
+    Fotografías (y los demás que usan la zona de filtros): «Más filtros» sin nada elegido dentro, «Más filtros (2)»
+    con dos. Antes enumeraba lo que ofrecía o lo que había elegido; lo elegido ya lo dicen las fichas de arriba, con su
+    ⊗. Se cambió en todos para que la misma zona diga lo mismo (D205). Una sola función lo arma:
+    `SRP.util.textoMasFiltros`.
+  · **«Más filtros», plegado al entrar.** Al abrir la app ya salía plegado, pero quedaba como se dejó: en el teléfono la
+    app sigue en memoria, así que si alguna vez se abrió, seguía abierto al volver a Registros. Ahora, cada vez que se
+    entra a una sección, su «Más filtros» empieza plegado (`SRP.app.mostrarVista`); lo elegido dentro no se pierde, y
+    el resumen dice cuántos. Dentro de la misma sección se queda como se deja.
+
+- **D360. Carga masiva: hasta 6,000 renglones, y los árboles son de la institución de su jornada (bloque 278).**
+  10-12-2026.
+  · **Por qué.** Llegó el histórico de plantaciones de Reforestación Urbana (Manuel Villegas): normalizado, son 5,219
+    árboles de SEDEMA y de Green Cover, y la carga aceptaba hasta 5,000 renglones. Liber decidió subirlo en un solo
+    archivo, no partirlo en dos cargas. Además, Green Cover tendrá cuentas y debe ver su histórico; pero los árboles de
+    una carga quedan a nombre de quien sube el archivo (la Administración, de la Secretaría), y el alcance «de la
+    institución» toma la de quien capturó el árbol: Green Cover habría visto sus jornadas sin árboles, y la coordinación
+    de la Secretaría habría visto árboles de Green Cover sin su jornada.
+  · **El tope.** `MAX_RENGLONES` pasa de 5,000 a 6,000 (`js/carga.js`); la plantilla y sus listas válidas lo toman de
+    ahí. Sigue siendo una sola carga (D318), ahora de hasta 6,000 árboles. El servidor no tenía tope de renglones:
+    recibe la carga por tandas, cada una con su tope de peso (D309).
+  · **De quién son.** Un árbol de una jornada de carga masiva es de la institución de su jornada; los demás árboles
+    siguen siendo de la institución de quien los capturó. Vale para todo lo que decide el alcance «de la institución»
+    (Coordinación, y Dirección fuera de la Secretaría): qué se ve en Registros, Jornadas, Supervisión, Fotografías e
+    informes, y qué se puede editar, eliminar, sustituir o mover. Los informes y filtros por institución ya contaban
+    cada árbol con la institución de su jornada. Sin cambio en la base ni en los datos ya guardados: la jornada ya
+    dice su institución y su carga.
+  · **Cómo, en los dos lados.** En la aplicación, `SRP.ref.institucionDeCarga` da la institución de una jornada de carga
+    (las del teléfono, anotadas al abrir y al cargar; las del servidor, de lo enviado en memoria) y `alcanza` la usa
+    antes que la de quien capturó. En el servidor, `alcanceSql` lo pide a la base con la jornada del árbol, y
+    `autoresDe` hace que quien responde del árbol cuente con la institución de su jornada (`autoresDeCarga`). La prueba
+    de permisos compara las dos reglas con árboles de carga y la consulta con dos jornadas de carga, una de otra
+    institución y una de la Secretaría; la de cargas, que la coordinación de la institución del archivo ve y edita sus
+    árboles y la de la Secretaría no.
+  · **Lo que se ve de quien subió.** Quien ve un árbol de carga ve el nombre de la cuenta que lo subió, como «quién lo
+    registró» (sin su correo): la dirección de Green Cover verá el nombre de la Administración.
+
+- **D361. La 1.0.8 sale sin los folios del inventario (bloque 278).**
+  10-12-2026.
+  · **Por qué.** La renumeración de los folios al inventario, con el folio de 4 dígitos, iba en la 1.0.8 (D356), pero
+    la tabla del último número por UGA va a tardar. Liber pidió entregar ya lo demás para que el SIA lo instale.
+  · **Qué lleva la 1.0.8.** El informe del día (D357), la fotografía del detalle en grande (D358), los periodos en un
+    renglón y «Más filtros» corto y plegado (D359), y la carga masiva de hasta 6,000 renglones con sus árboles de la
+    institución de su jornada (D360). El 11-12 se sumó «Ayuda y manual» (D362). El esquema de la base no cambia.
+  · **Qué queda para una segunda entrega.** Los folios del inventario y la renumeración de todos los registros, con el
+    folio de 4 dígitos, el aviso antes del tope y qué hacer con `EXT-000`. Mientras, los folios siguen provisionales.
+  · **El histórico.** Se carga cuando Manuel confirme el guayabo (*Psidium cattleianum*, 20 árboles), sin esperar a
+    los folios: entra con folio provisional y la renumeración lo incluirá como a todo lo demás. Antes se había decidido
+    cargarlo después de la versión con folios definitivos.
+  · **Los manuales.** Se rehacen ahora para la 1.0.8, con capturas y PDF; en la entrega de los folios sólo se vuelven a
+    tomar las capturas que muestran un folio.
+
+- **D362. «Ayuda y manual»: el manual en PDF y un correo de contacto para todas las cuentas (bloque 278).**
+  11-12-2026.
+  · **Por qué.** Liber pidió que el manual en PDF, en su última versión, se pueda descargar desde el sistema, con un
+    botón a la vista para quien tenga dudas, y que todas las cuentas vean un correo para reportar fallas, pedir
+    mantenimiento o cualquier otra situación.
+  · **Dónde.** En el menú de la cuenta (el botón de la persona), «Ayuda y manual», para todos los perfiles: abre una
+    ventana con «¿Tiene dudas?» y el botón del manual, y «¿Algo no funciona?» con el correo. Configuración la ve sólo
+    la Administración global, así que no servía para el personal; ella tiene además la tarjeta «Ayuda y manuales», que
+    abre la misma ventana y dice si ya hay correo de contacto. Una pestaña más se descartó: la barra del teléfono ya va
+    llena.
+  · **Qué manual descarga cada quien.** Cabos, Coordinación y Dirección, el manual del personal; la Administración
+    global, ése y el suyo.
+  · **La última versión.** Los manuales viajan con la aplicación, en `docs/manual/`, y se piden con la marca de la
+    versión (`?v=`): una versión nueva trae los suyos y nadie descarga uno viejo. El archivo lleva la versión en el
+    nombre (`Manual-Personal-SRP-1.0.8.pdf`). No se guardan de antemano en el teléfono (son varios megas que no todos
+    van a usar): la primera vez se bajan con señal y, ya bajados, el service worker los guarda y se descargan también
+    sin señal hasta la versión siguiente. Sin señal y sin bajarlo antes, la ventana lo dice. En el teléfono se ofrecen
+    para compartir o guardar, como los reportes; en la computadora, se descargan.
+  · **El correo.** Va en la configuración de la aplicación (`SRP.CONFIG.AYUDA.CORREO`); vacío, la ventana no muestra
+    ese apartado. Cambiarlo es una versión nueva de la aplicación: un dato de texto editable desde Configuración pedía
+    cambiar la base, y la 1.0.8 no la cambia. La ventana lo da con su enlace para escribir (el asunto dice la versión) y
+    «Copiar el correo», para el teléfono sin una aplicación de correo configurada.
+  · **En el paquete.** `herramientas/preparar_produccion.py` copia los dos PDF a `app/docs/manual/` y se detiene si la
+    configuración pide otros; el servidor web los sirve con la regla general de `/srp/`, sin cambio en su fragmento.

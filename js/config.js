@@ -12,7 +12,7 @@ SRP.CONFIG = {
     const m = src.match(/[?&]v=([^&]+)/);
     return m ? decodeURIComponent(m[1]) : 'sin marca de versión';
   })(),
-  ETAPA: 'Bloque 274',
+  ETAPA: 'Bloque 278',
 
   // Mientras sea true: aviso visible de datos ficticios y herramientas de prueba
   // (cambiar de perfil, restablecer datos). En producción debe ser false.
@@ -182,6 +182,17 @@ SRP.CONFIG = {
   },
 
   FOTO: { ANCHO_MAX: 800, ALTO_MAX: 600, CALIDAD: 0.7 },
+
+  /* AYUDA (menú de la cuenta › «Ayuda y manual»; la Administración global, también en Configuración: js/ayuda.js).
+     Los manuales en PDF son los de esta versión: los arman herramientas/manual_personal.py y
+     manual_administracion.py, y herramientas/preparar_produccion.py los copia a la aplicación con esta misma ruta.
+     CORREO: a dónde escribir por una falla, mantenimiento o cualquier otra situación con el sistema; lo ven todas
+     las cuentas. Vacío, la ventana no lo muestra (D362). */
+  AYUDA: {
+    MANUAL_PERSONAL: 'docs/manual/Manual-Personal-SRP.pdf',
+    MANUAL_ADMINISTRACION: 'docs/manual/Manual-Administracion-SRP.pdf',
+    CORREO: ''
+  },
 
   LISTA_PAGINA: 10,
   // En computadora caben más renglones: las listas empiezan de 25 en 25

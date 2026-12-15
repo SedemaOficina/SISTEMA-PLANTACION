@@ -16,12 +16,12 @@
      REFERENTE_GOOGLE): su llave está restringida a este dominio -->
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=1.0.7">
-<link rel="preload" as="image" href="assets/encabezado-ru-sia-movil.png?v=1.0.7" media="(max-width: 767px)">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=1.0.8">
+<link rel="preload" as="image" href="assets/encabezado-ru-sia-movil.png?v=1.0.8" media="(max-width: 767px)">
 <title>Registro de Plantaciones | SEDEMA</title>
-<link rel="stylesheet" href="vendor/leaflet.css?v=1.0.7">
-<link rel="stylesheet" href="vendor/leaflet-gesture-handling.min.css?v=1.0.7">
-<link rel="stylesheet" href="css/estilos.css?v=1.0.7">
+<link rel="stylesheet" href="vendor/leaflet.css?v=1.0.8">
+<link rel="stylesheet" href="vendor/leaflet-gesture-handling.min.css?v=1.0.8">
+<link rel="stylesheet" href="css/estilos.css?v=1.0.8">
 </head>
 <body>
 <a class="saltar" href="#principal">Saltar al contenido</a>
@@ -38,8 +38,8 @@
   <div class="encabezado-interior">
     <!-- Logotipo: Gobierno CDMX · SEDEMA · SIA · Reforestación Urbana en pantalla ancha; en teléfono, SIA y Reforestación Urbana -->
     <picture>
-      <source media="(max-width: 767px)" srcset="assets/encabezado-ru-sia-movil.png?v=1.0.7">
-      <img id="logo" class="encabezado-logo" src="assets/encabezado-ru-sia.png?v=1.0.7" alt="Gobierno de la Ciudad de México. Secretaría del Medio Ambiente. Sistema de Información Ambiental. Reforestación Urbana">
+      <source media="(max-width: 767px)" srcset="assets/encabezado-ru-sia-movil.png?v=1.0.8">
+      <img id="logo" class="encabezado-logo" src="assets/encabezado-ru-sia.png?v=1.0.8" alt="Gobierno de la Ciudad de México. Secretaría del Medio Ambiente. Sistema de Información Ambiental. Reforestación Urbana">
     </picture>
     <div id="encabezado-usuario" class="encabezado-usuario" hidden>
       <!-- Estado de la conexión: pastilla con icono, color y palabras; tocarla abre la guía «¿Qué hacer sin internet?» -->
@@ -56,6 +56,8 @@
                  no se vea un instante sin él); si se apaga, se recuerda en este teléfono -->
             <button type="button" id="btn-contraste" class="menu-opcion" role="switch" aria-checked="true">
               <span>Modo sol (alto contraste)</span><span class="interruptor" aria-hidden="true"></span></button>
+            <!-- El manual en PDF y el correo para fallas o mantenimiento, para todas las cuentas (js/ayuda.js) -->
+            <button type="button" id="btn-ayuda" class="menu-opcion" aria-haspopup="dialog" aria-controls="dlg-ayuda">Ayuda y manual</button>
             <!-- Sólo con datos de prueba: desde aquí -->
             <!-- Sólo con datos de prueba; desaparece con ES_FICTICIO: false -->
             <!-- Envío simulado: se comporta como sin conexión sin poner el teléfono en modo avión -->
@@ -571,6 +573,8 @@
       <section class="bloque" aria-label="Lista de jornadas">
         <div id="jornadas-al-dia" class="al-dia" hidden><p class="al-dia-texto"></p><button type="button" class="btn btn-secundario btn-chico al-dia-boton"></button></div>
         <div class="lista-barra"><p id="jornadas-total" class="total" aria-live="polite"></p><div id="jornadas-orden" class="lista-orden"></div></div>
+        <!-- Informe del día (D357): sólo con «Hoy» o «Un día» y alguna jornada; un PDF con todas las de la lista -->
+        <button type="button" id="btn-jornadas-informe" class="btn btn-secundario btn-informe-dia" hidden></button>
         <ul id="lista-jornadas" class="lista-jornadas jornadas-tarjetas rejilla-tarjetas"></ul>
         <div id="jornadas-vacio" class="vacio" aria-live="polite" hidden></div>
         <nav id="jornadas-paginas" class="paginador" aria-label="Páginas de jornadas" hidden></nav>
@@ -726,6 +730,8 @@
       <button type="button" class="cfg-tarjeta" data-ir="duplicados" hidden><span class="cfg-icono" data-icono="capas"></span><span class="cfg-texto"><span class="cfg-titulo">Posibles duplicados</span><span class="cfg-descripcion">Árboles de instituciones distintas registrados casi en el mismo lugar</span><span class="cfg-resumen" data-resumen="duplicados"></span></span></button>
       <button type="button" class="cfg-tarjeta" data-ir="carga"><span class="cfg-icono" data-icono="subir"></span><span class="cfg-texto"><span class="cfg-titulo">Carga masiva</span><span class="cfg-descripcion">Subir de una vez, desde Excel, los árboles plantados antes de usar el sistema</span><span class="cfg-resumen" data-resumen="carga"></span></span></button>
       <button type="button" class="cfg-tarjeta" data-ir="acerca"><span class="cfg-icono" data-icono="info"></span><span class="cfg-texto"><span class="cfg-titulo">Acerca del sistema</span><span class="cfg-descripcion">Versión, base de datos, capas geográficas y envíos de este equipo</span><span class="cfg-resumen" data-resumen="acerca"></span></span></button>
+      <!-- No es una vista: abre la misma ventana que «Ayuda y manual» del menú de la cuenta -->
+      <button type="button" class="cfg-tarjeta" data-abrir="ayuda" aria-haspopup="dialog" aria-controls="dlg-ayuda"><span class="cfg-icono" data-icono="reportes"></span><span class="cfg-texto"><span class="cfg-titulo">Ayuda y manuales</span><span class="cfg-descripcion">Los manuales en PDF: el del personal y el de la Administración</span><span class="cfg-resumen" data-resumen="ayuda"></span></span></button>
     </div>
   </section>
 
@@ -1252,6 +1258,33 @@
   </ol>
 </dialog>
 
+<!-- AYUDA: el manual en PDF de esta versión y el correo para fallas o mantenimiento (js/ayuda.js). Se abre desde el
+     menú de la cuenta, para todas las cuentas, y desde Configuración. El manual de la Administración y el correo se
+     muestran sólo si van: el manual, a la Administración global; el correo, si está en la configuración -->
+<dialog id="dlg-ayuda" aria-labelledby="dlg-ayuda-titulo">
+  <div class="dialogo-cabecera">
+    <div class="dialogo-titulo">
+      <h2 id="dlg-ayuda-titulo" tabindex="-1" autofocus>Ayuda</h2>
+      <button type="button" id="btn-ayuda-cerrar" class="btn btn-icono-solo btn-texto dialogo-cerrar" aria-label="Cerrar"></button>
+    </div>
+  </div>
+  <section class="ayuda-seccion" aria-labelledby="ayuda-manual-titulo">
+    <h3 id="ayuda-manual-titulo">¿Tiene dudas?</h3>
+    <p>El manual explica paso a paso cómo usar el sistema, con imágenes de la pantalla. Es el de esta versión (<span id="ayuda-version"></span>). La primera vez se descarga con señal.</p>
+    <div class="fila-botones">
+      <button type="button" id="btn-manual-personal" class="btn btn-primario"></button>
+      <button type="button" id="btn-manual-administracion" class="btn btn-secundario" hidden></button>
+    </div>
+  </section>
+  <section id="ayuda-contacto" class="ayuda-seccion" aria-labelledby="ayuda-contacto-titulo" hidden>
+    <h3 id="ayuda-contacto-titulo">¿Algo no funciona?</h3>
+    <p>Para reportar una falla, pedir mantenimiento o avisar de cualquier otra situación con el sistema, escriba a:</p>
+    <p class="ayuda-correo"><a id="ayuda-correo" href="#"></a></p>
+    <div class="fila-botones"><button type="button" id="btn-ayuda-copiar" class="btn btn-secundario"></button></div>
+  </section>
+  <p id="ayuda-estado" class="ayuda-estado" role="status" aria-live="polite" hidden></p>
+</dialog>
+
 <!-- Lo que el servidor no aceptó: cada cambio con su registro, qué se cambió, por qué no lo aceptó y lo que se
      puede hacer con él (js/rechazos.js). Sólo con datos reales -->
 <dialog id="dlg-rechazos" aria-labelledby="dlg-rechazos-titulo">
@@ -1355,69 +1388,71 @@
      a la vez; js/config.js lee ese valor de su propia dirección, así que no se escribe dos veces.
      Sin esto, un teléfono que ya abrió el sitio mezcla archivos viejos y nuevos, y no arranca. -->
 <!-- Bibliotecas incluidas localmente: la app funciona sin señal y sin servidores externos -->
-<script src="vendor/leaflet.js?v=1.0.7"></script>
-<script src="vendor/leaflet-gesture-handling.min.js?v=1.0.7"></script>
-<script src="vendor/turf-pip.min.js?v=1.0.7"></script>
-<script src="vendor/jspdf.umd.min.js?v=1.0.7"></script>
-<script src="vendor/jspdf.plugin.autotable.min.js?v=1.0.7"></script>
+<script src="vendor/leaflet.js?v=1.0.8"></script>
+<script src="vendor/leaflet-gesture-handling.min.js?v=1.0.8"></script>
+<script src="vendor/turf-pip.min.js?v=1.0.8"></script>
+<script src="vendor/jspdf.umd.min.js?v=1.0.8"></script>
+<script src="vendor/jspdf.plugin.autotable.min.js?v=1.0.8"></script>
 <!-- Scripts clásicos (no módulos): los módulos ES no cargan al abrir con doble clic (file://) -->
-<script src="js/config.js?v=1.0.7"></script>
-<script src="js/util.js?v=1.0.7"></script>
-<script src="js/filtros.js?v=1.0.7"></script>
-<script src="js/iconos.js?v=1.0.7"></script>
+<script src="js/config.js?v=1.0.8"></script>
+<script src="js/util.js?v=1.0.8"></script>
+<script src="js/filtros.js?v=1.0.8"></script>
+<script src="js/iconos.js?v=1.0.8"></script>
 <!-- Capas territoriales del SIA, compactadas por herramientas/generar_capas.py desde originales/ -->
-<script src="assets/capas/capa-alcaldias.js?v=1.0.7"></script>
-<script src="assets/capas/capa-uga.js?v=1.0.7"></script>
-<script src="assets/capas/capa-colonias.js?v=1.0.7"></script>
+<script src="assets/capas/capa-alcaldias.js?v=1.0.8"></script>
+<script src="assets/capas/capa-uga.js?v=1.0.8"></script>
+<script src="assets/capas/capa-colonias.js?v=1.0.8"></script>
 <!-- Colonias prioritarias para reforestar: capa de referencia del modelo de priorización -->
-<script src="assets/capas/capa-prioritarias.js?v=1.0.7"></script>
-<script src="assets/catalogos/catalogo-especies.js?v=1.0.7"></script>
-<script src="assets/catalogos/catalogos-arranque.js?v=1.0.7"></script>
+<script src="assets/capas/capa-prioritarias.js?v=1.0.8"></script>
+<script src="assets/catalogos/catalogo-especies.js?v=1.0.8"></script>
+<script src="assets/catalogos/catalogos-arranque.js?v=1.0.8"></script>
 <!-- Sólo en la versión de prueba: la versión real no carga estos tres -->
-<script src="assets/catalogos/catalogo-vehiculos.js?v=1.0.7"></script>
-<script src="js/datos-ficticios.js?v=1.0.7"></script>
-<script src="js/herramientas-prueba.js?v=1.0.7"></script>
-<script src="js/permisos.js?v=1.0.7"></script>
-<script src="js/derivacion.js?v=1.0.7"></script>
-<script src="js/prioritarias.js?v=1.0.7"></script>
-<script src="js/solicitud.js?v=1.0.7"></script>
-<script src="js/almacen.js?v=1.0.7"></script>
-<script src="js/servidor.js?v=1.0.7"></script>
-<script src="js/reloj.js?v=1.0.7"></script>
-<script src="js/remoto.js?v=1.0.7"></script>
-<script src="js/cola.js?v=1.0.7"></script>
-<script src="js/rechazos.js?v=1.0.7"></script>
-<script src="js/sesion.js?v=1.0.7"></script>
-<script src="js/referencias.js?v=1.0.7"></script>
-<script src="js/folio.js?v=1.0.7"></script>
-<script src="js/calles.js?v=1.0.7"></script>
+<script src="assets/catalogos/catalogo-vehiculos.js?v=1.0.8"></script>
+<script src="js/datos-ficticios.js?v=1.0.8"></script>
+<script src="js/herramientas-prueba.js?v=1.0.8"></script>
+<script src="js/permisos.js?v=1.0.8"></script>
+<script src="js/derivacion.js?v=1.0.8"></script>
+<script src="js/prioritarias.js?v=1.0.8"></script>
+<script src="js/solicitud.js?v=1.0.8"></script>
+<script src="js/almacen.js?v=1.0.8"></script>
+<script src="js/servidor.js?v=1.0.8"></script>
+<script src="js/reloj.js?v=1.0.8"></script>
+<script src="js/remoto.js?v=1.0.8"></script>
+<script src="js/cola.js?v=1.0.8"></script>
+<script src="js/rechazos.js?v=1.0.8"></script>
+<script src="js/sesion.js?v=1.0.8"></script>
+<script src="js/referencias.js?v=1.0.8"></script>
+<script src="js/folio.js?v=1.0.8"></script>
+<script src="js/calles.js?v=1.0.8"></script>
 <!-- Esquema generado de datos/esquema.json: relaciones entre tablas -->
-<script src="js/esquema.js?v=1.0.7"></script>
-<script src="js/conexion.js?v=1.0.7"></script>
-<script src="js/envio.js?v=1.0.7"></script>
-<script src="js/turno.js?v=1.0.7"></script>
-<script src="js/mapa.js?v=1.0.7"></script>
-<script src="js/foto.js?v=1.0.7"></script>
-<script src="js/jornada-activa.js?v=1.0.7"></script>
-<script src="js/formulario.js?v=1.0.7"></script>
+<script src="js/esquema.js?v=1.0.8"></script>
+<script src="js/conexion.js?v=1.0.8"></script>
+<script src="js/envio.js?v=1.0.8"></script>
+<script src="js/turno.js?v=1.0.8"></script>
+<script src="js/mapa.js?v=1.0.8"></script>
+<script src="js/foto.js?v=1.0.8"></script>
+<script src="js/jornada-activa.js?v=1.0.8"></script>
+<script src="js/formulario.js?v=1.0.8"></script>
 <!-- Sólo en la versión de prueba -->
-<script src="js/espejo.js?v=1.0.7"></script>
-<script src="js/registros.js?v=1.0.7"></script>
-<script src="js/galeria.js?v=1.0.7"></script>
-<script src="js/jornadas.js?v=1.0.7"></script>
-<script src="js/informes.js?v=1.0.7"></script>
-<script src="js/supervision.js?v=1.0.7"></script>
-<script src="js/indicadores.js?v=1.0.7"></script>
-<script src="js/demostracion.js?v=1.0.7"></script>
-<script src="js/croquis.js?v=1.0.7"></script>
-<script src="js/reportes.js?v=1.0.7"></script>
-<script src="js/catalogos.js?v=1.0.7"></script>
-<script src="js/usuarios.js?v=1.0.7"></script>
-<script src="js/excel.js?v=1.0.7"></script>
-<script src="js/carga.js?v=1.0.7"></script>
-<script src="js/duplicados.js?v=1.0.7"></script>
-<script src="js/configuracion.js?v=1.0.7"></script>
-<script src="js/especies-revision.js?v=1.0.7"></script>
-<script src="js/app.js?v=1.0.7"></script>
+<script src="js/espejo.js?v=1.0.8"></script>
+<script src="js/registros.js?v=1.0.8"></script>
+<script src="js/galeria.js?v=1.0.8"></script>
+<script src="js/jornadas.js?v=1.0.8"></script>
+<script src="js/informes.js?v=1.0.8"></script>
+<script src="js/supervision.js?v=1.0.8"></script>
+<script src="js/indicadores.js?v=1.0.8"></script>
+<script src="js/demostracion.js?v=1.0.8"></script>
+<script src="js/croquis.js?v=1.0.8"></script>
+<script src="js/reportes.js?v=1.0.8"></script>
+<script src="js/informe-dia.js?v=1.0.8"></script>
+<script src="js/catalogos.js?v=1.0.8"></script>
+<script src="js/usuarios.js?v=1.0.8"></script>
+<script src="js/excel.js?v=1.0.8"></script>
+<script src="js/carga.js?v=1.0.8"></script>
+<script src="js/duplicados.js?v=1.0.8"></script>
+<script src="js/configuracion.js?v=1.0.8"></script>
+<script src="js/especies-revision.js?v=1.0.8"></script>
+<script src="js/ayuda.js?v=1.0.8"></script>
+<script src="js/app.js?v=1.0.8"></script>
 </body>
 </html>

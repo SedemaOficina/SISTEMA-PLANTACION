@@ -7660,3 +7660,194 @@ El vaciado y el guion de especies son los mismos que el ensayo completo ya corri
 **Siguiente paso.** Que Liber mande el correo al SIA (la entrega va en `srp-sia`, etiqueta `entrega-2026-12-06`) y
 acuerde la hora del vaciado. Antes de capturar datos reales, el respaldo de la carpeta de fotografías y la restauración
 de prueba, que el SIA puso como condición. Ver en campo si el mapa de Google basta (M574).
+
+## Bloque 275 — El informe del día: un PDF con todas las jornadas de un día y su mapa (08-12-2026)
+
+**Sin versión nueva: sale con la 1.0.8.** Liber notó que no había cómo descargar en un solo PDF todas las jornadas de un
+día con su mapa. Se le presentó una propuesta (página privada de Claude) y decidió sus cinco preguntas el mismo día; la
+quinta: que salga al SIA con la 1.0.8, junto con la renumeración de folios del inventario. Mientras, el trabajo vive en
+la rama `informe-del-dia` y las marcas siguen en 1.0.7. Lo decidido va en D357; la mejora, en M577.
+
+**Qué hace.** En Jornadas, con «Hoy» o «Un día» y al menos una jornada, el botón «Informe del día (PDF)» bajo el total.
+Entran las jornadas que enseña la lista, con sus filtros. El PDF: una portada (membrete, título, el día en letra, de
+quién es y los filtros; cinco cifras; el mapa con un marcador numerado por jornada sobre satélite de Esri; la lista con
+lugar, cabo, árboles de la meta, estado del reporte y la hoja donde empieza cada una; las notas) y, detrás, la hoja de
+cada jornada cerrada con árboles, la misma del reporte. Las abiertas, en el mapa y la lista como «En curso», sin hoja y
+fuera de las cifras; las cerradas sin reporte, con la franja dorada «Reporte de la jornada pendiente»; las de carga
+masiva, sin franja, como «Carga masiva». Con más de 15 jornadas, antes de armarlo, el aviso que sugiere filtrar por
+institución o alcaldía («Filtrar primero» abre «Más filtros»). No escribe nada: no marca reportes ni toca la bitácora.
+
+**Qué cambió.**
+- `js/informe-dia.js` (nuevo, `SRP.informeDia`): el botón, el aviso de muchas jornadas, el orden y el número de cada
+  jornada, las cifras, el mapa, la portada, las hojas y el nombre del archivo
+  (`Informe_del_dia_AAAA-MM-DD[_institución][_alcaldía][_programa][_tipo][_cabo].pdf`).
+- `js/reportes.js`: el cuerpo de `generar` pasó a `dibujarHoja` (con `encabezado` y `pendiente` opcionales) y el pie a
+  `ponerPie`; `distribucionDe` y `TITULO`. El reporte de una jornada sale igual que antes.
+- `js/croquis.js`: `generar(registros, op)` con `op.lema`; puntos con `etiqueta` (su número) y `hueco` (en curso: blanco
+  con borde guinda y sombra).
+- `js/jornadas.js` (pinta el botón con la lista), `js/app.js` (lo inicia), `index.html` (el botón y el guion) y
+  `css/estilos.css` (`.btn-informe-dia` y `--croquis-sombra`).
+- `pruebas/prueba.py`: siete comprobaciones en el recorrido de los reportes: el botón sólo con un día, el PDF con su
+  portada y la hoja de las tres jornadas, la franja en las dos sin reporte, que no marca ningún reporte y que el botón
+  queda libre.
+- Los manuales: en el del personal, «El informe del día» al final de la sección 9 y una línea en la 17 (Dirección); en
+  el de la Administración, una línea en la 11. Sus PDF se regeneran al armar la 1.0.8.
+- `README.md` (la lista de archivos), `docs/DECISIONES.md` (D357) y `docs/MEJORAS.md` (M577, en curso).
+
+**Verificación.**
+- En el navegador, con los datos de demostración: un día de 9 jornadas cerradas (dos sin reporte) da 27 hojas y 1.7 MB
+  en unos 7 s; el número de hoja de cada jornada en la portada coincide con la hoja donde empieza. Un día con una
+  cerrada y tres abiertas: 4 hojas, las tres en curso con su marcador blanco. Un cabo: sólo la suya, sin la columna
+  «Cabo», y su nombre en el archivo. Una jornada de carga masiva: «Carga masiva», sin franja. El aviso de más de 15 y
+  «Filtrar primero» (abre «Más filtros» con el foco). El botón no aparece con «Todas», con un periodo de un día ni en
+  un día sin jornadas. En el teléfono, el botón va bajo «Ordenar», del ancho de su texto.
+- `pruebas/por_tramos.py` con los tramos 1, 7 y 8 (el recorrido inicial, con los reportes y las siete comprobaciones
+  nuevas; los informes por periodo; la demostración): 693 de 693. Los tramos que revisan el reporte de una jornada,
+  que ahora dibuja `dibujarHoja` (9, 10, 11, 12, 15, 18, 48, 53 y 55, éste el de la Dirección): 96 de 96. La prueba
+  completa se corre al armar la 1.0.8.
+- La Dirección de una alcaldía (Iztapalapa) saca el informe sólo con su jornada: 3 hojas.
+
+**Revisado por Liber.** Vio dos muestras con datos de demostración (un día con nueve jornadas cerradas, dos con el
+reporte pendiente; otro con una cerrada y tres en curso) y respondió el mismo día: «el informe es correcto».
+
+**Siguiente paso.** Juntar esta rama con la renumeración de folios cuando llegue el inventario (hacia el 22-12-2026) y
+armar con las dos la 1.0.8: la prueba completa, los PDF de los manuales y la entrega al SIA.
+- `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos (la primera vez halló el color de la sombra escrito en el
+  código; pasó a `--croquis-sombra`).
+
+## Bloque 276 — La fotografía del detalle del registro, en grande al tocarla (09-12-2026)
+
+**Sin versión nueva: sale con la 1.0.8.** Liber lo notó en su teléfono con la 1.0.7: en «Detalle del registro» la
+fotografía se ve chica y tocarla no hace nada. Pidió sumarlo al paquete de la 1.0.8. Va en la misma rama que el informe
+del día (`informe-del-dia`), que junta lo de la 1.0.8. Lo decidido va en D358; la mejora, en M578.
+
+**Qué cambió.**
+- `js/registros.js`: en el detalle, la fotografía es un botón («Ver la fotografía en grande», con «Ver en grande»
+  debajo) que abre el visor de Fotografías encima de la ficha.
+- `js/galeria.js`: `abrir(r, op)`; con `op.desdeDetalle`, sin «Ver detalle».
+- `css/estilos.css`: `.revision-foto-boton` y `.revision-foto-lupa`.
+- `pruebas/prueba.py`: cuatro comprobaciones en el recorrido de Fotografías: «Ver en grande» en la ficha; tocarla abre
+  el visor con «Descargar» y sin «Ver detalle»; al cerrarlo se vuelve a la ficha con el foco en la fotografía; desde
+  Fotografías sigue «Ver detalle».
+- El manual del personal (sección 8, «El detalle»), `docs/DECISIONES.md` (D358) y `docs/MEJORAS.md` (M578).
+
+**Verificación.**
+- En el navegador, en tamaño de teléfono (375 × 812), con los datos de demostración y un árbol con fotografía: la ficha
+  enseña la fotografía con «Ver en grande»; al tocarla se abre a todo el ancho, con sus datos y «Descargar»; la × regresa
+  a la ficha.
+- Prueba completa por tramos, junto con el bloque 277: las cuatro comprobaciones nuevas de la foto grande, en el tramo 1,
+  pasan (659 de 659). `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos.
+
+## Bloque 277 — Filtros en el teléfono: los periodos en un renglón y «Más filtros» corto y plegado (09-12-2026)
+
+**Sin versión nueva: sale con la 1.0.8.** Liber, en su iPhone: en Supervisión los cinco botones de periodo se veían muy
+apretados («Un periodo» en dos renglones) y el acordeón decía «Más filtros: quién registró, tipo de jornada, programa,
+alcaldía e institución». Pidió sólo «Más filtros». Después mandó la misma pantalla de Registros: lo mismo, y además
+«Más filtros» le salía desplegado. Va en la rama `informe-del-dia`, con lo demás de la 1.0.8. Lo decidido va en D359;
+la mejora, en M579.
+
+**Qué cambió.**
+- `css/estilos.css`: `.chips.chips-periodo` (Jornadas, Registros, Fotografías) y `.chips.chips-cinco` (Supervisión)
+  en flex: cada periodo del ancho de su texto, en una línea, y lo que sobra se reparte; 6 px entre botones. Con una
+  sola clase, la regla general `.chips` (más abajo en el archivo) la ganaba: por eso van con las dos. El bloque es igual
+  al de `.jornada-marcas` y la auditoría de estilos pide unirlos: van en una sola regla.
+- `js/util.js`: `textoMasFiltros(n)`: «Más filtros» o «Más filtros (n)».
+- `js/supervision.js`, `js/jornadas.js`, `js/registros.js` y `js/filtros.js` (Fotografías y las demás listas con la
+  zona de filtros): el resumen del acordeón con esa función, en lugar de la lista de lo que ofrece o de lo elegido.
+- `js/app.js`: `mostrarVista` pliega los «Más filtros» de la sección a la que se entra. Al abrir la app ya salían
+  plegados; lo que Liber vio es que, abierto una vez, seguía abierto al volver (la app sigue en memoria en el teléfono).
+- `pruebas/prueba.py`: las nueve comprobaciones que esperaban el texto largo esperan «Más filtros» o «Más filtros
+  (1)»; nuevas: a 390 y a 360 px, los periodos de Supervisión, Registros y Jornadas en un renglón, y «Más filtros» de
+  Registros, abierto a mano, plegado al volver a la sección.
+- `docs/DECISIONES.md` (D359), `docs/MEJORAS.md` (M579) y `docs/manual/manual-personal.html`: en Registros, que el
+  plegado dice cuántos hay elegidos («Más filtros (2)») y que las fichas dicen cuáles; lo que hay dentro de «Más
+  filtros» no cambia. Las capturas y los PDF de los manuales se toman otra vez al armar la 1.0.8.
+
+**Verificación.**
+- Con un navegador limpio en tamaño de iPhone (393 × 852) y de un Android angosto (360 × 780), con los datos de
+  demostración: los periodos de Supervisión, Registros, Jornadas y Fotografías en un renglón, de 46 px de alto como
+  máximo; «Un periodo» en una línea. El acordeón dice «Más filtros» y, con una alcaldía elegida, «Más filtros (1)» con
+  la ficha arriba. En Registros, abierto a mano, se va a Supervisión y se vuelve: plegado, con la alcaldía aún elegida.
+- Tramo 43 (la misma zona de filtros en todos los módulos): 19 comprobaciones, 0 fallas.
+- `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos (la primera vez, uno: el bloque repetido de `.jornada-marcas`).
+- Prueba completa por tramos (`pruebas/por_tramos.py`, 45 min): 88 tramos, 1605 comprobaciones, 4 fallas, todas de
+  pruebas que esperaban lo de antes: el texto largo de «Más filtros» (tramos 1 y 39) y los atajos de ancho igual
+  (tramo 1). Ahora esperan «Más filtros», «Más filtros (1)» con la ficha de lo elegido, la caja «Quién registró»
+  dentro del acordeón y los atajos en un renglón. Corridos otra vez, los tramos 1 y 39: 675 de 675.
+
+## Bloque 278 — La 1.0.8 sin los folios del inventario: la carga masiva lista para el histórico (10-12-2026)
+
+**Versión 1.0.8.** La tabla del último número por UGA del inventario va a tardar, y con ella la renumeración de los
+folios que iba en la 1.0.8. Liber pidió entregar ya lo demás para que el SIA lo instale (D361): el informe del día
+(bloque 275), la fotografía del detalle en grande (276), los filtros en el teléfono (277) y, de este bloque, la carga
+masiva lista para el histórico de Reforestación Urbana (D360) y, pedida por Liber el 11-12, «Ayuda y manual»: el manual
+en PDF y un correo de contacto para todas las cuentas (D362). Los folios y la renumeración de todos los registros van
+en una segunda entrega; el histórico se carga cuando Manuel confirme el guayabo, sin esperarla.
+
+**Qué cambió.**
+- `js/carga.js`: `MAX_RENGLONES` de 5,000 a 6,000; al guardar una carga con datos de prueba, anota sus jornadas en
+  `SRP.ref`.
+- `js/referencias.js`: `SRP.ref.cargas`, `anotarCargas` y `institucionDeCarga`: la institución de una jornada de carga
+  masiva, de las jornadas del teléfono (anotadas al abrir y al cargar) o de lo enviado en memoria.
+- `js/permisos.js`: `alcanza`, en el alcance «de la institución», toma para el árbol de una carga la institución de su
+  jornada, antes que la de quien lo capturó.
+- `servidor/src/modulos/srp/permisos.ts`: `alcanceSql` lo pide a la base con la jornada del árbol
+  (`COALESCE` de la institución de la jornada de carga y la regla de antes); `autoresDeCarga`, para la regla en memoria.
+- `servidor/src/modulos/srp/recepcion-apoyo.ts`: `autoresDe`, en un árbol de una carga, da a quien responde de él la
+  institución de su jornada: editar, eliminar, restaurar, sustituir, mover y la fotografía siguen la misma regla.
+- Pruebas:
+  - `servidor/pruebas/permisos.test.js`: dos jornadas de carga subidas por la Administración, una de la
+    institución A y otra de la Secretaría, con su árbol cada una; la regla de la aplicación (`js/permisos.js` en
+    su contexto, con `institucionDeCarga`) frente a la del servidor con árboles de carga; lo que consulta cada
+    cuenta, y los nombres que ve la dirección de A (también la Administración, que subió su carga).
+  - `servidor/pruebas/cargas.test.js`: la coordinación de la institución del archivo ve los árboles y su jornada
+    y edita uno; la de la Secretaría no ve ninguno y no puede editarlo. Su limpieza aplaza la revisión de llaves
+    antes de quitar las cuentas, como la de permisos: con cuatro cuentas, borrarlas a la vez chocaba con la llave
+    de quién cambió cada contraseña y dejaba los datos de la prueba en la base local.
+  - `pruebas/prueba.py`: la plantilla con listas hasta el renglón 6001 y «6,000 renglones» en sus
+    instrucciones; después de cargar, la coordinación de la institución de la jornada alcanza sus tres árboles y
+    la de la Secretaría ninguno, también al abrir otra vez.
+- «Ayuda y manual» (D362):
+  - `js/ayuda.js` (nuevo): la ventana; el manual del personal para todos y el de la Administración para ella, pedidos
+    con la marca de la versión y entregados como los reportes (compartir en el teléfono, descargar en la computadora),
+    con la versión en el nombre del archivo; el correo con su enlace y «Copiar el correo»; los mensajes, dentro de la
+    ventana.
+  - `index.html`: la opción del menú de la cuenta, la tarjeta «Ayuda y manuales» de Configuración (con su resumen: si
+    ya hay correo de contacto) y la ventana `dlg-ayuda`; `js/app.js`, `js/configuracion.js`, `css/estilos.css`.
+  - `js/config.js`: `AYUDA`, con la ruta de los dos manuales y `CORREO`, vacío hasta que Liber lo dé.
+  - `herramientas/preparar_produccion.py`: copia los dos PDF a `docs/manual/` de la copia y revisa que sean los que pide
+    la configuración; `pruebas/auditoria.py` le da los manuales a su clon de prueba.
+  - `pruebas/prueba.py`: tramo nuevo (ctx106): el cabo abre la ayuda desde su menú y descarga el manual del personal (el
+    mismo PDF del proyecto, con la versión en el nombre), sin el de la Administración ni el apartado del correo; con
+    correo, su enlace con la versión en el asunto y «Copiar el correo»; la Administración global la abre desde
+    Configuración con los dos manuales; sin señal, la ventana dice que hace falta y el botón vuelve a quedar listo.
+    La de Configuración cuenta siete tarjetas.
+- `docs/manual/manual-administracion.html`: «Hasta 6,000 renglones», que los árboles de una carga los ven la
+  coordinación y la dirección de su institución, y la tarjeta «Ayuda y manuales»; `docs/manual/manual-personal.html`,
+  «Ayuda y manual» en el botón de la persona.
+- `VERSION`, las 66 marcas de `index.html`, la etapa de `js/config.js` y el README; `docs/ALINEACION-SIA.md`,
+  `docs/FASE2-Y-TRASPASO.md`, `docs/PLAN-TRASPASO-SIA.md` y `servidor/README.md`, al día con la 1.0.8; D360, D361,
+  D362, M580 y M581.
+
+**Verificación.**
+- `npm test` en `servidor/`: 129 de 129 (eran 128: entra la de la carga por institución). La base local quedó como
+  estaba (18,359 árboles, ninguna carga ni cuenta de prueba); antes se quitaron a mano los restos de dos corridas
+  cuya limpieza falló, con la misma lógica de la prueba.
+- `pruebas/auditoria.py`: 154 comprobaciones, 0 hallazgos.
+- Prueba completa por tramos (`pruebas/por_tramos.py`), con «Ayuda y manual»: 89 tramos, 1,614 comprobaciones, 0 fallas
+  (antes de la ayuda, 88 tramos y 1,606). El primer tramo se detuvo una vez por tiempo, a mitad de la corrida, sin
+  ninguna falla; solo, pasó sus 659 en 7 minutos, como siempre. El tramo de la ayuda pasa también en WebKit.
+- Los dos manuales, rehechos con la 1.0.8 (38 y 24 páginas): «Versión del sistema: 1.0.8», las capturas nuevas y
+  «Ayuda y manual» en el menú de la cuenta.
+- El paquete (`C:/sia-rev/tmp/b278/srp-sia-1.0.8`, 129 archivos): la actualización sobre `3cf4f91` aplica limpio, deja
+  los 22 archivos del módulo idénticos a `backend/completos/` y se deshace; `npm ci`, typecheck y build. La prueba de
+  conexión con su `app/`: 153 de 153 (una corrida anterior se detuvo una vez esperando un envío, y al repetirla pasó).
+  El ensayo de instalación con `--anterior` la 1.0.7: 94 de 94, y la base local quedó idéntica. La primera corrida se
+  detuvo en el paso del catálogo de especies: estaba escrito para la 1.0.7, que agregaba especies, y sin especies
+  nuevas no tenía clave que probar. `pruebas/ensayo_instalacion.py` ahora comprueba en ese caso que el guion no cambia
+  nada sobre lo que tiene el SIA y sigue.
+- La entrega en `srp-sia` (commit `8f0b093` encima de la 1.0.7, etiqueta `entrega-2026-12-11`), con el visto bueno de
+  Liber el 11-12-2026, bajada otra vez de GitHub por su etiqueta en dos copias (con y sin conversión de saltos de
+  renglón): 129 de 129 archivos con su suma e idéntica a la carpeta del paquete. Va sin correo de contacto en «Ayuda y
+  manual» (`SRP.CONFIG.AYUDA.CORREO` vacío): ponerlo después pide otra versión de la aplicación. El correo para Marcos
+  lo manda Liber.

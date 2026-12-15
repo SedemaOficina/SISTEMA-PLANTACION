@@ -22,7 +22,7 @@ SRP.app = {
     // Cancelar lleva tache y va en rojo de contorno
     I.poner(this.el('btn-cancelar-edicion'), 'cerrar', 'medio');
     I.poner(this.el('btn-confirmar-no'), 'cerrar', 'medio');
-    [['btn-contraste', 'sol'], ['btn-cerrar-sesion', 'salir']].forEach(([id, icono]) => I.poner(this.el(id), icono, 'medio'));
+    [['btn-contraste', 'sol'], ['btn-ayuda', 'info'], ['btn-cerrar-sesion', 'salir']].forEach(([id, icono]) => I.poner(this.el(id), icono, 'medio'));
     if (SRP.prueba) SRP.prueba.ponerIconos();
     // Los buscadores llevan la lupa dentro del campo, desde la hoja de estilos
     // Avisos informativos: el icono va al frente del texto
@@ -73,6 +73,7 @@ SRP.app = {
     SRP.duplicados.iniciar();
     SRP.carga.iniciar();
     SRP.especiesRevision.iniciar();
+    SRP.ayuda.iniciar();           // el manual en PDF y el correo, desde el menú de la cuenta
     this.cuidarCampoEnVentana();
     SRP.conexion.iniciar();
     SRP.sesion.avisarVaciado();
@@ -81,6 +82,7 @@ SRP.app = {
     // Con datos reales, lo que hacen los demás llega solo mientras la aplicación está abierta
     SRP.remoto.vigilar();
     SRP.jornadas.iniciar();
+    SRP.informeDia.iniciar();      // el informe del día, desde la lista de Jornadas
     SRP.galeria.iniciar();
     SRP.supervision.iniciar();   // Supervisión y Mi avance
     if (SRP.demo) SRP.demo.iniciar();   // datos de demostración, al pie: sólo con datos de prueba
@@ -484,6 +486,9 @@ SRP.app = {
     }
     // Una sección que no existe (un «atrás» hacia una sección de una versión anterior) lleva a Jornadas
     if (!document.getElementById('vista-' + nombre)) nombre = 'jornadas';
+    // Al entrar a otra sección, su «Más filtros» empieza plegado aunque se haya dejado abierto (D359): en el teléfono
+    // la app sigue en memoria y lo recordaba. Lo elegido dentro no se pierde: el resumen dice cuántos
+    if (this.vista !== nombre) document.getElementById('vista-' + nombre).querySelectorAll('details.acordeon-filtros[open]').forEach(d => { d.open = false; });
     this.vista = nombre;
     // Cada sección queda en el historial del navegador: «atrás» vuelve a la sección anterior
     if (u && !desdeHistorial) {

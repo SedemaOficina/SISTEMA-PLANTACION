@@ -473,6 +473,9 @@ def _raiz(nombre, crlf):
     for a in ['index.html', 'sw.js', 'manifest.webmanifest', 'VERSION']: shutil.copy2(os.path.join(APP, a), r)
     for c in ['css', 'js', 'vendor', 'assets']:
         shutil.copytree(os.path.join(APP, c), os.path.join(r, c), ignore=shutil.ignore_patterns('calles', '__pycache__'))
+    # Los manuales que descarga «Ayuda y manual», que la copia lleva con la misma ruta
+    os.makedirs(os.path.join(r, 'docs', 'manual'))
+    for m in ['Manual-Personal-SRP.pdf', 'Manual-Administracion-SRP.pdf']: shutil.copy2(os.path.join(APP, 'docs', 'manual', m), os.path.join(r, 'docs', 'manual'))
     if crlf:
         for a in [os.path.join(r, 'index.html'), os.path.join(r, 'js', 'config.js')]:
             t = open(a, 'rb').read().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')

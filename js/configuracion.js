@@ -12,7 +12,9 @@ SRP.configuracion = {
   iniciar() {
     document.querySelectorAll('#cfg-tarjetas .cfg-icono').forEach(i => SRP.ICONOS.poner(i, i.dataset.icono, 'grande'));
     this.el('cfg-tarjetas').addEventListener('click', (e) => {
-      const t = e.target.closest('.cfg-tarjeta'); if (t) SRP.app.mostrarVista(t.dataset.ir);
+      const t = e.target.closest('.cfg-tarjeta'); if (!t) return;
+      // «Ayuda y manuales» no es una vista: abre la ventana de la ayuda, la misma del menú de la cuenta
+      if (t.dataset.abrir === 'ayuda') SRP.ayuda.abrir(); else SRP.app.mostrarVista(t.dataset.ir);
     });
     document.querySelectorAll('[data-volver-configuracion]').forEach(b => b.addEventListener('click', () => SRP.app.mostrarVista('configuracion')));
     ['cmb-sobre', 'cmb-quien'].forEach(id => this.el(id).addEventListener('change', () => { this.pagina = 1; this.pintarCambios(); }));
@@ -38,7 +40,9 @@ SRP.configuracion = {
       duplicados: porRevisar === null ? '' : porRevisar ? SRP.duplicados.textoParejas(porRevisar, 'por revisar') : 'Ninguna pareja por revisar',
       cambios: cambios ? pl(cambios, 'cambio registrado', 'cambios registrados') : 'Sin cambios todavía',
       carga: cargas ? pl(cargas, 'carga hecha', 'cargas hechas') : 'Plantilla, revisión y carga',
-      acerca: 'Versión ' + SRP.CONFIG.VERSION
+      acerca: 'Versión ' + SRP.CONFIG.VERSION,
+      // Si la ventana ya da el correo para fallas o mantenimiento (SRP.CONFIG.AYUDA.CORREO)
+      ayuda: (SRP.CONFIG.AYUDA.CORREO || '').trim() ? 'Con correo de contacto' : 'Sin correo de contacto todavía'
     };
     document.querySelectorAll('#cfg-tarjetas [data-resumen]').forEach(s => { s.textContent = resumen[s.dataset.resumen] || ''; });
     // La bandeja de posibles duplicados vive en el servidor: con datos de prueba no hay tarjeta

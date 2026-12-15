@@ -247,6 +247,11 @@ SRP.util = {
     return C.VERSION + (C.ES_FICTICIO ? ' (' + C.ETAPA + ')' : '');
   },
 
+  /* El resumen del acordeón «Más filtros», igual en todos los módulos (D359): sólo «Más filtros», y cuántos hay
+     elegidos dentro, si alguno; cuáles, lo dicen las fichas de arriba. Antes enumeraba lo que ofrecía («Más filtros:
+     quién registró, tipo de jornada…»), que en el teléfono ocupaba dos renglones. */
+  textoMasFiltros(elegidos) { return elegidos ? 'Más filtros (' + elegidos + ')' : 'Más filtros'; },
+
   // «año, mes, cabo y especie»
   enumerar(lista) {
     return lista.length < 2 ? lista.join('') : lista.slice(0, -1).join(', ') + (/^[ií]/i.test(lista[lista.length - 1]) ? ' e ' : ' y ') + lista[lista.length - 1];

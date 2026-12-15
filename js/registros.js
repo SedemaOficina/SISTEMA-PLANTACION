@@ -94,6 +94,10 @@ SRP.registros = {
       this.el('dlg-detalle').close();
       SRP.formulario.editar(r);
     });
+    // La fotografía de la ficha se abre en grande; al cerrar el visor se vuelve a la ficha, que sigue abierta debajo
+    this.el('dlg-detalle-cuerpo').addEventListener('click', (e) => {
+      if (e.target.closest('[data-accion="foto-grande"]') && this.detalleActual) SRP.galeria.abrir(this.detalleActual, { desdeDetalle: true });
+    });
     // Cerrar el detalle sin editar no deja marcado el regreso a Jornadas
     this.el('dlg-detalle').addEventListener('close', () => { if (SRP.app.vista === 'jornadas' && !SRP.formulario.estado.editando) SRP.jornadas.volverAlDetalle = false; });
     // Al cerrar, su mapa se destruye: uno vivo en un diálogo oculto sigue consumiendo y contando
@@ -264,12 +268,9 @@ SRP.registros = {
     const abierto = !sinRango || !!this.periodoAbierto;
     SRP.util.atajos.marcar(this.el('filtro-atajos'), activo, { periodo: [this.el('filtro-periodo'), abierto], dia: [this.el('filtro-un-dia'), pideDia] });
     SRP.util.atajos.marcarRapidos(this.el('filtro-periodo'), f);
-    // El acordeón «Más filtros»: su resumen dice lo elegido dentro; si nada de lo suyo aplica, no se ve
-    const conCabo = !this.el('caja-filtro-cabo').hidden, conOrg = !this.el('caja-filtro-org').hidden;
-    const dentro = this.elegidos().map(e => e[0] === 'compartida' ? SRP.jornadas.COMPARTIDA[f.compartida].toLowerCase() : e[1].replace(/^[^:]+: /, '')).filter(Boolean);
-    const disponibles = [conCabo ? 'quién registró' : '', 'tipo de jornada', 'especie', 'programa', 'alcaldía', conOrg ? 'institución' : ''].filter(Boolean);
+    // El acordeón «Más filtros»: su resumen dice cuántos hay elegidos dentro (D359)
     this.el('filtro-mas-filtros').hidden = false;
-    this.el('filtro-mas-filtros-texto').textContent = 'Más filtros: ' + (dentro.length ? dentro.join(' · ') : SRP.util.enumerar(disponibles));
+    this.el('filtro-mas-filtros-texto').textContent = SRP.util.textoMasFiltros(this.elegidos().length);
   },
 
   aplicar() {
@@ -471,7 +472,10 @@ SRP.registros = {
       ...(await this.filasSustitucion(r)),
       // Un renglón sin dato no se muestra: «Sin comentarios», «Sin fotografía» no dicen nada
       r.comentarios ? ['Comentarios', esc(r.comentarios)] : null,
-      SRP.foto.fuente(r) ? ['Fotografía', '<img class="revision-foto" ' + SRP.foto.atributos(r) + ' alt="Fotografía del árbol registrado">'] : null
+      // Al tocarla se abre en grande, en el visor de Fotografías, encima de la ficha (D358)
+      SRP.foto.fuente(r) ? ['Fotografía', '<button type="button" class="revision-foto-boton" data-accion="foto-grande" aria-label="Ver la fotografía en grande">' +
+        '<img class="revision-foto" ' + SRP.foto.atributos(r) + ' alt="Fotografía del árbol registrado">' +
+        '<span class="revision-foto-lupa" aria-hidden="true">' + SRP.ICONOS.svg('ver', 'chico') + 'Ver en grande</span></button>'] : null
     ].filter(Boolean);
     const historial = await SRP.bitacora.historial(r);
     // El folio lo asigna el servidor, no quien tenía la sesión abierta cuando llegó; el número no se repite aquí

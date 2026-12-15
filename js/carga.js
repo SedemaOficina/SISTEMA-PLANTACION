@@ -39,7 +39,7 @@ SRP.carga = {
     { clave: 'tipo', titulo: 'Tipo de institución', ancho: 22, alias: ['tipo de institucion', 'tipo'] },
     { clave: 'institucion', titulo: 'Institución', ancho: 44, alias: ['institucion', 'alcaldia o institucion', 'institucion o alcaldia'] }
   ],
-  MAX_RENGLONES: 5000,   // la carga histórica es de una sola vez, y no pasa de 5,000 árboles
+  MAX_RENGLONES: 6000,   // la carga histórica es de una sola vez: el histórico de las áreas trae 5,219 árboles (D360)
   MAX_A_LA_VISTA: 20,
   revision: null,
   archivo: null,
@@ -412,6 +412,7 @@ SRP.carga = {
       arboles.forEach(a => tx.objectStore('plantaciones').put(a));
       bitacora.forEach(b => tx.objectStore('bitacora').put(b));
     });
+    SRP.ref.anotarCargas(jornadas);   // sus árboles ya son de la institución de su jornada
     if (secuencias) {
       try { localStorage.setItem(SRP.CONFIG.CLAVE_SECUENCIAS_PRUEBA, JSON.stringify(secuencias)); } catch (e) { /* sin persistencia */ }
       const e = SRP.envio.leer(); Object.assign(e.recibidos, recibidos); SRP.envio.escribir(e);

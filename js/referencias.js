@@ -3,13 +3,29 @@
 window.SRP = window.SRP || {};
 
 SRP.ref = {
-  catalogos: [], usuarios: [], catalogoPorId: {}, usuarioPorId: {},
+  catalogos: [], usuarios: [], catalogoPorId: {}, usuarioPorId: {}, cargas: {},
 
   async recargar() {
     this.catalogos = await SRP.almacen.catalogos();   // los seis, cada renglón con su `tipo`
     this.usuarios = await SRP.almacen.todos('usuarios');
     this.catalogoPorId = Object.fromEntries(this.catalogos.map(c => [c.id, c]));
     this.usuarioPorId = Object.fromEntries(this.usuarios.map(u => [u.id, u]));
+    this.cargas = {};
+    this.anotarCargas(await SRP.almacen.todosLocales('jornadas'));
+  },
+
+  /* LAS JORNADAS DE UNA CARGA MASIVA (D360). Sus árboles son de la institución de la jornada, no de quien subió el
+     archivo: así la institución ve su histórico, y la de quien lo subió no lo ve por eso. Las de este teléfono se
+     anotan al abrir y al cargar (datos de prueba); las del servidor se leen de lo enviado, que está en memoria. */
+  anotarCargas(jornadas) {
+    jornadas.forEach(j => { if (j.carga_id && j.organizacion_id) this.cargas[j.id] = j.organizacion_id; });
+  },
+  // La institución de la jornada si es de una carga masiva; null si no lo es
+  institucionDeCarga(jornadaId) {
+    if (!jornadaId) return null;
+    if (Object.hasOwn(this.cargas, jornadaId)) return this.cargas[jornadaId];
+    const j = SRP.remoto.uno('jornadas', jornadaId);
+    return (j && j.carga_id && j.organizacion_id) || null;
   },
 
   deTipo(tipo, soloActivos) {

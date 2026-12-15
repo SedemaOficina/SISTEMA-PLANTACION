@@ -221,7 +221,8 @@ js/                     La aplicación, un archivo por tema
   formulario.js         Nuevo árbol y edición
   registros.js          Sección Registros y detalle del registro
   reportes.js           Datos de cierre y reporte PDF de la jornada
-  croquis.js            Croquis del reporte: puntos numerados sobre imagen de satélite o fondo liso
+  informe-dia.js        Informe del día: un PDF con portada, mapa y la hoja de cada jornada del día
+  croquis.js            Croquis del reporte y mapa del informe del día: puntos numerados sobre satélite o fondo liso
   supervision.js, indicadores.js, informes.js   Supervisión, sus cifras y los informes PDF y CSV
   filtros.js            Zona de filtros de Fotografías: buscar, periodo, listas dependientes, fichas
   galeria.js            Sección Fotografías: rejilla, foto grande, descarga y ZIP
@@ -313,7 +314,7 @@ versión se escribe en un solo lugar del código.
 **El archivo `VERSION`, en la raíz, lleva el mismo número** (lo pide la guía del SIA, sección 8); la prueba
 falla si no coincide con la marca. Ese número se ve siempre en la franja fija de arriba. Hasta la 0.9.78 decía
 «Versión de prueba 0.9.N»; desde la versión 1 dice «Versión» y el número de `VERSION`. Al armar el paquete para el SIA,
-la numeración volvió a empezar en la 1.0.0, la primera que se instala (hoy, «Versión 1.0.7»).
+la numeración volvió a empezar en la 1.0.0, la primera que se instala (hoy, «Versión 1.0.8»).
 
 **Las pruebas de GitHub, en verde.** Cada subida corre la prueba completa en GitHub (`.github/workflows/pruebas.yml`;
 el indicador de arriba dice cómo salió la última). Antes de cerrar un bloque se revisa que la corrida del commit

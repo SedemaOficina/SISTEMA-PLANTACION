@@ -920,18 +920,18 @@ with sync_playwright() as p:
     est=pg.evaluate('''() => {
       const g = e => getComputedStyle(e);
       const act = document.querySelector('#filtro-atajos .chip[aria-pressed=true]');
-      const chips = [...document.querySelectorAll('#filtro-atajos .chip')].map(c => Math.round(c.getBoundingClientRect().width));
+      const chips = [...document.querySelectorAll('#filtro-atajos .chip')].map(c => Math.round(c.getBoundingClientRect().top));
       const sel = document.getElementById('filtro-especie'), fec = document.getElementById('filtro-desde');
       return {
         suave: g(act).backgroundColor === 'rgb(27, 95, 170)' && g(act).color === 'rgb(255, 255, 255)',
-        iguales: Math.max(...chips) - Math.min(...chips) <= 1,
+        renglon: chips.length === 4 && new Set(chips).size === 1,   // D359: cada uno de su ancho, todos en un renglón
         lista: g(sel).appearance === 'none' && g(sel).backgroundImage.includes('svg'),
         fecha: g(fec).backgroundImage.includes('svg'),
         reiniciar: !!document.querySelector('.grupo-cab #btn-reiniciar-filtros'),
         aplicar: document.getElementById('btn-filtrar').classList.contains('btn-primario')
       };
     }''')
-    ok(all(est.values()),'estilo de filtros: atajo activo relleno con el acento, atajos de ancho igual, lista y fecha con su cuadrito, «Reiniciar» en el encabezado y «Aplicar» como acción principal: '+str(est))
+    ok(all(est.values()),'estilo de filtros: atajo activo relleno con el acento, atajos en un renglón, lista y fecha con su cuadrito, «Reiniciar» en el encabezado y «Aplicar» como acción principal: '+str(est))
     pg.click('.chip[data-atajo=periodo]'); pg.wait_for_timeout(200)
     pg.fill('#filtro-desde','2026-08-01'); pg.fill('#filtro-hasta','2026-08-31'); pg.click('#btn-filtrar'); pg.wait_for_timeout(300)
     pg.click('.chip[data-atajo=todos]'); pg.wait_for_timeout(300)
@@ -1280,6 +1280,25 @@ with sync_playwright() as p:
     ok('Jornada 2 de 3' in pg.inner_text('#previa-hoja') and pg.locator('#previa-hoja tbody tr').count()>=1 and 'Nombre de la jornada: Parque Hundido' in pg.inner_text('#previa-hoja'),'la vista previa dice «Jornada 2 de 3» y su nombre, y sólo trae sus ejemplares')
     with pg.expect_download() as dm: pg.click('#btn-previa-generar')
     ok(dm.value.suggested_filename.endswith('_'+M['f']+'_J2.pdf'),'el archivo lleva el número de jornada: '+dm.value.suggested_filename)
+    # Informe del día (D357): un PDF con las jornadas del día de la lista; no marca ningún reporte como generado
+    pg.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg.wait_for_timeout(500)
+    ok(pg.is_hidden('#btn-jornadas-informe'),'sin un día elegido, Jornadas no ofrece el informe del día')
+    pg.evaluate("document.querySelector('#jornada-atajos [data-atajo=dia]').click()"); pg.fill('#jornada-dia', M['f']); pg.dispatch_event('#jornada-dia','change')
+    esperar(pg, "!document.getElementById('btn-jornadas-informe').hidden", 10000)
+    ok(pg.is_visible('#btn-jornadas-informe') and pg.inner_text('#btn-jornadas-informe').strip()=='Informe del día (PDF)','con «Un día» y jornadas, la lista ofrece «Informe del día (PDF)»')
+    rep275="async ids => (await Promise.all(ids.map(id => SRP.almacen.uno('jornadas', id)))).map(j => j.reporte_en || null)"
+    antes275=pg.evaluate(rep275, M['jids'])
+    with pg.expect_download(timeout=120000) as d275: pg.click('#btn-jornadas-informe')
+    d275.value.save_as(sal('informe_del_dia.pdf'))
+    from pypdf import PdfReader as _Pdf275
+    pdf275=_Pdf275(sal('informe_del_dia.pdf')); txt275=' '.join(' '.join((p.extract_text() or '') for p in pdf275.pages).split())
+    ok(d275.value.suggested_filename.startswith('Informe_del_dia_'+M['f']) and 'INFORME DEL DÍA DE PLANTACIÓN' in txt275 and 'JORNADAS DEL DÍA' in txt275,'el informe del día se descarga con su portada: '+d275.value.suggested_filename)
+    ok(txt275.count('REPORTE DE LA JORNADA DE PLANTACIÓN')==3 and len(pdf275.pages)>=4 and all(s in txt275 for s in ['Parque de los Pericos','Parque Hundido','Parque Aeropuerto']),
+       'trae la hoja de cada una de las tres jornadas cerradas, detrás de la portada: %d hojas' % len(pdf275.pages))
+    ok(txt275.count('Reporte de la jornada pendiente')==2 and 'Generado' in txt275 and 'Pendiente' in txt275,'las dos jornadas sin reporte generado llevan la franja «Reporte de la jornada pendiente»; la 2, «Generado» en la lista')
+    ok(pg.evaluate(rep275, M['jids'])==antes275 and antes275.count(None)==2,'descargar el informe del día no marca ningún reporte como generado: %s' % antes275)
+    ok('Informe del día descargado' in pg.inner_text('#aviso') and not pg.evaluate("SRP.informeDia.armando") and pg.is_enabled('#btn-jornadas-informe'),'al terminar lo avisa y el botón queda libre')
+    pg.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg.wait_for_timeout(300)
     pg.evaluate("async () => { const tx = SRP.almacen.db.transaction(['plantaciones','jornadas'],'readwrite'); %s.forEach(id => tx.objectStore('plantaciones').delete(id)); %s.forEach(id => tx.objectStore('jornadas').delete(id)); await new Promise(r => tx.oncomplete = r); }" % (json.dumps(M['ids']), json.dumps(M['jids'])))
 
     # Los cuatro puntos de prueba se retiran para no alterar las cuentas que siguen
@@ -1462,7 +1481,7 @@ with sync_playwright() as p:
     ok('Fulana' in pg.inner_text('#lista-registros'),'con el nombre del cabo')
     ok(pg.locator('button[data-accion=editar]').count()>0 and pg.locator('button[data-accion=eliminar]').count()>0,'edita y elimina los de su cuadrilla')
     ok(pg.is_hidden('.pestana[data-vista=catalogos]') and pg.is_hidden('.pestana[data-vista=usuarios]'),'no ve Catálogos ni Usuarios')
-    ok(not pg.evaluate("document.getElementById('caja-filtro-cabo').hidden") and 'quién registró' in pg.inner_text('#filtro-mas-filtros summary'),'sí tiene filtro por cabo, dentro de «Más filtros»: '+pg.inner_text('#filtro-mas-filtros summary'))
+    ok(not pg.evaluate("document.getElementById('caja-filtro-cabo').hidden") and pg.evaluate("!!document.getElementById('caja-filtro-cabo').closest('#filtro-mas-filtros')"),'sí tiene filtro por cabo, dentro de «Más filtros»: '+pg.inner_text('#filtro-mas-filtros summary'))
     # Galería de fotografías: coordinación y administración la ven; el cabo no
     # El coordinador cierra y reabre las jornadas de sus cabos
     pg.click('.pestana[data-vista=jornadas]'); pg.wait_for_timeout(600); pg.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg.wait_for_timeout(300)
@@ -1491,7 +1510,17 @@ with sync_playwright() as p:
     ok(re.fullmatch(r'Foto_[A-Za-z0-9-]+_\d{4}-\d{2}-\d{2}_[A-Za-z0-9_]+\.jpg', df.value.suggested_filename) is not None,'«Descargar» entrega la foto con nombre legible: '+df.value.suggested_filename)
     pg.click('#btn-foto-registro'); pg.wait_for_timeout(400)
     ok(pg.is_hidden('#dlg-foto') and pg.is_visible('#dlg-detalle'),'«Ver detalle» abre el detalle')
+    # D358: en la ficha, tocar la fotografía la abre en grande, encima; sin «Ver detalle», y al cerrarla se vuelve a la ficha
+    ok('Ver en grande' in pg.inner_text('#dlg-detalle-cuerpo [data-accion=foto-grande]'),'en la ficha, la fotografía dice «Ver en grande»')
+    pg.click('#dlg-detalle-cuerpo [data-accion=foto-grande]'); pg.wait_for_timeout(400)
+    ok(pg.is_visible('#dlg-foto') and pg.get_attribute('#dlg-foto-img','src').startswith('data:image/') and pg.is_hidden('#btn-foto-registro') and pg.is_visible('#btn-foto-descargar'),
+       'tocar la fotografía de la ficha la abre en grande, con «Descargar» y sin «Ver detalle»')
+    pg.click('#btn-foto-cerrar'); pg.wait_for_timeout(300)
+    ok(pg.is_hidden('#dlg-foto') and pg.is_visible('#dlg-detalle') and pg.evaluate("document.activeElement.dataset.accion")=='foto-grande','al cerrarla se vuelve a la ficha, con el foco en la fotografía')
     pg.click('#btn-detalle-cerrar'); pg.wait_for_timeout(300)
+    pg.click('#galeria-rejilla .galeria-foto >> nth=0'); pg.wait_for_timeout(400)
+    ok(pg.is_visible('#btn-foto-registro'),'abierta desde Fotografías, la fotografía sigue con «Ver detalle»')
+    pg.click('#btn-foto-cerrar'); pg.wait_for_timeout(300)
     with pg.expect_download() as dz: pg.click('#btn-galeria-zip')
     dz.value.save_as(sal('fotos_prueba.zip'))
     import zipfile
@@ -2849,7 +2878,7 @@ with sync_playwright() as p:
     vacio=pg19.inner_text('#sup-cuerpo'); filtros=pg19.inner_text('#sup-filtros-texto')
     ok(not ofrece19 and pg19.input_value('#sup-alcaldia')=='Tlalpan','la lista de alcaldías no ofrece las que no tienen jornadas, pero una ya elegida se conserva')
     pg19.click('#btn-sup-quitar'); pg19.wait_for_timeout(300)
-    ok('Sin jornadas cerradas' in vacio and filtros=='Más filtros: Tlalpan' and pg19.inner_text('#sup-filtros-texto').endswith('alcaldía') and pg19.inner_text('.sup-cifra b >> nth=0')=='2',
+    ok('Sin jornadas cerradas' in vacio and filtros=='Más filtros (1)' and pg19.inner_text('#sup-filtros-texto')=='Más filtros' and pg19.inner_text('.sup-cifra b >> nth=0')=='2',
        'con una alcaldía sin árboles lo dice; «Quitar filtros» vuelve a todo: %s' % filtros)
     mapa19=pg19.evaluate("[...document.querySelectorAll('#sup-mapa path.sup-alcaldia')].map(p => [...p.classList].find(c => c.startsWith('sup-nivel-'))).filter(c => c !== 'sup-nivel-0').length")
     ok(mapa19==1 and pg19.locator('#sup-mapa path.sup-alcaldia').count()==16,'el mapa pinta las 16 alcaldías y resalta la única con árboles: %d' % mapa19)
@@ -3028,7 +3057,7 @@ with sync_playwright() as p:
     ok(d21.value.suggested_filename=='Informe_anual_'+ANT21+'_Gustavo_A_Madero.pdf' and 'POR COLONIA' in txt21 and 'Marisol' in txt21,'el informe anual de una alcaldía sale con los datos de demostración: %s' % d21.value.suggested_filename)
     entrar21('u-coord-1'); esperar(pg21,"SRP.supervision.datos && SRP.sesion.usuario && SRP.supervision.datos.usuario.id === SRP.sesion.usuario.id",30000); pg21.wait_for_timeout(300)
     cab21=pg21.evaluate("SRP.supervision.datos.cabos.slice().sort()")
-    ok(pg21.inner_text('#sup-etiqueta').startswith('Semana') and pg21.inner_text('#sup-filtros-texto')=='Más filtros: quién registró, tipo de jornada, programa y alcaldía',
+    ok(pg21.inner_text('#sup-etiqueta').startswith('Semana') and pg21.inner_text('#sup-filtros-texto')=='Más filtros',
        'quien entra con otra cuenta empieza en la semana en curso y sin filtros: no hereda el año ni la alcaldía de la cuenta anterior')
     SED21=['u-cabo-1','u-demo-c1','u-demo-c2','u-demo-c3','u-demo-c4','u-demo-c5','u-demo-c6']
     ok(cab21==SED21,'la coordinación de prueba ve a todos los cabos de la Secretaría, de cualquier cuadrilla: %s' % cab21)
@@ -3399,7 +3428,7 @@ with sync_playwright() as p:
     pg27.evaluate("document.querySelector('#filtro-periodo [data-rapido=anio]').click()"); pg27.wait_for_timeout(400)
     ra27=pg27.evaluate("(() => { const h = SRP.util.fechaHoy().slice(0, 4); return [document.querySelector('#filtro-periodo [data-rapido=anio]').getAttribute('aria-pressed'), SRP.registros.filtrados.length > 0 && SRP.registros.filtrados.every(r => r.fecha_plantacion.startsWith(h)), document.getElementById('filtro-mas-filtros-texto').textContent]; })()")
     pg27.evaluate("SRP.registros.aplicarAtajo('todos')"); pg27.wait_for_timeout(400)
-    ok(rm27==['true',True,True] and ra27[0]=='true' and ra27[1] and 'año' not in ra27[2],'en Registros, «Este mes» y «Este año» de «Un periodo» filtran el periodo en curso; «Más filtros» no lleva año ni mes: %s · %s' % (rm27, ra27))
+    ok(rm27==['true',True,True] and ra27[0]=='true' and ra27[1] and ra27[2]=='Más filtros','en Registros, «Este mes» y «Este año» de «Un periodo» filtran el periodo en curso; el periodo no cuenta en «Más filtros»: %s · %s' % (rm27, ra27))
     pg27.evaluate("SRP.app.mostrarVista('jornadas')"); pg27.wait_for_timeout(700)
     # Bajo carga la vista tarda en tomar el atajo (va plegado en el teléfono): si no quedó marcado, se toca otra vez
     for _ in range(3):
@@ -3410,7 +3439,7 @@ with sync_playwright() as p:
     esperar(pg27, "document.querySelector('#jornada-periodo [data-rapido=anio]').getAttribute('aria-pressed') === 'true'", 5000)   # bajo carga, la lista tarda en repintarse
     ja27=pg27.evaluate("(() => { const h = SRP.util.fechaHoy().slice(0, 4); return [document.querySelector('#jornada-periodo [data-rapido=anio]').getAttribute('aria-pressed'), SRP.jornadas.lista.length > 0 && SRP.jornadas.lista.every(j => j.fecha.startsWith(h)), document.getElementById('jornada-mas-filtros-texto').textContent]; })()")
     pg27.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg27.wait_for_timeout(500)
-    ok(jm27==['true',True,True] and ja27[0]=='true' and ja27[1] and 'año' not in ja27[2],'en Jornadas, igual: %s · %s' % (jm27, ja27))
+    ok(jm27==['true',True,True] and ja27[0]=='true' and ja27[1] and ja27[2]=='Más filtros','en Jornadas, igual: %s · %s' % (jm27, ja27))
     # La tuerca es sólo su icono: sin círculo ni contorno, con su área de toque
     pg27.locator('#lista-jornadas .jornada .jornada-boton').first.click(); pg27.wait_for_selector('#jornada-lista .btn-tuerca')
     tu27=pg27.evaluate("(() => { const b = document.querySelector('#jornada-lista .btn-tuerca'); const c = getComputedStyle(b); const r = b.getBoundingClientRect(); return [c.borderRadius, c.backgroundColor, c.borderTopColor, Math.round(r.width), Math.round(r.height)]; })()")
@@ -4190,7 +4219,7 @@ with sync_playwright() as p:
     pg44.click('#sup-filtros summary'); pg44.wait_for_timeout(150); pg44.select_option('#sup-organizacion','o-alc-09007'); pg44.wait_for_timeout(900)
     f44=[pg44.inner_text('.sup-cifra b >> nth=0'), pg44.locator('.sup-tabla-cabos tbody tr').count(), pg44.inner_text('#sup-filtros-texto'),
          pg44.locator('details[data-seccion=instituciones]').count(), pg44.inner_text('.sup-cifra >> nth=2')]
-    ok(f44[0]==izp44[1] and f44[1]==4 and f44[2]=='Más filtros: Alcaldía Iztapalapa' and f44[3]==0 and '3 de 3' in f44[4],
+    ok(f44[0]==izp44[1] and f44[1]==4 and f44[2]=='Más filtros (1)' and f44[3]==0 and '3 de 3' in f44[4],
        'con la institución elegida quedan sólo sus árboles, sus 3 cabos (2 de demostración y el de arranque) y su coordinador, que también registra; «3 de 3 cabos» no cuenta al coordinador; y no se desglosa: %s' % f44)
     with pg44.expect_download() as dc44: pg44.click('#btn-sup-csv')
     csv44=open(dc44.value.path(), encoding='utf-8').read()
@@ -4487,15 +4516,16 @@ with sync_playwright() as p:
     pg50.click('#btn-cuenta'); pg50.wait_for_timeout(200)
     m50=pg50.eval_on_selector_all('#menu-cuenta .menu-opcion:not([hidden])','l=>l.map(b=>b.textContent.trim())')
     pg50.evaluate("SRP.app.menuCuenta(false)"); pg50.click('.pestana[data-vista=configuracion]'); pg50.wait_for_timeout(600)
-    t50=pg50.eval_on_selector_all('.cfg-tarjeta:not([hidden])','l=>l.map(t=>[t.dataset.ir, t.querySelector(".cfg-titulo").textContent, t.querySelector(".cfg-resumen").textContent])')
+    t50=pg50.eval_on_selector_all('.cfg-tarjeta:not([hidden])','l=>l.map(t=>[t.dataset.ir || t.dataset.abrir, t.querySelector(".cfg-titulo").textContent, t.querySelector(".cfg-resumen").textContent])')
     # La bandeja de posibles duplicados vive en el servidor: con datos de prueba no hay tarjeta ni se abre
     dup50=pg50.evaluate("() => [document.querySelector('.cfg-tarjeta[data-ir=duplicados]').hidden, (SRP.app.mostrarVista('duplicados'), SRP.app.vista)]")
     pg50.evaluate("SRP.app.mostrarVista('configuracion')"); pg50.wait_for_timeout(400)
     ok(dup50==[True,'registros'],'con datos de prueba no hay tarjeta de posibles duplicados, y su vista no se abre: %s' % dup50)
     ok('Configuración' not in m50 and 'Catálogos' not in m50 and 'Usuarios' not in m50,'el menú de la cuenta no trae Configuración, Catálogos ni Usuarios: se entra por la barra: %s' % m50)
-    ok([x[:2] for x in t50]==[['usuarios','Usuarios'],['catalogos','Catálogos'],['parametros','Parámetros'],['cambios','Registro de cambios'],['carga','Carga masiva'],['acerca','Acerca del sistema']]
-       and t50[0][2]=='13 cuentas' and t50[1][2]=='7 programas · 7 instituciones · 83 especies' and t50[2][2]=='11 valores · sólo consulta' and t50[3][2]=='Sin cambios todavía' and t50[4][2]=='Plantilla, revisión y carga' and t50[5][2].startswith('Versión '),
-       'Configuración muestra seis tarjetas con su resumen al día: %s' % t50)
+    ok([x[:2] for x in t50]==[['usuarios','Usuarios'],['catalogos','Catálogos'],['parametros','Parámetros'],['cambios','Registro de cambios'],['carga','Carga masiva'],['acerca','Acerca del sistema'],['ayuda','Ayuda y manuales']]
+       and t50[0][2]=='13 cuentas' and t50[1][2]=='7 programas · 7 instituciones · 83 especies' and t50[2][2]=='11 valores · sólo consulta' and t50[3][2]=='Sin cambios todavía' and t50[4][2]=='Plantilla, revisión y carga' and t50[5][2].startswith('Versión ')
+       and t50[6][2]=='Sin correo de contacto todavía',
+       'Configuración muestra siete tarjetas con su resumen al día (la de la ayuda dice si ya hay correo de contacto): %s' % t50)
     # Cada tarjeta lleva a su apartado y éste vuelve a Configuración
     ida50=[]
     for dest in ['usuarios','catalogos','parametros','cambios','carga','acerca']:
@@ -4594,9 +4624,9 @@ with sync_playwright() as p:
        'la plantilla trae la hoja para llenar, las instrucciones y las listas válidas de especies, programas e instituciones: %s' % w51.sheetnames)
     va51=w51['Árboles'].data_validations.dataValidation
     ins51=' '.join(str(c.value) for f in w51['Instrucciones'].iter_rows() for c in f if c.value)
-    ok(len(va51)==4 and sorted(str(v.sqref) for v in va51)==['C2:C5001','E2:E5001','F2:F5001','G2:G5001'] and all(v.errorStyle=='warning' for v in va51)
+    ok(len(va51)==4 and sorted(str(v.sqref) for v in va51)==['C2:C6001','E2:E6001','F2:F6001','G2:G6001'] and all(v.errorStyle=='warning' for v in va51)
        and any("'Especies'!$A$2:$A$84" in v.formula1 for v in va51) and w51['Árboles'].auto_filter.ref=='A1:G1'
-       and '5,000 renglones: es la carga histórica, de una sola vez' in ins51 and 'carga histórica' in ins51 and 'se eligen de una lista' in ins51,
+       and '6,000 renglones: es la carga histórica, de una sola vez' in ins51 and 'carga histórica' in ins51 and 'se eligen de una lista' in ins51,
        'en «Árboles», nombre científico, programa, tipo e institución se eligen de una lista (avisa sin impedir), la hoja trae filtro y las instrucciones dicen el límite y a nombre de quién quedan: %s' % [str(v.sqref) for v in va51])
     # Revisión de un Excel con renglones buenos y malos
     pg51.set_input_files('#carga-archivo', CAR51); pg51.wait_for_timeout(1500)
@@ -4625,6 +4655,18 @@ with sync_playwright() as p:
        and c51['a']==4 and c51['folios'] and c51['origen']==['manual'] and c51['cabo']==['u-admin-1'] and c51['bit']==[[True,'Archivo «carga_prueba.xlsx»: 4 árboles en 2 jornadas de 2 instituciones']],
        'al confirmar se cargan los 4 árboles en 2 jornadas cerradas de carga histórica, una por institución, fecha, programa y alcaldía, a nombre de quien carga, con folio y un renglón del lote en la bitácora: %s' % c51['j'])
     ok('Última carga: 4 árboles en 2 jornadas' in pg51.inner_text('#carga-hecha') and pg51.is_hidden('#carga-revision'),'al terminar se dice qué se cargó y la pantalla queda lista para otro archivo')
+    # Los árboles son de la institución de su jornada (D360): los alcanza su coordinación, no la de la Secretaría,
+    # aunque los subió la Administración; también al abrir otra vez, leído de las jornadas guardadas
+    vis51=pg51.evaluate("""async () => { const j = (await SRP.almacen.todos('jornadas')).filter(x => x.carga_id); const ids = new Set(j.map(x => x.id));
+      const a = (await SRP.almacen.todos('plantaciones')).filter(x => ids.has(x.jornada_id)), por = SRP.ref.usuarioPorId;
+      const coords = Object.values(por).filter(u => u.perfil === 'COORDINADOR');
+      const de = o => coords.find(u => u.organizacion_id === o), alc = de('o-alc-09007'), sed = de(SRP.CONFIG.ORGANIZACION_SEDEMA);
+      const ve = u => u ? a.filter(x => SRP.permisos.alcanza(u, x, por)).length : null;
+      const antes = [ve(alc), ve(sed)];
+      SRP.ref.cargas = {}; await SRP.ref.recargar();
+      return { antes, despues: [ve(alc), ve(sed)], quien: [alc && alc.id, sed && sed.id] }; }""")
+    ok(vis51['antes']==[3,0] and vis51['despues']==[3,0],
+       'los árboles de la carga los alcanza la coordinación de la institución de su jornada y no la de la Secretaría, aunque los subió la Administración; también al abrir otra vez: %s' % vis51)
     at51=pg51.evaluate("""async () => { const d = await SRP.indicadores.cargar(); const m = SRP.indicadores.calcular(d, SRP.indicadores.periodo('todo'), {}); const j = (await SRP.almacen.todos('jornadas')).filter(x => x.carga_id).map(x => x.id);
       return m.atender.filter(x => x.ids.some(id => j.includes(id))).map(x => x.tipo); }""")
     ok(at51==[],'las jornadas de carga histórica no aparecen en «Qué atender» como sin reporte ni con puntos por revisar: %s' % at51)
@@ -4819,8 +4861,8 @@ with sync_playwright() as p:
     pg55.evaluate("SRP.app.mostrarVista('registros')"); pg55.wait_for_timeout(1500)
     pg55.evaluate("document.getElementById('filtro-mas-filtros').open = true"); pg55.wait_for_timeout(150)
     vis55=pg55.evaluate("['filtro-especie','filtro-programa','filtro-alcaldia','filtro-org'].map(id => !document.getElementById(id).closest('[hidden]'))")
-    ok(vis55==[True]*4 and 'especie, programa, alcaldía e institución' in pg55.inner_text('#filtro-mas-filtros summary'),
-       'en Registros la Administración global filtra por especie, programa, alcaldía e institución: %s' % pg55.inner_text('#filtro-mas-filtros summary'))
+    ok(vis55==[True]*4 and pg55.inner_text('#filtro-mas-filtros summary')=='Más filtros',
+       'en Registros la Administración global filtra por especie, programa, alcaldía e institución, y el resumen dice sólo «Más filtros» (D359): %s' % pg55.inner_text('#filtro-mas-filtros summary'))
     esp55=pg55.evaluate("document.querySelector('#filtro-especie option:nth-child(2)').value")
     pg55.select_option('#filtro-especie', esp55); pg55.wait_for_timeout(500)
     r55=pg55.evaluate("(e) => ({ n: SRP.registros.filtrados.length, todos: SRP.registros.filtrados.every(r => (r.especie_id || '__otra') === e), total: SRP.registros.visibles.length })", esp55)
@@ -4854,7 +4896,8 @@ with sync_playwright() as p:
     alc55=pg55.evaluate("document.querySelector('#jornada-alcaldia option:nth-child(2)').value")
     pg55.select_option('#jornada-alcaldia', alc55); pg55.wait_for_timeout(1500)
     j55=pg55.evaluate("(a) => ({ n: SRP.jornadas.lista.length, todos: SRP.jornadas.lista.every(j => SRP.jornadas.alcaldiasFiltro(j).includes(a)), total: SRP.jornadas._todas.length })", alc55)
-    ok(j55['n']>0 and j55['todos'] and j55['n']<j55['total'] and alc55 in pg55.inner_text('#jornada-mas-filtros summary'),'en Jornadas se filtra por alcaldía y el acordeón lo dice: %s de %s' % (j55['n'], j55['total']))
+    ok(j55['n']>0 and j55['todos'] and j55['n']<j55['total'] and pg55.inner_text('#jornada-mas-filtros summary')=='Más filtros (1)' and alc55 in pg55.evaluate("document.getElementById('jornada-fichas').textContent"),
+       'en Jornadas se filtra por alcaldía; el acordeón dice «Más filtros (1)» y la ficha, cuál: %s de %s' % (j55['n'], j55['total']))
     pg55.select_option('#jornada-alcaldia',''); pg55.wait_for_timeout(1200)
     j55=pg55.evaluate("""() => ({ orgs: [...document.querySelectorAll('#jornada-org option')].slice(1).map(o => o.value), grupos: [...document.querySelectorAll('#jornada-org optgroup')].map(g => g.label), tipo: document.getElementById('jornada-tipo-org') === null })""")
     pg55.select_option('#jornada-org','o-paot'); pg55.wait_for_timeout(1500)
@@ -4956,8 +4999,8 @@ with sync_playwright() as p:
     pg56.evaluate("SRP.sesion.iniciar(SRP.ref.usuarioPorId['u-cabo-alc'])"); pg56.reload(); pg56.wait_for_timeout(1800)
     pg56.evaluate("SRP.app.mostrarVista('supervision')"); pg56.wait_for_timeout(2500)
     abrir_sup(pg56)
-    ok(pg56.inner_text('#sup-filtros-texto')=='Más filtros: tipo de jornada, programa y alcaldía' and pg56.evaluate("document.querySelectorAll('#sup-programa option').length")<=2,
-       'el cabo ve en «Mi avance» sólo sus programas y el resumen dice «tipo de jornada, programa y alcaldía»: %s' % pg56.inner_text('#sup-filtros-texto'))
+    ok(pg56.inner_text('#sup-filtros-texto')=='Más filtros' and pg56.evaluate("document.querySelectorAll('#sup-programa option').length")<=2,
+       'el cabo ve en «Mi avance» sólo sus programas, y el resumen dice sólo «Más filtros» (D359): %s' % pg56.inner_text('#sup-filtros-texto'))
     ok(not err56,'sin errores en consola: %s' % err56[:2])
     ctx56.close()
 
@@ -5269,9 +5312,32 @@ with sync_playwright() as p:
     al59=pg59.evaluate("[...document.querySelectorAll('#sup-alcaldia option')].map(o => o.value).filter(Boolean)[0]")
     pg59.select_option('#sup-alcaldia', al59); pg59.wait_for_timeout(1800)
     s59=pg59.evaluate("[document.querySelector('#sup-tipos .chip[data-tipo=rango]').textContent.trim(), document.getElementById('sup-filtros-texto').textContent, document.getElementById('sup-fichas').textContent, document.getElementById('btn-sup-quitar').hidden]")
-    ok(s59[0]=='Un periodo' and s59[1]=='Más filtros: ' + al59 and s59[2]=='Alcaldía: ' + al59 and not s59[3],'Supervisión dice «Un periodo» y «Más filtros:», y lleva la ficha de lo elegido: %s' % s59)
+    ok(s59[0]=='Un periodo' and s59[1]=='Más filtros (1)' and s59[2]=='Alcaldía: ' + al59 and not s59[3],'Supervisión dice «Un periodo» y «Más filtros (1)», y lleva la ficha de lo elegido: %s' % s59)
+    # D359: en el teléfono, los cinco periodos van en un renglón, cada uno en una línea (antes «Un periodo» se partía)
+    for ancho59 in (390, 360):
+        pg59.set_viewport_size({'width': ancho59, 'height': 800}); pg59.wait_for_timeout(300)
+        c59=pg59.evaluate("[...document.querySelectorAll('#sup-tipos .chip')].map(c => { const b = c.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; })")
+        ok(len(c59)==5 and len({t for t, _ in c59})==1 and all(h<=46 for _, h in c59),'a %d px, los cinco periodos de Supervisión caben en un renglón: %s' % (ancho59, c59))
+    pg59.set_viewport_size({'width': 390, 'height': 844})
     pg59.click('#sup-fichas button[data-quitar=alcaldia]'); pg59.wait_for_timeout(1500)
     ok(pg59.input_value('#sup-alcaldia')=='' and pg59.is_hidden('#btn-sup-quitar'),'la ficha de Supervisión quita su filtro')
+    # D359: en Registros y Jornadas, igual: los cuatro periodos en un renglón; y «Más filtros» empieza plegado cada vez
+    # que se entra a la sección, aunque se haya dejado abierto (en el teléfono la app sigue en memoria y lo recordaba)
+    for vista59, panel59, boton59, atajos59 in (('registros', 'panel-filtros', 'btn-filtros', 'filtro-atajos'), ('jornadas', 'jornada-panel-filtros', 'jornada-btn-filtros', 'jornada-atajos')):
+        pg59.evaluate("SRP.app.mostrarVista('%s')" % vista59); pg59.wait_for_timeout(1500)
+        if pg59.evaluate("document.getElementById('%s').dataset.abierto" % panel59) != 'true': pg59.click('#' + boton59); pg59.wait_for_timeout(300)
+        for ancho59 in (390, 360):
+            pg59.set_viewport_size({'width': ancho59, 'height': 800}); pg59.wait_for_timeout(300)
+            c59=pg59.evaluate("[...document.querySelectorAll('#%s .chip')].map(c => { const b = c.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.width)]; })" % atajos59)
+            ok(len(c59)==4 and len({t for t, _ in c59})==1 and all(w>0 for _, w in c59),'a %d px, los cuatro periodos de %s caben en un renglón: %s' % (ancho59, vista59, c59))
+        pg59.set_viewport_size({'width': 390, 'height': 844})
+    pg59.evaluate("SRP.app.mostrarVista('registros')"); pg59.wait_for_timeout(1200)
+    pg59.click('#filtro-mas-filtros summary'); pg59.wait_for_timeout(300)
+    abierto59=pg59.evaluate("document.getElementById('filtro-mas-filtros').open")
+    pg59.evaluate("SRP.app.mostrarVista('supervision')"); pg59.wait_for_timeout(1200)
+    pg59.evaluate("SRP.app.mostrarVista('registros')"); pg59.wait_for_timeout(1200)
+    ok(abierto59 and not pg59.evaluate("document.getElementById('filtro-mas-filtros').open") and pg59.inner_text('#filtro-mas-filtros-texto')=='Más filtros',
+       '«Más filtros» de Registros, abierto a mano, está plegado al volver a la sección y dice sólo «Más filtros»')
     # Usuarios: perfil y tipo de institución, dependientes
     pg59.evaluate("SRP.app.mostrarVista('usuarios')"); pg59.wait_for_timeout(1200)
     esperar(pg59, "document.querySelectorAll('#vista-usuarios tbody tr').length > 0", 6000)   # la tabla se pinta cuando termina de leer
@@ -7996,12 +8062,12 @@ with sync_playwright() as p:
     pg102.evaluate("SRP.app.mostrarVista('jornadas')"); pg102.wait_for_timeout(1500)
     pg102.click('#jornada-atajos .chip[data-atajo="todas"]'); pg102.wait_for_timeout(1000)
     elegir102('#jornada-compartida', 'si')
-    cumple102("() => SRP.jornadas.filtro.compartida === 'si' && SRP.jornadas.lista.length > 0 && SRP.jornadas.lista.every(j => SRP.jornadas.compartida(j.dato)) && document.getElementById('jornada-mas-filtros-texto').textContent === 'Más filtros: compartidas' && [...document.querySelectorAll('#lista-jornadas li.jornada')].length > 0 && [...document.querySelectorAll('#lista-jornadas li.jornada')].every(li => ((li.querySelector('.jornada-cabo') || {}).textContent || '').includes('compartida con'))")
+    cumple102("() => SRP.jornadas.filtro.compartida === 'si' && SRP.jornadas.lista.length > 0 && SRP.jornadas.lista.every(j => SRP.jornadas.compartida(j.dato)) && document.getElementById('jornada-mas-filtros-texto').textContent === 'Más filtros (1)' && [...document.querySelectorAll('#lista-jornadas li.jornada')].length > 0 && [...document.querySelectorAll('#lista-jornadas li.jornada')].every(li => ((li.querySelector('.jornada-cabo') || {}).textContent || '').includes('compartida con'))")
     j102 = pg102.evaluate("""() => ({ opciones: [...document.getElementById('jornada-compartida').options].map(o => o.textContent), tarjetas: [...document.querySelectorAll('#lista-jornadas li.jornada')].map(li => (li.querySelector('.jornada-cabo') || {}).textContent || ''),
       fichas: [...document.querySelectorAll('#jornada-fichas .ficha-filtro span')].map(x => x.textContent), resumen: document.getElementById('jornada-mas-filtros-texto').textContent,
       total: SRP.jornadas.lista.length, todas: SRP.jornadas.lista.every(j => SRP.jornadas.compartida(j.dato)) })""")
     ok(j102['opciones'] == ['Todas', 'Compartidas', 'No compartidas'] and j102['todas'] and j102['total'] >= 10 and all('compartida con' in t for t in j102['tarjetas'])
-       and j102['fichas'] == ['Jornadas compartidas'] and j102['resumen'] == 'Más filtros: compartidas',
+       and j102['fichas'] == ['Jornadas compartidas'] and j102['resumen'] == 'Más filtros (1)',
        'Jornadas: «Tipo de jornada» deja sólo las compartidas; cada tarjeta dice «compartida con N cabos»; la ficha y el resumen lo dicen: %s' % {k: j102[k] for k in ('total', 'fichas', 'resumen')})
     elegir102('#jornada-compartida', 'no')
     ok(cumple102("() => SRP.jornadas.lista.length > 0 && SRP.jornadas.lista.every(j => !SRP.jornadas.compartida(j.dato)) && ![...document.querySelectorAll('#lista-jornadas .jornada-cabo')].some(x => x.textContent.includes('compartida'))"),
@@ -8315,6 +8381,71 @@ with sync_playwright() as p:
     pg105.evaluate("SRP.demo.quitar()")
     ok(not err105, 'sin errores en consola: %s' % err105[:2])
     ctx105.close()
+
+    # ---------- ctx106: «Ayuda y manual»: el manual en PDF de esta versión para todas las cuentas, el de la Administración sólo para ella, y el correo para fallas o mantenimiento (D362) ----------
+    ctx106 = b.new_context(viewport={'width': 390, 'height': 844}, accept_downloads=True, timezone_id='America/Mexico_City')
+    pg106 = ctx106.new_page(); err106 = []
+    pg106.on('pageerror', lambda e: err106.append(str(e))); pg106.on('console', lambda m: m.type == 'error' and 'net::' not in m.text and 'Failed to load' not in m.text and err106.append(m.text))
+    pg106.goto(BASE); pg106.wait_for_selector('html[data-listo]')
+    entrar_como(pg106, 'u-cabo-1'); pg106.wait_for_function("() => SRP.sesion && SRP.sesion.usuario"); aceptar_avisos(pg106)
+    pg106.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    from urllib.parse import quote
+    manual106 = lambda nombre: open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'manual', nombre), 'rb').read()
+    estado106 = lambda: pg106.evaluate("() => { const e = document.getElementById('ayuda-estado'); return { visible: !e.hidden, texto: e.textContent, tipo: e.dataset.tipo }; }")
+    # El cabo: en el menú de su cuenta, «Ayuda y manual»; la ventana trae sólo el manual del personal
+    pg106.click('#btn-cuenta'); pg106.wait_for_selector('#menu-cuenta:not([hidden])')
+    m106 = pg106.evaluate("() => { const b = document.getElementById('btn-ayuda'), r = b.getBoundingClientRect(); return { texto: b.textContent.trim(), visible: r.height > 0, icono: !!b.querySelector('svg') }; }")
+    pg106.click('#btn-ayuda'); pg106.wait_for_selector('#dlg-ayuda[open]')
+    a106 = pg106.evaluate("""() => ({ menu: document.getElementById('menu-cuenta').hidden, personal: !document.getElementById('btn-manual-personal').hidden,
+      admin: !document.getElementById('btn-manual-administracion').hidden, contacto: !document.getElementById('ayuda-contacto').hidden,
+      version: document.getElementById('ayuda-version').textContent, esperada: SRP.CONFIG.VERSION, correo: SRP.CONFIG.AYUDA.CORREO,
+      estado: document.getElementById('ayuda-estado').hidden })""")
+    ok(m106['texto'] == 'Ayuda y manual' and m106['visible'] and m106['icono'] and a106['menu'] and a106['personal'] and not a106['admin']
+       and a106['version'] == a106['esperada'] and a106['correo'] == '' and not a106['contacto'] and a106['estado'],
+       'el cabo abre «Ayuda y manual» desde el menú de su cuenta: el manual del personal, de esta versión, sin el de la Administración; sin correo en la configuración, el apartado no sale: %s %s' % (m106, a106))
+    with pg106.expect_download() as d106: pg106.click('#btn-manual-personal')
+    datos106 = open(d106.value.path(), 'rb').read()
+    pg106.wait_for_function("() => !document.getElementById('ayuda-estado').hidden && !document.getElementById('btn-manual-personal').disabled")
+    e106 = estado106()
+    ok(d106.value.suggested_filename == 'Manual-Personal-SRP-%s.pdf' % a106['esperada'] and datos106[:5] == b'%PDF-' and datos106 == manual106('Manual-Personal-SRP.pdf')
+       and e106['tipo'] == 'exito' and e106['texto'] == 'Manual descargado: %s.' % d106.value.suggested_filename,
+       'el manual se descarga con la versión en el nombre, es el PDF del proyecto y la ventana dice que se descargó: %s · %s · %d bytes' % (d106.value.suggested_filename, e106, len(datos106)))
+    # El correo, cuando la configuración lo trae: con su enlace para escribir (el asunto dice la versión) y «Copiar el correo»
+    pg106.evaluate("() => { document.getElementById('dlg-ayuda').close(); SRP.CONFIG.AYUDA.CORREO = 'soporte.srp@ejemplo.local'; SRP.ayuda.abrir(); }")
+    c106 = pg106.evaluate("""() => { const a = document.getElementById('ayuda-correo'), r = a.getBoundingClientRect();
+      return { visible: !document.getElementById('ayuda-contacto').hidden && r.height > 0, texto: a.textContent, href: a.getAttribute('href'), estado: document.getElementById('ayuda-estado').hidden }; }""")
+    ok(c106['visible'] and c106['texto'] == 'soporte.srp@ejemplo.local' and c106['href'] == 'mailto:soporte.srp@ejemplo.local?subject=' + quote('Sistema de Registro de Plantaciones, versión ' + a106['esperada'], safe='')
+       and c106['estado'],
+       'con el correo en la configuración, la ventana lo muestra con su enlace para escribir y la versión en el asunto; al abrirla otra vez, el mensaje anterior ya no está: %s' % c106)
+    if MOTOR == 'chromium': ctx106.grant_permissions(['clipboard-read', 'clipboard-write'])
+    pg106.click('#btn-ayuda-copiar'); pg106.wait_for_function("() => !document.getElementById('ayuda-estado').hidden")
+    k106 = pg106.evaluate("async () => { let leido = null; try { leido = await navigator.clipboard.readText(); } catch (e) {} return { texto: document.getElementById('ayuda-estado').textContent, leido }; }")
+    ok((k106['texto'] == 'Correo copiado: soporte.srp@ejemplo.local.' and k106['leido'] == 'soporte.srp@ejemplo.local') if MOTOR == 'chromium'
+       else k106['texto'] in ('Correo copiado: soporte.srp@ejemplo.local.', 'No se pudo copiar. Mantenga el dedo sobre el correo para seleccionarlo.'),
+       '«Copiar el correo» lo deja en el portapapeles: %s' % k106)
+    # La Administración global: la tarjeta de Configuración abre la misma ventana, con los dos manuales
+    pg106.evaluate("id => { document.getElementById('dlg-ayuda').close(); SRP.sesion.iniciar(SRP.ref.usuarioPorId[id]); }", 'u-admin-1')
+    pg106.reload(); pg106.wait_for_selector('html[data-listo]'); aceptar_avisos(pg106)
+    pg106.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); SRP.app.mostrarVista('configuracion'); }")
+    t106 = pg106.evaluate("() => { const t = document.querySelector('#cfg-tarjetas [data-abrir=\"ayuda\"]'), r = t.getBoundingClientRect(); return { titulo: t.querySelector('.cfg-titulo').textContent, visible: r.height > 0, icono: !!t.querySelector('.cfg-icono svg') }; }")
+    pg106.click('#cfg-tarjetas [data-abrir="ayuda"]'); pg106.wait_for_selector('#dlg-ayuda[open]')
+    v106 = pg106.evaluate("() => ({ vista: SRP.app.vista, personal: !document.getElementById('btn-manual-personal').hidden, admin: !document.getElementById('btn-manual-administracion').hidden, contacto: !document.getElementById('ayuda-contacto').hidden })")
+    ok(t106['titulo'] == 'Ayuda y manuales' and t106['visible'] and t106['icono'] and v106 == {'vista': 'configuracion', 'personal': True, 'admin': True, 'contacto': False},
+       'la Administración global abre la ayuda desde su tarjeta de Configuración, sin salir de ahí, con los dos manuales: %s %s' % (t106, v106))
+    # Sin señal y sin haberlo bajado antes, la ventana dice que hace falta señal y el botón vuelve a quedar listo
+    ctx106.set_offline(True)
+    pg106.click('#btn-manual-administracion')
+    pg106.wait_for_function("() => !document.getElementById('ayuda-estado').hidden && !document.getElementById('btn-manual-administracion').disabled")
+    s106 = estado106()
+    ctx106.set_offline(False)
+    ok(s106['tipo'] == 'alerta' and s106['texto'] == 'No se pudo descargar el manual. La primera vez necesita señal: inténtelo de nuevo cuando la tenga.',
+       'sin señal, el manual que no se ha bajado no se descarga y la ventana lo dice: %s' % s106)
+    with pg106.expect_download() as d106b: pg106.click('#btn-manual-administracion')
+    datos106b = open(d106b.value.path(), 'rb').read()
+    ok(d106b.value.suggested_filename == 'Manual-Administracion-SRP-%s.pdf' % a106['esperada'] and datos106b == manual106('Manual-Administracion-SRP.pdf'),
+       'con señal, el manual de la Administración se descarga: %s · %d bytes' % (d106b.value.suggested_filename, len(datos106b)))
+    ok(not err106, 'sin errores en consola: %s' % err106[:2])
+    ctx106.close()
 
     b.close()
 
