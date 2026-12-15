@@ -3,7 +3,7 @@
 Lee el archivo tal como llegó (no lo modifica) y aplica, en este orden, las reglas que decidió la Secretaría el
 10-12-2026 (docs/CARGA-HISTORICOS.md):
   1. Textos sin espacios de más.
-  2. Especies con su nombre del catálogo: los nombres anteriores al 04-12-2026 pasan al actual (NOMBRES_ANTERIORES).
+  2. Especies con su nombre del catálogo: los que tuvo antes pasan al actual (NOMBRES_ANTERIORES).
      Una especie que no está en el catálogo ni tiene regla queda EN ESPERA y no entra al archivo.
   3. Renglones idénticos en todo: queda uno.
   4. Mismo punto (seis decimales) con fechas distintas: es una reposición; queda sólo lo de la fecha más reciente.
@@ -19,7 +19,7 @@ Salidas:
 
 Uso:  python herramientas/normalizar_historico.py <recibido.xlsx> <archivo para la carga.xlsx> <lista de cambios.xlsx>
                                                   [--alta "Nombre científico" …]
-  --alta: especies que ya se dieron de alta en el catálogo del SIA después del 04-12-2026 y que, por eso, no están
+  --alta: especies que se dieron de alta en el catálogo del SIA después del último libro y que, por eso, no están
           todavía en assets/catalogos/; con ella sus renglones entran al archivo en lugar de quedar en espera.
 """
 import argparse, collections, datetime, json, math, os, subprocess, unicodedata, warnings
@@ -29,10 +29,12 @@ from openpyxl.styles import Alignment, Font, PatternFill
 warnings.filterwarnings('ignore', category=UserWarning, module='openpyxl')
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Nombres que tuvo el catálogo hasta el 04-12-2026 → el nombre que tiene hoy (mismo id de especie)
+# Nombres que tuvo antes una especie del catálogo → el que tiene hoy (mismo id de especie). Un nombre que no está en el
+# catálogo se busca primero en las notas de discrepancia del libro: puede ser uno de éstos, y no una especie que falte (D363)
 NOMBRES_ANTERIORES = {
-    'Vachellia farnesiana': 'Acacia farnesiana',      # ESP-0074, cambió a petición de la Secretaría
-    'Citrus x aurantiifolia': 'Citrus x limon',       # ESP-0015, el limón del vivero es el real
+    'Vachellia farnesiana': 'Acacia farnesiana',      # ESP-0074, cambió el 04-12-2026 a petición de la Secretaría
+    'Citrus x aurantiifolia': 'Citrus x limon',       # ESP-0015, cambió el 04-12-2026: el limón del vivero es el real
+    'Psidium cattleianum': 'Psidium cattleyanum',     # ESP-0059, la misma especie con la grafía anterior
 }
 ENCABEZADOS = ['Latitud', 'Longitud', 'Nombre científico', 'Fecha de plantación', 'Programa', 'Tipo de institución', 'Institución']
 SEPARACION_M = 0.20          # distancia entre árboles del mismo punto
@@ -100,7 +102,7 @@ def normalizar(recibido, altas=()):
             nuevo = NOMBRES_ANTERIORES[r['especie']]
             e = especies[norm(nuevo)]
             cambios.append((n, 'Especie', 'Nombre científico', r['especie'], nuevo,
-                            'Nombre anterior al 04-12-2026 de %s (%s)' % (e['clave'], e['nombre'])))
+                            'Nombre anterior de %s (%s)' % (e['clave'], e['nombre'])))
             r['especie'] = nuevo
         e = especies.get(norm(r['especie']))
         if not e:
