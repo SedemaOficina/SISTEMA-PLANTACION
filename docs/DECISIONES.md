@@ -5084,7 +5084,7 @@
 
 - **D360. Carga masiva: hasta 6,000 renglones, y los árboles son de la institución de su jornada (bloque 278).**
   10-12-2026.
-  · **Por qué.** Llegó el histórico de plantaciones de Reforestación Urbana (Manuel Villegas): normalizado, son 5,219
+  · **Por qué.** Llegó el histórico de plantaciones de Reforestación Urbana: normalizado, son 5,219
     árboles de SEDEMA y de Green Cover, y la carga aceptaba hasta 5,000 renglones. Liber decidió subirlo en un solo
     archivo, no partirlo en dos cargas. Además, Green Cover tendrá cuentas y debe ver su histórico; pero los árboles de
     una carga quedan a nombre de quien sube el archivo (la Administración, de la Secretaría), y el alcance «de la
@@ -5118,9 +5118,9 @@
     institución de su jornada (D360). El 11-12 se sumó «Ayuda y manual» (D362). El esquema de la base no cambia.
   · **Qué queda para una segunda entrega.** Los folios del inventario y la renumeración de todos los registros, con el
     folio de 4 dígitos, el aviso antes del tope y qué hacer con `EXT-000`. Mientras, los folios siguen provisionales.
-  · **El histórico.** Se carga cuando Manuel confirme el guayabo (*Psidium cattleianum*, 20 árboles), sin esperar a
+  · **El histórico.** Se carga cuando el área confirme el guayabo (*Psidium cattleianum*, 20 árboles), sin esperar a
     los folios: entra con folio provisional y la renumeración lo incluirá como a todo lo demás. Antes se había decidido
-    cargarlo después de la versión con folios definitivos. Desde el 15-12 ya no espera a Manuel: es ESP-0059 (D363).
+    cargarlo después de la versión con folios definitivos. Desde el 15-12 ya no espera al área: es ESP-0059 (D363).
   · **Los manuales.** Se rehacen ahora para la 1.0.8, con capturas y PDF; en la entrega de los folios sólo se vuelven a
     tomar las capturas que muestran un folio.
 

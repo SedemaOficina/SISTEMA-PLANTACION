@@ -7782,7 +7782,7 @@ folios que iba en la 1.0.8. Liber pidió entregar ya lo demás para que el SIA l
 (bloque 275), la fotografía del detalle en grande (276), los filtros en el teléfono (277) y, de este bloque, la carga
 masiva lista para el histórico de Reforestación Urbana (D360) y, pedida por Liber el 11-12, «Ayuda y manual»: el manual
 en PDF y un correo de contacto para todas las cuentas (D362). Los folios y la renumeración de todos los registros van
-en una segunda entrega; el histórico se carga cuando Manuel confirme el guayabo, sin esperarla.
+en una segunda entrega; el histórico se carga cuando el área confirme el guayabo, sin esperarla.
 
 **Qué cambió.**
 - `js/carga.js`: `MAX_RENGLONES` de 5,000 a 6,000; al guardar una carga con datos de prueba, anota sus jornadas en
@@ -7965,6 +7965,10 @@ en navegadores distintos, cada uno con su sesión: el manual del personal lo exp
   `recepcion-apoyo.ts`; typecheck y build sin errores. El ensayo de instalación con `--anterior` la 1.0.7: 96 de 96, en una
   base temporal aparte. La conexión con su propia `app/`: 167 de 167. `db/`, `deploy/` y `servidor-web/`, idénticos a la 1.0.7.
 
-**Qué falta.** Subir el paquete 1.0.9 a srp-sia, con el visto bueno de Liber; que el SIA lo instale.
+**La entrega.** Con el visto bueno de Liber, el paquete está en `SedemaOficina/srp-sia` desde el 15-12-2026: commit
+`429af1c`, etiqueta `entrega-2026-12-15`. Bajado otra vez: 129 de 129 sumas, idéntico a lo ensayado, y la actualización
+aplica limpio sobre `3cf4f91`.
+
+**Qué falta.** Que el SIA instale la 1.0.9.
 Después, subir el histórico (5,239 árboles) y poner «No» en la paleta de ESP-0059 en el SIA. En la segunda entrega, los
 folios del inventario y el correo de contacto de la ayuda.
