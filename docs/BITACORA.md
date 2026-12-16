@@ -8032,6 +8032,8 @@ Con permiso de Liber se apagó la página de prueba de GitHub: juntar en `main` 
   paquete de la 1.0.9 y esta `app/` encima, en una base temporal: 96 de 96. En el navegador, el paso de la 1.0.9 a la 1.0.10,
   sin red y de regreso, sin errores.
 
-**Qué falta.** El visto bueno de Liber para subir la entrega a `srp-sia`. En el SIA, corregir los nombres y cargos de las cuentas
+**Entrega.** Subida a `srp-sia` el 16-12-2026, con la etiqueta `entrega-2026-12-16`, y comprobada al bajarla.
+
+**Qué falta.** Que el SIA la instale. En el SIA, corregir los nombres y cargos de las cuentas
 que ya están, abriéndolas y guardándolas. En la versión siguiente, encender el correo de las cuentas con el servidor del SIA y
 poner la regla de nombres en `cuentas.ts`. Los folios del inventario, cuando responda su equipo.
