@@ -3984,9 +3984,9 @@ with sync_playwright() as p:
     ctx41=b.new_context(viewport={'width':390,'height':844}, timezone_id='America/Mexico_City'); pg41=ctx41.new_page(); err41=[]
     pg41.on('pageerror', lambda e: err41.append(str(e))); pg41.on('console', lambda m: m.type=='error' and 'net::' not in m.text and 'Failed to load' not in m.text and err41.append(m.text))
     pg41.goto(BASE); pg41.wait_for_timeout(1200)
-    acc41=pg41.evaluate("""(() => { const f = document.getElementById('form-acceso'), b = f.querySelector('button[type=submit]'), n = b.nextElementSibling;
+    acc41=pg41.evaluate("""(() => { const f = document.getElementById('form-acceso'), b = f.querySelector('button[type=submit]'), n = document.getElementById('acceso-ayuda');
       return { leyenda: document.body.innerHTML.includes('son obligatorios'), sep: Math.round(n.getBoundingClientRect().top - b.getBoundingClientRect().bottom) }; })()""")
-    ok(not acc41['leyenda'] and acc41['sep']>=8,'sin la leyenda «Los campos marcados con * son obligatorios» en ninguna pantalla, y la nota bajo «Entrar» no va pegada al botón: %s' % acc41)
+    ok(not acc41['leyenda'] and acc41['sep']>=8,'sin la leyenda «Los campos marcados con * son obligatorios» en ninguna pantalla, y «¿No puede entrar?» no va pegado al botón: %s' % acc41)
     pg41.select_option('#sel-usuario-prueba','u-cabo-1'); pg41.click('#btn-entrar-prueba'); pg41.wait_for_timeout(700)
     pg41.evaluate("SRP.app.mostrarVista('registrar')"); pg41.wait_for_timeout(500)
     ok(pg41.locator('#panel-iniciar-jornada > .nota').count()==0,'Registrar jornada no lleva párrafo de presentación: el título basta')
@@ -4530,7 +4530,7 @@ with sync_playwright() as p:
     ok('Configuración' not in m50 and 'Catálogos' not in m50 and 'Usuarios' not in m50,'el menú de la cuenta no trae Configuración, Catálogos ni Usuarios: se entra por la barra: %s' % m50)
     ok([x[:2] for x in t50]==[['usuarios','Usuarios'],['catalogos','Catálogos'],['parametros','Parámetros'],['cambios','Registro de cambios'],['carga','Carga masiva'],['acerca','Acerca del sistema'],['ayuda','Ayuda y manuales']]
        and t50[0][2]=='13 cuentas' and t50[1][2]=='7 programas · 7 instituciones · 83 especies' and t50[2][2]=='11 valores · sólo consulta' and t50[3][2]=='Sin cambios todavía' and t50[4][2]=='Plantilla, revisión y carga' and t50[5][2].startswith('Versión ')
-       and t50[6][2]=='Sin correo de contacto todavía',
+       and t50[6][2]=='Con correo de contacto',
        'Configuración muestra siete tarjetas con su resumen al día (la de la ayuda dice si ya hay correo de contacto): %s' % t50)
     # Cada tarjeta lleva a su apartado y éste vuelve a Configuración
     ida50=[]
@@ -7885,7 +7885,8 @@ with sync_playwright() as p:
       return [d.querySelector('summary').textContent, [...d.querySelectorAll('.sup-subtitulo')].map(x => x.textContent), d.querySelector('p.nota:last-child').textContent]; }""")
     ok(s100 and 'en vialidades primarias' in s100[0] and len(s100[1]) >= 2 and s100[1][0].startswith('Vialidades primarias · Gobierno de CDMX') and s100[1][1].startswith('Calles secundarias · Alcaldía ') and 'versión 1.0.0' in s100[2],
        'Supervisión trae «Por calle»: una lista por red, con quién la atiende, y de dónde sale la capa: %s' % (s100 and s100[1]))
-    ok(pg100.evaluate("(() => { const t = document.querySelector('details[data-seccion=calles] .sup-tramos'); return !!t && /^(entre|a la altura de) /.test(t.textContent); })()"),
+    # Una calle sin ninguna que la cruce, como una autopista, no lleva tramo: se busca en todas, no en la primera, que cambia con la fecha
+    ok(pg100.evaluate("(() => { const t = [...document.querySelectorAll('details[data-seccion=calles] .sup-tramos')].filter(x => /^(entre|a la altura de) /.test(x.textContent)); return t.length; })()") >= 5,
        'bajo cada calle, entre qué calles quedaron sus árboles')
     ok(not err100, 'sin errores en consola: %s' % err100[:2])
     ctx100.close()
@@ -8411,8 +8412,8 @@ with sync_playwright() as p:
       version: document.getElementById('ayuda-version').textContent, esperada: SRP.CONFIG.VERSION, correo: SRP.CONFIG.AYUDA.CORREO,
       estado: document.getElementById('ayuda-estado').hidden })""")
     ok(m106['texto'] == 'Ayuda y manual' and m106['visible'] and m106['icono'] and a106['menu'] and a106['personal'] and not a106['admin']
-       and a106['version'] == a106['esperada'] and a106['correo'] == '' and not a106['contacto'] and a106['estado'],
-       'el cabo abre «Ayuda y manual» desde el menú de su cuenta: el manual del personal, de esta versión, sin el de la Administración; sin correo en la configuración, el apartado no sale: %s %s' % (m106, a106))
+       and a106['version'] == a106['esperada'] and a106['correo'] == 'soporte.sedema.cdmx@gmail.com' and a106['contacto'] and a106['estado'],
+       'el cabo abre «Ayuda y manual» desde el menú de su cuenta: el manual del personal, de esta versión, sin el de la Administración; con el correo de soporte de la configuración: %s %s' % (m106, a106))
     with pg106.expect_download() as d106: pg106.click('#btn-manual-personal')
     datos106 = open(d106.value.path(), 'rb').read()
     pg106.wait_for_function("() => !document.getElementById('ayuda-estado').hidden && !document.getElementById('btn-manual-personal').disabled")
@@ -8440,7 +8441,7 @@ with sync_playwright() as p:
     t106 = pg106.evaluate("() => { const t = document.querySelector('#cfg-tarjetas [data-abrir=\"ayuda\"]'), r = t.getBoundingClientRect(); return { titulo: t.querySelector('.cfg-titulo').textContent, visible: r.height > 0, icono: !!t.querySelector('.cfg-icono svg') }; }")
     pg106.click('#cfg-tarjetas [data-abrir="ayuda"]'); pg106.wait_for_selector('#dlg-ayuda[open]')
     v106 = pg106.evaluate("() => ({ vista: SRP.app.vista, personal: !document.getElementById('btn-manual-personal').hidden, admin: !document.getElementById('btn-manual-administracion').hidden, contacto: !document.getElementById('ayuda-contacto').hidden })")
-    ok(t106['titulo'] == 'Ayuda y manuales' and t106['visible'] and t106['icono'] and v106 == {'vista': 'configuracion', 'personal': True, 'admin': True, 'contacto': False},
+    ok(t106['titulo'] == 'Ayuda y manuales' and t106['visible'] and t106['icono'] and v106 == {'vista': 'configuracion', 'personal': True, 'admin': True, 'contacto': True},
        'la Administración global abre la ayuda desde su tarjeta de Configuración, sin salir de ahí, con los dos manuales: %s %s' % (t106, v106))
     # Sin señal y sin haberlo bajado antes, la ventana dice que hace falta señal y el botón vuelve a quedar listo
     ctx106.set_offline(True)
@@ -8462,13 +8463,30 @@ with sync_playwright() as p:
     pg107 = ctx107.new_page(); err107 = []
     pg107.on('pageerror', lambda e: err107.append(str(e))); pg107.on('console', lambda m: m.type == 'error' and 'net::' not in m.text and 'Failed to load' not in m.text and err107.append(m.text))
     pg107.goto(BASE); pg107.wait_for_selector('html[data-listo]')
-    # «Mostrar contraseña» al entrar: en campo se falló cuatro veces sin ver qué se escribía. Siempre empieza oculta
-    CLAVE107 = "() => { const c = document.getElementById('acceso-clave'), b = document.getElementById('btn-acceso-mostrar'); return [c.type, b.innerText.trim(), b.getAttribute('aria-pressed'), c.value]; }"
+    # «Mostrar contraseña» al entrar: en campo se falló cuatro veces sin ver qué se escribía. Una casilla que siempre empieza sin marcar
+    CLAVE107 = "() => { const c = document.getElementById('acceso-clave'), b = document.getElementById('chk-acceso-mostrar'); return [c.type, b.labels[0].innerText.trim(), b.checked, c.value]; }"
     pg107.fill('#acceso-clave', 'Hola 107'); k107 = [pg107.evaluate(CLAVE107)]
-    pg107.click('#btn-acceso-mostrar'); k107.append(pg107.evaluate(CLAVE107)); alto107 = pg107.evaluate("() => document.getElementById('btn-acceso-mostrar').getBoundingClientRect().height")
-    pg107.click('#btn-acceso-mostrar'); k107.append(pg107.evaluate(CLAVE107)); pg107.click('#btn-acceso-mostrar')
-    ok(k107 == [['password', 'Mostrar contraseña', 'false', 'Hola 107'], ['text', 'Ocultar contraseña', 'true', 'Hola 107'], ['password', 'Mostrar contraseña', 'false', 'Hola 107']] and alto107 >= 40,
-       '«Mostrar contraseña» deja ver lo escrito y lo vuelve a ocultar, sin borrarlo: %s, %s px' % (k107, alto107))
+    pg107.click('.acceso-ver >> text=Mostrar contraseña'); k107.append(pg107.evaluate(CLAVE107)); alto107 = pg107.evaluate("() => document.getElementById('chk-acceso-mostrar').labels[0].getBoundingClientRect().height")
+    pg107.focus('#chk-acceso-mostrar'); pg107.keyboard.press('Space'); k107.append(pg107.evaluate(CLAVE107)); pg107.keyboard.press('Space')
+    ok(k107 == [['password', 'Mostrar contraseña', False, 'Hola 107'], ['text', 'Mostrar contraseña', True, 'Hola 107'], ['password', 'Mostrar contraseña', False, 'Hola 107']] and alto107 >= 44,
+       '«Mostrar contraseña», tocando el texto o con la barra espaciadora, deja ver lo escrito y lo vuelve a ocultar, sin borrarlo: %s, %s px' % (k107, alto107))
+    # La entrada (D365): la meta, la ventana y a dónde escribir, sin desbordar en teléfono ni en computadora; en computadora, dos mitades
+    ENTRADA107 = """() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = r('.acceso-ventana'), f = r('.acceso-frase'), e = r('#form-acceso [type=submit]');
+      return { frase: document.querySelector('.acceso-frase').textContent, paso: document.getElementById('acceso-paso').textContent, desborda: document.documentElement.scrollWidth > innerWidth,
+        arriba: f.bottom <= v.top, alLado: f.right <= v.left, entrar: e.bottom <= innerHeight, imagen: document.querySelector('.acceso-ciudad').naturalWidth > 0,
+        correo: document.getElementById('acceso-correo-ayuda').textContent, enlace: document.getElementById('acceso-correo-ayuda').href.startsWith('mailto:' + SRP.CONFIG.AYUDA.CORREO + '?subject=No%20puedo%20entrar'), boton: document.getElementById('btn-acceso-copiar').offsetHeight > 0 }; }"""
+    e107 = [pg107.evaluate(ENTRADA107)]
+    for ancho, alto in ((360, 640), (820, 1180), (1280, 640)):
+        pg107.set_viewport_size({'width': ancho, 'height': alto}); pg107.wait_for_timeout(150); e107.append(pg107.evaluate(ENTRADA107))
+    pg107.set_viewport_size({'width': 390, 'height': 844})
+    ok(all(x['frase'] == 'Un millón de árboles para 2030' and x['paso'] == 'Iniciar sesión' and not x['desborda'] and x['entrar'] and x['imagen'] and x['correo'] == 'soporte.sedema.cdmx@gmail.com' and x['enlace'] and x['boton'] for x in e107)
+       and all(x['arriba'] for x in e107[:3]) and e107[3]['alLado'],
+       'la entrada lleva la meta, la ventana con «Entrar» a la vista y el correo de «¿No puede entrar?», sin desbordar en cuatro tamaños; en computadora, lado a lado: %s' % e107)
+    c107 = pg107.evaluate("""async () => { let copiado = null; const antes = navigator.clipboard.writeText;
+      navigator.clipboard.writeText = async t => { copiado = t; }; document.getElementById('btn-acceso-copiar').click(); await new Promise(r => setTimeout(r, 100)); const bien = document.getElementById('aviso').textContent;
+      navigator.clipboard.writeText = async () => { throw new Error('no'); }; document.getElementById('btn-acceso-copiar').click(); await new Promise(r => setTimeout(r, 100)); const mal = document.getElementById('aviso').textContent;
+      navigator.clipboard.writeText = antes; return [copiado, bien, mal]; }""")
+    ok(c107[0] == 'soporte.sedema.cdmx@gmail.com' and 'Correo copiado' in c107[1] and 'No se pudo copiar' in c107[2], '«Copiar correo» lo copia y lo dice; si el navegador no deja, dice cómo: %s' % c107)
     entrar_como(pg107, 'u-cabo-1'); pg107.wait_for_function("() => SRP.sesion && SRP.sesion.usuario"); aceptar_avisos(pg107)
     pg107.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); SRP.app.mostrarVista('registrar'); }"); pg107.wait_for_timeout(400)
     if pg107.is_hidden('#panel-iniciar-jornada'):
@@ -8527,7 +8545,7 @@ with sync_playwright() as p:
     # Al salir, la entrada vuelve con la contraseña oculta aunque se haya dejado a la vista
     pg107.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); SRP.sesion.cerrar(); SRP.app.mostrarAcceso(); }"); pg107.wait_for_timeout(300)
     s107 = pg107.evaluate(CLAVE107)
-    ok(s107 == ['password', 'Mostrar contraseña', 'false', ''], 'al volver a la entrada la contraseña empieza oculta y vacía: %s' % s107)
+    ok(s107 == ['password', 'Mostrar contraseña', False, ''], 'al volver a la entrada la contraseña empieza oculta y vacía: %s' % s107)
     ok(not err107, 'sin errores en consola: %s' % err107[:2])
     ctx107.close()
 

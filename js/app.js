@@ -232,9 +232,12 @@ SRP.app = {
       this.entrar();
     });
 
-    this.el('btn-acceso-mostrar').addEventListener('click', () => this.verClave('btn-acceso-mostrar'));
-    this.verClave('btn-acceso-mostrar', false);
+    Object.keys(this.CLAVES).forEach(id => {
+      this.el(id).addEventListener('change', (e) => this.verClave(id, e.currentTarget.checked));
+      this.verClave(id, false);
+    });
     this.iniciarTemporal();
+    this.iniciarContacto();
 
     // Cerrar sesión y cambiar de usuario (js/herramientas-prueba.js) hacen lo mismo por dentro; se separan porque una
     // es del sistema y la otra sólo existe mientras haya datos de prueba.
@@ -345,25 +348,38 @@ SRP.app = {
      una propia antes de seguir. Se revisa aquí con las reglas del servicio, para decir de una vez qué falta, y
      el servicio la vuelve a revisar. */
   /* VER LO QUE SE ESCRIBE en una contraseña: en el teléfono se falla sin darse cuenta, y al quinto intento la cuenta
-     espera 15 minutos (reportes de campo del 15-12-2026). `ver`: si se dice, la muestra o la oculta; si no, cambia.
-     Empieza oculta cada vez que se abre la pantalla: la siguiente persona no la encuentra a la vista */
+     espera 15 minutos (reportes de campo del 15-12-2026). Una casilla bajo el campo, con los campos que muestra.
+     Empieza sin marcar cada vez que se abre la pantalla: la siguiente persona no encuentra la contraseña a la vista */
   CLAVES: {
-    'btn-acceso-mostrar': { campos: ['acceso-clave'], mostrar: 'Mostrar contraseña', ocultar: 'Ocultar contraseña' },
-    'btn-temporal-mostrar': { campos: ['temporal-nueva', 'temporal-otra'], mostrar: 'Mostrar lo que escribo', ocultar: 'Ocultar lo que escribo' }
+    'chk-acceso-mostrar': ['acceso-clave'],
+    'chk-temporal-mostrar': ['temporal-nueva', 'temporal-otra']
   },
   verClave(id, ver) {
-    const b = this.el(id), k = this.CLAVES[id];
-    if (ver === undefined) ver = b.getAttribute('aria-pressed') !== 'true';
-    b.setAttribute('aria-pressed', String(ver));
-    b.innerHTML = SRP.ICONOS.svg('ver', 'chico') + '<span>' + (ver ? k.ocultar : k.mostrar) + '</span>';
-    k.campos.forEach(c => { const campo = this.el(c); if (campo) campo.type = ver ? 'text' : 'password'; });
+    this.el(id).checked = ver;
+    this.CLAVES[id].forEach(c => { const campo = this.el(c); if (campo) campo.type = ver ? 'text' : 'password'; });
+  },
+
+  /* LOS PASOS DE LA ENTRADA: en la ventana se ve un formulario a la vez y su nombre va bajo el del sistema */
+  PASOS_ACCESO: { 'form-acceso': 'Iniciar sesión', 'form-temporal': 'Cambie su contraseña' },
+  pasoAcceso(id) {
+    Object.keys(this.PASOS_ACCESO).forEach(f => { this.el(f).hidden = f !== id; });
+    this.el('acceso-paso').textContent = this.PASOS_ACCESO[id];
+  },
+
+  // A dónde escribir si no se puede entrar: el correo de SRP.CONFIG.AYUDA. Sin él, sólo se dice quién da la cuenta
+  iniciarContacto() {
+    if (!SRP.ayuda.ponerCorreo(this.el('acceso-correo-ayuda'), 'No puedo entrar al Sistema de Registro de Plantaciones')) return;
+    this.el('acceso-ayuda-texto').textContent = 'Escriba a la Administración del sistema:';
+    this.el('acceso-contacto').hidden = false;
+    this.el('btn-acceso-copiar').addEventListener('click', async () => {
+      const r = await SRP.ayuda.copiarCorreo();
+      SRP.util.anunciar(r.texto, r.ok ? 'exito' : 'aviso');
+    });
   },
 
   iniciarTemporal() {
     const campos = ['temporal-nueva', 'temporal-otra'];
     this.el('temporal-regla-largo').textContent = 'Al menos ' + SRP.CONFIG.CONTRASENA_MINIMA + ' caracteres.';
-    this.el('btn-temporal-mostrar').addEventListener('click', () => this.verClave('btn-temporal-mostrar'));
-    this.verClave('btn-temporal-mostrar', false);
     this.el('btn-temporal-guardar').innerHTML = SRP.ICONOS.svg('candado', 'medio') + '<span>Guardar y entrar</span>';
     this.el('btn-temporal-salir').innerHTML = SRP.ICONOS.svg('salir', 'medio') + '<span>Salir sin cambiarla</span>';
     this.el('btn-temporal-salir').addEventListener('click', () => { SRP.sesion.salirDeTemporal(); this.mostrarAcceso(); });
@@ -400,14 +416,12 @@ SRP.app = {
   },
 
   mostrarTemporal(cuenta) {
-    this.el('form-acceso').hidden = true;
-    const f = this.el('form-temporal');
-    f.reset();
-    this.verClave('btn-temporal-mostrar', false);
+    this.pasoAcceso('form-temporal');
+    this.el('form-temporal').reset();
+    this.verClave('chk-temporal-mostrar', false);
     this.el('temporal-errores').hidden = true;
     this.el('temporal-quien').innerHTML = 'Entró con una contraseña temporal, <b>' + SRP.util.escapar(SRP.util.nombreCompleto(cuenta) || cuenta.correo) + '</b>. ' +
       'Antes de seguir, escriba una propia: sólo usted la sabrá.';
-    f.hidden = false;
     this.el('temporal-nueva').focus();
   },
 
@@ -419,11 +433,10 @@ SRP.app = {
     if (SRP.prueba) SRP.prueba.alSalir();
     // Ninguna ventana de la sesión que terminó se queda encima de la entrada
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
-    this.el('form-acceso').hidden = false;
-    this.el('form-temporal').hidden = true;
+    this.pasoAcceso('form-acceso');
     this.el('franja-envio').hidden = true;
     this.el('form-acceso').reset();
-    this.verClave('btn-acceso-mostrar', false);
+    this.verClave('chk-acceso-mostrar', false);
     this.el('acceso-errores').hidden = true;
     SRP.util.erroresEnCampos([], ['acceso-correo', 'acceso-clave']);
     if (SRP.prueba) SRP.prueba.ofrecerCuentas();

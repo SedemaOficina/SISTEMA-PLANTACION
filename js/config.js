@@ -201,7 +201,7 @@ SRP.CONFIG = {
   AYUDA: {
     MANUAL_PERSONAL: 'docs/manual/Manual-Personal-SRP.pdf',
     MANUAL_ADMINISTRACION: 'docs/manual/Manual-Administracion-SRP.pdf',
-    CORREO: ''
+    CORREO: 'soporte.sedema.cdmx@gmail.com'
   },
 
   LISTA_PAGINA: 10,

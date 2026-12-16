@@ -9,7 +9,8 @@
    el service worker guarda el que se bajó, y desde ahí se descarga también sin señal, hasta la versión siguiente.
    No se guardan de antemano: son varios megas que no todos van a usar.
 
-   EL CORREO es SRP.CONFIG.AYUDA.CORREO. Vacío, la ventana no lo muestra.
+   EL CORREO es SRP.CONFIG.AYUDA.CORREO. Vacío, la ventana no lo muestra. Es el mismo de «¿No puede entrar?» en la
+   pantalla de entrada (SRP.app.iniciarContacto).
 
    Los mensajes van dentro de la ventana, no en el aviso de abajo: mientras la ventana está abierta, lo de
    atrás queda tapado. */
@@ -43,16 +44,21 @@ SRP.ayuda = {
     const u = SRP.sesion.usuario, p = u ? SRP.permisos.de(u) : {};
     // La Administración global es quien administra cuentas y catálogos, como en Configuración
     this.el('btn-manual-administracion').hidden = !(p.catalogos && p.usuarios);
-    const correo = (SRP.CONFIG.AYUDA.CORREO || '').trim();
-    this.el('ayuda-contacto').hidden = !correo;
-    if (correo) {
-      const a = this.el('ayuda-correo');
-      a.textContent = correo;
-      a.href = 'mailto:' + correo + '?subject=' + encodeURIComponent('Sistema de Registro de Plantaciones, versión ' + SRP.CONFIG.VERSION);
-    }
+    this.el('ayuda-contacto').hidden = !this.ponerCorreo(this.el('ayuda-correo'), 'Sistema de Registro de Plantaciones');
     this.el('ayuda-version').textContent = SRP.CONFIG.VERSION;
     this.estado('');
     this.el('dlg-ayuda').showModal();
+  },
+
+  correo() { return (SRP.CONFIG.AYUDA.CORREO || '').trim(); },
+
+  // Escribe el correo en un enlace, con su asunto y la versión; false si la configuración no lo trae
+  ponerCorreo(enlace, asunto) {
+    const correo = this.correo();
+    if (!correo) return false;
+    enlace.textContent = correo;
+    enlace.href = 'mailto:' + correo + '?subject=' + encodeURIComponent(asunto + ', versión ' + SRP.CONFIG.VERSION);
+    return true;
   },
 
   estado(texto, tipo) {
@@ -79,13 +85,18 @@ SRP.ayuda = {
     }
   },
 
-  async copiar() {
-    const correo = (SRP.CONFIG.AYUDA.CORREO || '').trim();
+  async copiarCorreo() {
+    const correo = this.correo();
     try {
       await navigator.clipboard.writeText(correo);
-      this.estado('Correo copiado: ' + correo + '.', 'exito');
+      return { ok: true, texto: 'Correo copiado: ' + correo + '.' };
     } catch (err) {
-      this.estado('No se pudo copiar. Mantenga el dedo sobre el correo para seleccionarlo.', 'alerta');
+      return { ok: false, texto: 'No se pudo copiar. Mantenga el dedo sobre el correo para seleccionarlo.' };
     }
+  },
+
+  async copiar() {
+    const r = await this.copiarCorreo();
+    this.estado(r.texto, r.ok ? 'exito' : 'alerta');
   }
 };
