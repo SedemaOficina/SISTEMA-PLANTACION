@@ -7969,6 +7969,13 @@ en navegadores distintos, cada uno con su sesión: el manual del personal lo exp
 `429af1c`, etiqueta `entrega-2026-12-15`. Bajado otra vez: 129 de 129 sumas, idéntico a lo ensayado, y la actualización
 aplica limpio sobre `3cf4f91`.
 
-**Qué falta.** Que el SIA instale la 1.0.9.
-Después, subir el histórico (5,239 árboles) y poner «No» en la paleta de ESP-0059 en el SIA. En la segunda entrega, los
-folios del inventario y el correo de contacto de la ayuda.
+**En GitHub.** La prueba completa sobre `8ec7b1c`, con el arreglo de `js/demostracion.js`: 90 tramos, 1,626 comprobaciones,
+0 fallas.
+
+**En el SIA (16-12-2026).** El SIA instaló la 1.0.9. Comprobado desde fuera, sin cuenta: los 80 archivos de la aplicación
+publicada son idénticos al paquete, y en el repositorio del SIA lo son los 22 del módulo. Una entrada fallida a propósito
+respondió el mensaje nuevo, que sólo manda el servidor de esta versión. El histórico se cargó ese día: 5,239 árboles en 198
+jornadas (`docs/CARGA-HISTORICOS.md`).
+
+**Qué falta.** Poner «No» en la paleta de ESP-0059 en el SIA. En la segunda entrega, los folios del inventario y el correo
+de contacto de la ayuda.

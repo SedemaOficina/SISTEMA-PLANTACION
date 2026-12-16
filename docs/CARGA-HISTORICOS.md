@@ -173,13 +173,17 @@ Con los mismos guiones y la aplicación tal como va (límite de 6,000, sin subir
   reconoce los 5,239 como «ya estaban en el sistema»; «Deshacer carga» los quitó, y la base quedó con los mismos
   conteos y secuencias de folio.
 
-### En el SIA, con la 1.0.8 o una posterior
+### En el SIA: cargado el 16-12-2026, con la 1.0.9
 
-Cuando el SIA haya instalado la 1.0.8 o la entrega que la incluya:
+Lo subió la Administración global a la 1:20 p. m. «Cargas hechas» muestra un solo lote, completo: **5,239 árboles en 198
+jornadas de 2 instituciones**, igual que la tabla de conteos y que la prueba en la base local. El archivo no se vuelve a
+subir; los folios son provisionales hasta la renumeración con el inventario (D361).
+
+Los pasos que se siguieron, que sirven para otro envío:
 
 1. Catálogos › Especies: en ESP-0059 (Guayabo japónico), poner «No» en la paleta vegetal (D363). La carga no depende de
    esto.
 2. Configuración › Carga masiva: elegir el archivo para la carga. La revisión debe decir los árboles listos de la tabla
    de arriba, 0 renglones con error y 198 jornadas cerradas de 2 instituciones, del 17-OCT-2025 al 30-NOV-2026.
 3. «Cargar»: el lote debe quedar «completo» con los mismos árboles y jornadas.
-4. Comparar con la tabla de conteos y anotar aquí el resultado.
+4. Comparar «Cargas hechas» con la tabla de conteos y anotar aquí el resultado.
