@@ -139,6 +139,7 @@ SRP.app = {
 
     const u = await SRP.sesion.leer();
     if (u) this.entrar(); else this.mostrarAcceso();
+    SRP.correoCuentas.alAbrir();
     this.marcarListo();
     // Con el servidor, se entra sin esperarlo y después se confirma la sesión, si hay señal
     if (u) SRP.sesion.confirmar();
@@ -184,12 +185,13 @@ SRP.app = {
   /* ---------- Acceso ---------- */
 
   // Entrar falló por algo que no es un dato del formulario: el recuadro lo dice sin marcar ningún campo
-  noSePudoEntrar(caja, campos, err, texto) {
+  noSePudoEntrar(caja, campos, err, texto, titulo) {
     SRP.util.erroresEnCampos([], campos);
     texto = texto || (SRP.util.esFaltaDeEspacio(err)
       ? 'El teléfono no tiene espacio libre para guardar los catálogos. Libere espacio (fotos o aplicaciones que no use) y vuelva a tocar «Entrar».'
       : SRP.util.mensajeError(err, 'entrar'));
-    caja.innerHTML = '<h2>No se pudo entrar</h2><p></p>';
+    caja.innerHTML = '<h2></h2><p></p>';
+    caja.querySelector('h2').textContent = titulo || 'No se pudo entrar';
     caja.querySelector('p').textContent = texto;
     caja.hidden = false;
     if (!caja.hasAttribute('tabindex')) caja.setAttribute('tabindex', '-1');
@@ -238,6 +240,7 @@ SRP.app = {
     });
     this.iniciarTemporal();
     this.iniciarContacto();
+    SRP.correoCuentas.iniciar();
 
     // Cerrar sesión y cambiar de usuario (js/herramientas-prueba.js) hacen lo mismo por dentro; se separan porque una
     // es del sistema y la otra sólo existe mientras haya datos de prueba.
@@ -352,7 +355,8 @@ SRP.app = {
      Empieza sin marcar cada vez que se abre la pantalla: la siguiente persona no encuentra la contraseña a la vista */
   CLAVES: {
     'chk-acceso-mostrar': ['acceso-clave'],
-    'chk-temporal-mostrar': ['temporal-nueva', 'temporal-otra']
+    'chk-temporal-mostrar': ['temporal-nueva', 'temporal-otra'],
+    'chk-codigo-mostrar': ['codigo-nueva', 'codigo-otra']
   },
   verClave(id, ver) {
     this.el(id).checked = ver;
@@ -360,7 +364,8 @@ SRP.app = {
   },
 
   /* LOS PASOS DE LA ENTRADA: en la ventana se ve un formulario a la vez y su nombre va bajo el del sistema */
-  PASOS_ACCESO: { 'form-acceso': 'Iniciar sesión', 'form-temporal': 'Cambie su contraseña' },
+  PASOS_ACCESO: { 'form-acceso': 'Iniciar sesión', 'form-temporal': 'Cambie su contraseña',
+    'form-olvide': '¿Olvidó su contraseña?', 'form-codigo': 'Ponga su contraseña con el código' },
   pasoAcceso(id) {
     Object.keys(this.PASOS_ACCESO).forEach(f => { this.el(f).hidden = f !== id; });
     this.el('acceso-paso').textContent = this.PASOS_ACCESO[id];

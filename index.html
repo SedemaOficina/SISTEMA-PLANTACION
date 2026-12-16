@@ -16,12 +16,12 @@
      REFERENTE_GOOGLE): su llave está restringida a este dominio -->
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=1.0.9">
-<link rel="preload" as="image" href="assets/encabezado-ru-sia-movil.png?v=1.0.9" media="(max-width: 767px)">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=1.0.10">
+<link rel="preload" as="image" href="assets/encabezado-ru-sia-movil.png?v=1.0.10" media="(max-width: 767px)">
 <title>Registro de Plantaciones | SEDEMA</title>
-<link rel="stylesheet" href="vendor/leaflet.css?v=1.0.9">
-<link rel="stylesheet" href="vendor/leaflet-gesture-handling.min.css?v=1.0.9">
-<link rel="stylesheet" href="css/estilos.css?v=1.0.9">
+<link rel="stylesheet" href="vendor/leaflet.css?v=1.0.10">
+<link rel="stylesheet" href="vendor/leaflet-gesture-handling.min.css?v=1.0.10">
+<link rel="stylesheet" href="css/estilos.css?v=1.0.10">
 </head>
 <body>
 <a class="saltar" href="#principal">Saltar al contenido</a>
@@ -38,8 +38,8 @@
   <div class="encabezado-interior">
     <!-- Logotipo: Gobierno CDMX · SEDEMA · SIA · Reforestación Urbana en pantalla ancha; en teléfono, SIA y Reforestación Urbana -->
     <picture>
-      <source media="(max-width: 767px)" srcset="assets/encabezado-ru-sia-movil.png?v=1.0.9">
-      <img id="logo" class="encabezado-logo" src="assets/encabezado-ru-sia.png?v=1.0.9" alt="Gobierno de la Ciudad de México. Secretaría del Medio Ambiente. Sistema de Información Ambiental. Reforestación Urbana">
+      <source media="(max-width: 767px)" srcset="assets/encabezado-ru-sia-movil.png?v=1.0.10">
+      <img id="logo" class="encabezado-logo" src="assets/encabezado-ru-sia.png?v=1.0.10" alt="Gobierno de la Ciudad de México. Secretaría del Medio Ambiente. Sistema de Información Ambiental. Reforestación Urbana">
     </picture>
     <div id="encabezado-usuario" class="encabezado-usuario" hidden>
       <!-- Estado de la conexión: pastilla con icono, color y palabras; tocarla abre la guía «¿Qué hacer sin internet?» -->
@@ -104,14 +104,14 @@
        En la ventana se ve un formulario a la vez y `acceso-paso` dice cuál (SRP.app.pasoAcceso) -->
   <section id="vista-acceso" class="vista vista-ancha vista-acceso" hidden aria-labelledby="titulo-acceso">
     <div class="acceso-meta">
-      <img class="acceso-ciudad" src="assets/ciudad-entrada.png?v=1.0.9" alt="" width="900" height="1219">
+      <img class="acceso-ciudad" src="assets/ciudad-entrada.png?v=1.0.10" alt="" width="900" height="1219">
       <p class="acceso-frase">Un millón de árboles para 2030</p>
       <p class="acceso-nota">Cada árbol que se registra en campo cuenta para la meta.</p>
     </div>
     <div class="acceso-lado">
     <div class="acceso-ventana">
     <div class="acceso-marca">
-      <img src="assets/icono-192.png?v=1.0.9" alt="" width="52" height="52">
+      <img src="assets/icono-192.png?v=1.0.10" alt="" width="52" height="52">
       <div>
         <h1 id="titulo-acceso">Registro de plantaciones</h1>
         <h2 id="acceso-paso">Iniciar sesión</h2>
@@ -130,6 +130,49 @@
       </div>
       <label class="acceso-ver"><input type="checkbox" id="chk-acceso-mostrar"><span>Mostrar contraseña</span></label>
       <button type="submit" class="btn btn-primario btn-ancho">Entrar</button>
+      <!-- Ocultos hasta que el servidor mande correos (SRP.CONFIG.AUTENTICACION.CORREO_CUENTAS) -->
+      <div id="acceso-enlaces" class="acceso-enlaces" hidden>
+        <button type="button" id="btn-acceso-olvide" class="btn btn-texto">¿Olvidó su contraseña?</button>
+        <button type="button" id="btn-acceso-codigo" class="btn btn-texto">Tengo un código</button>
+      </div>
+    </form>
+
+    <!-- Los dos pasos del correo de las cuentas (js/correo-cuentas.js): pedir el código y usarlo -->
+    <form id="form-olvide" novalidate hidden aria-labelledby="acceso-paso">
+      <div id="olvide-errores" class="errores" tabindex="-1" hidden></div>
+      <p>Escriba el correo de su cuenta. Le llegará un código para poner una contraseña nueva.</p>
+      <div class="campo">
+        <label for="olvide-correo">Correo <span class="obligatorio" aria-hidden="true">*</span></label>
+        <input type="email" id="olvide-correo" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required>
+      </div>
+      <button type="submit" id="btn-olvide-enviar" class="btn btn-primario btn-ancho">Enviar código</button>
+      <button type="button" class="btn btn-texto btn-ancho" data-volver>Volver a la entrada</button>
+    </form>
+
+    <form id="form-codigo" novalidate hidden aria-labelledby="acceso-paso">
+      <div id="codigo-errores" class="errores" tabindex="-1" hidden></div>
+      <p id="codigo-aviso" class="acceso-enviado" role="status" hidden></p>
+      <div class="campo">
+        <label for="codigo-correo">Correo <span class="obligatorio" aria-hidden="true">*</span></label>
+        <input type="email" id="codigo-correo" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required>
+      </div>
+      <div class="campo">
+        <label for="codigo-numero">Código de 6 números <span class="obligatorio" aria-hidden="true">*</span></label>
+        <input type="text" id="codigo-numero" class="codigo-numero" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" required aria-describedby="codigo-ayuda">
+        <p id="codigo-ayuda" class="nota">Está en el correo que recibió. Si no lo ve, búsquelo en correo no deseado.</p>
+        <button type="button" id="btn-codigo-otro" class="btn btn-secundario btn-chico">Pedir otro código</button>
+      </div>
+      <div class="campo">
+        <label for="codigo-nueva">Contraseña nueva <span class="obligatorio" aria-hidden="true">*</span></label>
+        <input type="password" id="codigo-nueva" autocomplete="new-password" required>
+      </div>
+      <div class="campo">
+        <label for="codigo-otra">Escríbala otra vez <span class="obligatorio" aria-hidden="true">*</span></label>
+        <input type="password" id="codigo-otra" autocomplete="new-password" required>
+      </div>
+      <label class="acceso-ver"><input type="checkbox" id="chk-codigo-mostrar"><span>Mostrar contraseña</span></label>
+      <button type="submit" id="btn-codigo-guardar" class="btn btn-primario btn-ancho">Guardar contraseña</button>
+      <button type="button" class="btn btn-texto btn-ancho" data-volver>Volver a la entrada</button>
     </form>
 
     <!-- Con datos reales: quien entra con una contraseña temporal escribe una propia antes de seguir -->
@@ -1379,6 +1422,9 @@
     <div class="campo"><label for="usr-correo">Correo <span class="obligatorio" aria-hidden="true">*</span></label><input type="email" id="usr-correo" maxlength="254" inputmode="email" autocapitalize="off" spellcheck="false" required aria-describedby="usr-correo-ayuda"><p id="usr-correo-ayuda" class="nota">Con él inicia sesión. No se puede cambiar después.</p></div>
     <div class="campo"><label for="usr-cargo">Cargo <span class="obligatorio" aria-hidden="true">*</span></label><input id="usr-cargo" required maxlength="120" list="usr-cargos" autocomplete="off" placeholder="p. ej. Técnico de campo" aria-describedby="usr-cargo-ayuda"><datalist id="usr-cargos"></datalist><p id="usr-cargo-ayuda" class="nota">Se proponen los cargos que ya hay: si es el mismo, elíjalo para que se escriba igual.</p><p id="usr-cargo-queda" class="campo-queda" aria-live="polite" hidden></p></div>
     <div class="campo"><label for="usr-perfil">Perfil de captura <span class="obligatorio" aria-hidden="true">*</span></label><select id="usr-perfil" required></select><p id="usr-perfil-ayuda" class="nota"></p></div>
+    <!-- Sólo en un alta y con el correo de las cuentas encendido (js/correo-cuentas.js) -->
+    <div class="campo" id="caja-usr-invitar" hidden><label class="acceso-ver"><input type="checkbox" id="usr-invitar" aria-describedby="usr-invitar-ayuda"><span>Enviar invitación por correo</span></label>
+      <p id="usr-invitar-ayuda" class="nota">Le llega un código para que ponga su propia contraseña. Sin marcar, usted ve una contraseña temporal para dársela.</p></div>
     <!-- Guardar al pie, fijo y a todo el ancho, como en la ficha de revisión -->
   <div class="dialogo-pie">
     <button type="submit" class="btn btn-exito btn-ancho btn-destacado" id="btn-usr-guardar">Guardar</button>
@@ -1415,71 +1461,72 @@
      a la vez; js/config.js lee ese valor de su propia dirección, así que no se escribe dos veces.
      Sin esto, un teléfono que ya abrió el sitio mezcla archivos viejos y nuevos, y no arranca. -->
 <!-- Bibliotecas incluidas localmente: la app funciona sin señal y sin servidores externos -->
-<script src="vendor/leaflet.js?v=1.0.9"></script>
-<script src="vendor/leaflet-gesture-handling.min.js?v=1.0.9"></script>
-<script src="vendor/turf-pip.min.js?v=1.0.9"></script>
-<script src="vendor/jspdf.umd.min.js?v=1.0.9"></script>
-<script src="vendor/jspdf.plugin.autotable.min.js?v=1.0.9"></script>
+<script src="vendor/leaflet.js?v=1.0.10"></script>
+<script src="vendor/leaflet-gesture-handling.min.js?v=1.0.10"></script>
+<script src="vendor/turf-pip.min.js?v=1.0.10"></script>
+<script src="vendor/jspdf.umd.min.js?v=1.0.10"></script>
+<script src="vendor/jspdf.plugin.autotable.min.js?v=1.0.10"></script>
 <!-- Scripts clásicos (no módulos): los módulos ES no cargan al abrir con doble clic (file://) -->
-<script src="js/config.js?v=1.0.9"></script>
-<script src="js/util.js?v=1.0.9"></script>
-<script src="js/filtros.js?v=1.0.9"></script>
-<script src="js/iconos.js?v=1.0.9"></script>
+<script src="js/config.js?v=1.0.10"></script>
+<script src="js/util.js?v=1.0.10"></script>
+<script src="js/filtros.js?v=1.0.10"></script>
+<script src="js/iconos.js?v=1.0.10"></script>
 <!-- Capas territoriales del SIA, compactadas por herramientas/generar_capas.py desde originales/ -->
-<script src="assets/capas/capa-alcaldias.js?v=1.0.9"></script>
-<script src="assets/capas/capa-uga.js?v=1.0.9"></script>
-<script src="assets/capas/capa-colonias.js?v=1.0.9"></script>
+<script src="assets/capas/capa-alcaldias.js?v=1.0.10"></script>
+<script src="assets/capas/capa-uga.js?v=1.0.10"></script>
+<script src="assets/capas/capa-colonias.js?v=1.0.10"></script>
 <!-- Colonias prioritarias para reforestar: capa de referencia del modelo de priorización -->
-<script src="assets/capas/capa-prioritarias.js?v=1.0.9"></script>
-<script src="assets/catalogos/catalogo-especies.js?v=1.0.9"></script>
-<script src="assets/catalogos/catalogos-arranque.js?v=1.0.9"></script>
+<script src="assets/capas/capa-prioritarias.js?v=1.0.10"></script>
+<script src="assets/catalogos/catalogo-especies.js?v=1.0.10"></script>
+<script src="assets/catalogos/catalogos-arranque.js?v=1.0.10"></script>
 <!-- Sólo en la versión de prueba: la versión real no carga estos tres -->
-<script src="assets/catalogos/catalogo-vehiculos.js?v=1.0.9"></script>
-<script src="js/datos-ficticios.js?v=1.0.9"></script>
-<script src="js/herramientas-prueba.js?v=1.0.9"></script>
-<script src="js/permisos.js?v=1.0.9"></script>
-<script src="js/derivacion.js?v=1.0.9"></script>
-<script src="js/prioritarias.js?v=1.0.9"></script>
-<script src="js/solicitud.js?v=1.0.9"></script>
-<script src="js/almacen.js?v=1.0.9"></script>
-<script src="js/servidor.js?v=1.0.9"></script>
-<script src="js/reloj.js?v=1.0.9"></script>
-<script src="js/remoto.js?v=1.0.9"></script>
-<script src="js/cola.js?v=1.0.9"></script>
-<script src="js/rechazos.js?v=1.0.9"></script>
-<script src="js/sesion.js?v=1.0.9"></script>
-<script src="js/referencias.js?v=1.0.9"></script>
-<script src="js/folio.js?v=1.0.9"></script>
-<script src="js/calles.js?v=1.0.9"></script>
+<script src="assets/catalogos/catalogo-vehiculos.js?v=1.0.10"></script>
+<script src="js/datos-ficticios.js?v=1.0.10"></script>
+<script src="js/herramientas-prueba.js?v=1.0.10"></script>
+<script src="js/permisos.js?v=1.0.10"></script>
+<script src="js/derivacion.js?v=1.0.10"></script>
+<script src="js/prioritarias.js?v=1.0.10"></script>
+<script src="js/solicitud.js?v=1.0.10"></script>
+<script src="js/almacen.js?v=1.0.10"></script>
+<script src="js/servidor.js?v=1.0.10"></script>
+<script src="js/reloj.js?v=1.0.10"></script>
+<script src="js/remoto.js?v=1.0.10"></script>
+<script src="js/cola.js?v=1.0.10"></script>
+<script src="js/rechazos.js?v=1.0.10"></script>
+<script src="js/sesion.js?v=1.0.10"></script>
+<script src="js/referencias.js?v=1.0.10"></script>
+<script src="js/folio.js?v=1.0.10"></script>
+<script src="js/calles.js?v=1.0.10"></script>
 <!-- Esquema generado de datos/esquema.json: relaciones entre tablas -->
-<script src="js/esquema.js?v=1.0.9"></script>
-<script src="js/conexion.js?v=1.0.9"></script>
-<script src="js/envio.js?v=1.0.9"></script>
-<script src="js/turno.js?v=1.0.9"></script>
-<script src="js/mapa.js?v=1.0.9"></script>
-<script src="js/foto.js?v=1.0.9"></script>
-<script src="js/jornada-activa.js?v=1.0.9"></script>
-<script src="js/formulario.js?v=1.0.9"></script>
+<script src="js/esquema.js?v=1.0.10"></script>
+<script src="js/conexion.js?v=1.0.10"></script>
+<script src="js/envio.js?v=1.0.10"></script>
+<script src="js/turno.js?v=1.0.10"></script>
+<script src="js/mapa.js?v=1.0.10"></script>
+<script src="js/foto.js?v=1.0.10"></script>
+<script src="js/jornada-activa.js?v=1.0.10"></script>
+<script src="js/formulario.js?v=1.0.10"></script>
 <!-- Sólo en la versión de prueba -->
-<script src="js/espejo.js?v=1.0.9"></script>
-<script src="js/registros.js?v=1.0.9"></script>
-<script src="js/galeria.js?v=1.0.9"></script>
-<script src="js/jornadas.js?v=1.0.9"></script>
-<script src="js/informes.js?v=1.0.9"></script>
-<script src="js/supervision.js?v=1.0.9"></script>
-<script src="js/indicadores.js?v=1.0.9"></script>
-<script src="js/demostracion.js?v=1.0.9"></script>
-<script src="js/croquis.js?v=1.0.9"></script>
-<script src="js/reportes.js?v=1.0.9"></script>
-<script src="js/informe-dia.js?v=1.0.9"></script>
-<script src="js/catalogos.js?v=1.0.9"></script>
-<script src="js/usuarios.js?v=1.0.9"></script>
-<script src="js/excel.js?v=1.0.9"></script>
-<script src="js/carga.js?v=1.0.9"></script>
-<script src="js/duplicados.js?v=1.0.9"></script>
-<script src="js/configuracion.js?v=1.0.9"></script>
-<script src="js/especies-revision.js?v=1.0.9"></script>
-<script src="js/ayuda.js?v=1.0.9"></script>
-<script src="js/app.js?v=1.0.9"></script>
+<script src="js/espejo.js?v=1.0.10"></script>
+<script src="js/registros.js?v=1.0.10"></script>
+<script src="js/galeria.js?v=1.0.10"></script>
+<script src="js/jornadas.js?v=1.0.10"></script>
+<script src="js/informes.js?v=1.0.10"></script>
+<script src="js/supervision.js?v=1.0.10"></script>
+<script src="js/indicadores.js?v=1.0.10"></script>
+<script src="js/demostracion.js?v=1.0.10"></script>
+<script src="js/croquis.js?v=1.0.10"></script>
+<script src="js/reportes.js?v=1.0.10"></script>
+<script src="js/informe-dia.js?v=1.0.10"></script>
+<script src="js/catalogos.js?v=1.0.10"></script>
+<script src="js/usuarios.js?v=1.0.10"></script>
+<script src="js/excel.js?v=1.0.10"></script>
+<script src="js/carga.js?v=1.0.10"></script>
+<script src="js/duplicados.js?v=1.0.10"></script>
+<script src="js/configuracion.js?v=1.0.10"></script>
+<script src="js/especies-revision.js?v=1.0.10"></script>
+<script src="js/ayuda.js?v=1.0.10"></script>
+<script src="js/correo-cuentas.js?v=1.0.10"></script>
+<script src="js/app.js?v=1.0.10"></script>
 </body>
 </html>

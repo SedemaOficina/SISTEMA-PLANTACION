@@ -8583,6 +8583,71 @@ with sync_playwright() as p:
     ok(not err107, 'sin errores en consola: %s' % err107[:2])
     ctx107.close()
 
+    # ---------- ctx108: el correo de las cuentas (D368): apagado no se ve nada; encendido, «¿Olvidó su contraseña?» y «Tengo un código» contra un servidor simulado con el contrato del SIA ----------
+    err108 = []
+    def abrir108(encendido, ancla=''):
+        ctx = b.new_context(viewport={'width': 360, 'height': 740}, service_workers='block', timezone_id='America/Mexico_City')
+        ctx.route('**/js/config.js*', config108(encendido)); ctx.route('**/srp/api/**', api108); ctx.clock.install()
+        p = ctx.new_page(); p.on('pageerror', lambda e: err108.append(str(e))); p.goto(BASE + ancla); p.wait_for_selector('html[data-listo]')
+        return ctx, p
+    def config108(encendido):
+        def ruta(r):
+            t = r.fetch().text(); assert '  ES_FICTICIO: true,' in t and '    CORREO_CUENTAS: false\n' in t.replace('\r\n', '\n')
+            t = t.replace('  ES_FICTICIO: true,', '  ES_FICTICIO: false,')
+            r.fulfill(body=t.replace('CORREO_CUENTAS: false', 'CORREO_CUENTAS: true') if encendido else t, content_type='application/javascript; charset=utf-8')
+        return ruta
+    pedidos108, turno108 = [], {}
+    def api108(r):
+        ruta = r.request.url.split('/srp/api')[-1]; pedidos108.append([ruta, json.loads(r.request.post_data or '{}')])
+        estado, cuerpo = turno108.get(ruta, (404, None))
+        if estado == 0: r.abort()
+        elif cuerpo is None: r.fulfill(status=estado, content_type='text/html', body='<html>no</html>')
+        else: r.fulfill(status=estado, content_type='application/json', body=json.dumps(cuerpo))
+    ENVIADO108 = (200, {'ok': True, 'mensaje': 'Si la cuenta existe, le llegará un correo con un código.'})
+    P108 = """() => { const v = id => !document.getElementById(id).hidden, e = [...document.querySelectorAll('#vista-acceso .errores')].find(x => !x.hidden), b = document.getElementById('btn-codigo-otro');
+      return { paso: ['form-acceso', 'form-temporal', 'form-olvide', 'form-codigo'].filter(v).join(), titulo: document.getElementById('acceso-paso').textContent, enlaces: v('acceso-enlaces') && document.getElementById('acceso-enlaces').getBoundingClientRect().height > 0,
+        error: e ? e.innerText : '', marcado: [...document.querySelectorAll('#vista-acceso [aria-invalid=true]')].map(x => x.id).join(), aviso: v('codigo-aviso') ? document.getElementById('codigo-aviso').textContent : '',
+        otro: [b.textContent, b.disabled], foco: document.activeElement.id, hash: location.hash, desborda: document.documentElement.scrollWidth > innerWidth }; }"""
+    # Apagado, como sale la 1.0.10: ni los enlaces ni la dirección del correo abren nada
+    ctx108, pg108 = abrir108(False, '#codigo'); x108 = pg108.evaluate(P108); ctx108.close()
+    ok(x108['paso'] == 'form-acceso' and not x108['enlaces'] and x108['hash'] == '' and pedidos108 == [], 'con el correo de las cuentas apagado no se ve nada, y la dirección con #codigo abre la entrada de siempre: %s' % x108)
+    ctx108, pg108 = abrir108(True, '#codigo'); x108 = pg108.evaluate(P108)
+    ok(x108['paso'] == 'form-codigo' and x108['titulo'] == 'Ponga su contraseña con el código' and x108['hash'] == '' and x108['foco'] == 'codigo-correo' and x108['otro'] == ['Pedir otro código', False], 'encendido, la dirección con #codigo abre «Tengo un código»: %s' % x108)
+    pg108.click('#form-codigo [data-volver]'); x108 = pg108.evaluate(P108)
+    ok(x108['paso'] == 'form-acceso' and x108['enlaces'] and not x108['desborda'], 'y se puede volver a la entrada, que tiene los dos enlaces: %s' % x108)
+    pg108.evaluate("() => { location.hash = '#codigo'; }"); pg108.wait_for_function("() => !document.getElementById('form-codigo').hidden"); pg108.click('#form-codigo [data-volver]')
+    # «¿Olvidó su contraseña?»: sin correo no pide nada; el servidor que no tiene la ruta, sin señal o con demasiados intentos, se dice
+    pg108.click('#btn-acceso-olvide'); pg108.click('#btn-olvide-enviar'); x108 = pg108.evaluate(P108)
+    ok('Escriba su correo' in x108['error'] and x108['marcado'] == 'olvide-correo' and pedidos108 == [], 'pedir el código sin correo lo marca y no manda nada: %s' % x108)
+    pg108.fill('#olvide-correo', 'fulana@ejemplo.local'); m108 = []
+    for respuesta in ((404, None), (0, None), (503, None), (429, {'codigo': 'DEMASIADOS_INTENTOS', 'mensaje': 'Demasiadas solicitudes desde esta conexión.'})):
+        turno108['/acceso/olvide'] = respuesta; pg108.click('#btn-olvide-enviar'); pg108.wait_for_function("() => !document.getElementById('btn-olvide-enviar').disabled"); x108 = pg108.evaluate(P108); m108.append([x108['paso'], x108['error'].split('\n')[-1], x108['marcado']])
+    ok([m[0::2] for m in m108] == [['form-olvide', '']] * 4 and [m[1] for m in m108] == ['Esta función todavía no está disponible.', 'Hace falta conexión con el servidor. Intente de nuevo cuando tenga señal.',
+       'El servidor está ocupado por ahora. Espere un minuto e intente de nuevo.', 'Demasiadas solicitudes desde esta conexión.'], 'lo que impide pedir el código se dice sin marcar el correo: %s' % m108)
+    turno108['/acceso/olvide'] = ENVIADO108; pedidos108.clear(); pg108.click('#btn-olvide-enviar'); pg108.wait_for_function("() => !document.getElementById('form-codigo').hidden"); x108 = pg108.evaluate(P108)
+    ok(pedidos108 == [['/acceso/olvide', {'correo': 'fulana@ejemplo.local'}]] and x108['aviso'] == ENVIADO108[1]['mensaje'] and pg108.input_value('#codigo-correo') == 'fulana@ejemplo.local' and x108['foco'] == 'codigo-numero'
+       and x108['otro'][1] and x108['otro'][0].startswith('Pedir otro código en ') and not x108['desborda'], 'pedido el código, pasa a escribirlo con el correo puesto y el mensaje del servidor, sin decir si la cuenta existe: %s' % x108)
+    pg108.clock.run_for(61000); e108 = pg108.evaluate(P108)['otro']
+    pg108.fill('#codigo-numero', '12 34 56'); n108 = pg108.input_value('#codigo-numero'); pedidos108.clear(); pg108.click('#btn-codigo-otro'); pg108.wait_for_function("() => document.getElementById('btn-codigo-otro').textContent.includes(' en ')"); x108 = pg108.evaluate(P108)
+    ok(e108 == ['Pedir otro código', False] and n108 == '123456' and len(pedidos108) == 1 and pg108.input_value('#codigo-numero') == '' and x108['otro'][1] and x108['aviso'],
+       '«Pedir otro código» se enciende al minuto, lo pide al mismo correo, borra el escrito y vuelve a esperar; la casilla quita los espacios: %s, %s' % (n108, x108))
+    # Lo que falta se dice antes de mandarlo; lo que el servidor no acepta, en su campo y con su mensaje
+    pedidos108.clear(); pg108.fill('#codigo-numero', '123'); pg108.fill('#codigo-nueva', 'Arbol nuevo 2026'); pg108.fill('#codigo-otra', 'Arbol nuevo 2027'); pg108.click('#btn-codigo-guardar'); x108 = pg108.evaluate(P108)
+    ok(x108['marcado'] == 'codigo-numero,codigo-otra' and 'lleva 6 números' in x108['error'] and 'no coinciden' in x108['error'] and pedidos108 == [], 'un código incompleto o dos contraseñas distintas no se mandan: %s' % x108)
+    pg108.fill('#codigo-numero', '123 456'); pg108.fill('#codigo-otra', 'Arbol nuevo 2026'); m108 = []
+    for respuesta in ((400, {'codigo': 'CODIGO_INVALIDO', 'mensaje': 'El código no es correcto o ya venció.'}), (400, {'codigo': 'NUEVA_INVALIDA', 'mensaje': 'La contraseña debe llevar números.'}),
+                      (429, {'codigo': 'DEMASIADOS_INTENTOS', 'mensaje': 'Demasiados intentos con ese código.'}), (404, None)):
+        turno108['/acceso/codigo'] = respuesta; pg108.click('#btn-codigo-guardar'); pg108.wait_for_function("() => !document.getElementById('btn-codigo-guardar').disabled"); x108 = pg108.evaluate(P108); m108.append([x108['paso'], x108['marcado'], x108['error'].split('\n')[-1]])
+    ok(m108 == [['form-codigo', 'codigo-numero', 'El código no es correcto o ya venció. Revíselo o toque «Pedir otro código».'], ['form-codigo', 'codigo-nueva', 'La contraseña debe llevar números.'],
+       ['form-codigo', '', 'Demasiados intentos con ese código.'], ['form-codigo', '', 'Esta función todavía no está disponible.']], 'lo que el servidor no acepta va en su campo, con su mensaje: %s' % m108)
+    # Al terminar no entra solo: vuelve a la entrada con el correo puesto y sin dejar contraseñas en la pantalla
+    turno108['/acceso/codigo'] = (200, {'ok': True}); pedidos108.clear(); pg108.click('#chk-codigo-mostrar'); v108 = pg108.get_attribute('#codigo-otra', 'type'); pg108.click('#btn-codigo-guardar'); pg108.wait_for_function("() => !document.getElementById('form-acceso').hidden")
+    x108 = pg108.evaluate(P108); q108 = pg108.evaluate("() => [document.getElementById('acceso-correo').value, document.getElementById('codigo-nueva').value, document.getElementById('aviso').textContent, !!SRP.sesion.usuario]")
+    ok(v108 == 'text' and pedidos108 == [['/acceso/codigo', {'correo': 'fulana@ejemplo.local', 'codigo': '123456', 'nueva': 'Arbol nuevo 2026'}]] and x108['foco'] == 'acceso-clave' and q108[:2] == ['fulana@ejemplo.local', ''] and 'Listo. Ya puede entrar con su contraseña nueva.' in q108[2] and not q108[3],
+       'con el código aceptado vuelve a la entrada, con el correo puesto, y no entra solo: %s, %s' % (q108, x108['foco']))
+    ok(not err108, 'sin errores en la página: %s' % err108[:2])
+    ctx108.close()
+
     b.close()
 
 

@@ -329,6 +329,11 @@ label svg, .encabezado-nombre svg { vertical-align: -0.2em; margin-right: var(--
 .acceso-ventana .btn-ancho { max-width: none; }
 /* La casilla pegada a su campo, con todo el renglón como objetivo */
 .acceso-ver { display: flex; align-items: center; gap: var(--e-25); width: fit-content; min-height: var(--toque); margin: calc(-1 * var(--e-3)) 0 var(--e-2); padding-right: var(--e-2); cursor: pointer; }
+.acceso-enlaces { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--e-3); margin-top: var(--e-2); }
+.acceso-enlaces[hidden] { display: none; }
+.acceso-enviado { margin: 0 0 var(--e-4); padding: var(--e-3); border-radius: var(--radio-control); background: var(--exito-fondo); }
+.codigo-numero { font-size: var(--t-l); font-variant-numeric: tabular-nums; letter-spacing: .2em; }
+.campo > .acceso-ver { margin-top: 0; }
 .acceso-ver input { width: 20px; height: 20px; margin: 0; accent-color: var(--acento); }
 .acceso-ayuda { margin-top: var(--e-4); padding-top: var(--e-3); border-top: 1px solid var(--borde-suave); color: var(--gris); font-size: var(--t-s); }
 .acceso-ayuda p { margin: 0; }

@@ -1331,6 +1331,53 @@ def main():
                and pg.evaluate(MENU_DE, NUEVA['id']) == ['editar', 'restablecer', 'estado', 'eliminar'],
                '«Copiar» la copia y lo dice; «Listo» cierra, y la cuenta nueva, sin uso, se puede eliminar: %s' % boton)
 
+            # La invitación por correo (D368), que sale apagada. Encendida con el servidor de hoy, que no la conoce, el alta enseña la
+            # temporal de siempre y «Enviar invitación» dice que no está disponible; después, con las respuestas del contrato del SIA
+            pg.click('#btn-usr-agregar'); pg.wait_for_selector('#dlg-usuario[open]')
+            apagada = [pg.is_hidden('#caja-usr-invitar'), 'invitar' not in pg.evaluate(MENU_DE, NUEVA['id'])]
+            pg.click('#btn-usr-cerrar'); pg.evaluate("() => { SRP.CONFIG.AUTENTICACION.CORREO_CUENTAS = true; SRP.app.mostrarVista('usuarios'); }"); pg.wait_for_timeout(1500)
+            INVITADA = {'nombre': 'Prueba Invitada Conexión', 'correo': 'invitada.conexion.prueba.%s@ejemplo.local' % CORRIDA}
+            mandado = []
+            ctx.on('request', lambda r: mandado.append([r.url.split('/srp/api')[-1], r.post_data and json.loads(r.post_data).get('invitar')]) if r.method == 'POST' and '/srp/api/cuentas' in r.url else None)
+            alta_usuario(pg, INVITADA['nombre'], INVITADA['correo']); pg.wait_for_selector('#dlg-clave-temporal[open]', timeout=30000)
+            hoy = pg.evaluate(VENTANA_TEMPORAL); pg.click('#btn-clave-temporal-listo'); pg.wait_for_timeout(800)
+            INVITADA['id'] = pg.evaluate(CUENTA_SRV, INVITADA['correo'])['id']
+            def invitar(estado=None, cuerpo=None):
+                if estado: ctx.route('**/srp/api/cuentas/*/invitar', lambda r: r.fulfill(status=estado, content_type='application/json', body=json.dumps(cuerpo)))
+                accion_usuario(pg, INVITADA['id'], 'invitar'); pg.wait_for_selector('#dlg-confirmar[open]'); pregunta = pg.inner_text('#dlg-confirmar')
+                pg.evaluate("() => { document.getElementById('aviso').textContent = ''; }"); pg.click('#btn-confirmar-si'); pg.wait_for_function("() => document.getElementById('aviso').textContent", timeout=30000)
+                if estado: ctx.unroute('**/srp/api/cuentas/*/invitar')
+                return pregunta, pg.evaluate(AVISO)
+            pregunta, falta = invitar()
+            ok(apagada == [True, True] and mandado[0] == ['/cuentas', True] and hoy['titulo'] == 'Cuenta creada' and len(hoy['valor']) >= 10 and INVITADA['correo'] in pregunta and 'Esta función todavía no está disponible' in falta,
+               'la invitación sale apagada; encendida con el servidor de hoy, el alta da la temporal de siempre y «Enviar invitación» dice que no está disponible: %s · %s' % (apagada, falta))
+            ENCOLADA = {'invitacion': {'encolada': True, 'vence': '72 horas'}}
+            dichos = [invitar(200, ENCOLADA)[1], invitar(409, {'codigo': 'CORREO_BLOQUEADO', 'mensaje': 'Ese correo no recibe mensajes.'})[1],
+                      invitar(409, {'codigo': 'CUENTA_INACTIVA', 'mensaje': 'La cuenta está desactivada.'})[1]]
+            # Si otra Administración la eliminó mientras tanto, el servidor ya no la tiene en su lista
+            def sin_invitada(r):
+                real = r.fetch().json(); real['filas'] = [u for u in real['filas'] if u['id'] != INVITADA['id']]
+                r.fulfill(status=200, content_type='application/json', body=json.dumps(real))
+            ctx.route('**/srp/api/cuentas', sin_invitada); dichos.append(invitar(404, {'codigo': 'NO_EXISTE', 'mensaje': 'Esa cuenta no existe.'})[1]); pg.wait_for_timeout(800)
+            ya_no = pg.evaluate(MENU_DE, INVITADA['id']); ctx.unroute('**/srp/api/cuentas')
+            ok('Se envió una invitación a ' + INVITADA['correo'] + '. Vence en 72 horas.' in dichos[0] and 'Ese correo no recibe mensajes. Use «Restablecer contraseña»' in dichos[1] and 'La cuenta está desactivada.' in dichos[2] and 'Esa cuenta no existe.' in dichos[3] and ya_no is None,
+               '«Enviar invitación» dice lo que respondió el servidor; si el correo no recibe, sugiere restablecer: %s' % dichos)
+            # El alta con invitación no enseña contraseña; sin marcar la casilla, la de siempre. La cuenta de la invitación la pone el servidor de verdad
+            def con_invitacion(r):
+                cuerpo = json.loads(r.request.post_data); real = r.fetch().json()
+                r.fulfill(status=201, content_type='application/json', body=json.dumps({'usuario': real['usuario'], **ENCOLADA} if cuerpo.get('invitar') else real))
+            ctx.route('**/srp/api/cuentas', lambda r: con_invitacion(r) if r.request.method == 'POST' else r.continue_())
+            CON = 'coninvitacion.prueba.%s@ejemplo.local' % CORRIDA
+            alta_usuario(pg, 'Prueba Con Invitación', CON); pg.wait_for_function("() => document.getElementById('aviso').textContent.includes('invitación')", timeout=30000)
+            dicho = [pg.evaluate(AVISO), pg.evaluate("() => document.getElementById('dlg-clave-temporal').open")]; pg.wait_for_timeout(800)
+            pg.click('#btn-usr-agregar'); pg.wait_for_selector('#dlg-usuario[open]'); pg.click('#caja-usr-invitar label'); sin = [pg.is_visible('#caja-usr-invitar'), pg.is_checked('#usr-invitar')]; pg.click('#btn-usr-cerrar')
+            ctx.unroute('**/srp/api/cuentas')
+            ok('Cuenta creada. Se envió una invitación a ' + CON + '. Vence en 72 horas.' in dicho[0] and dicho[1] is False and sin == [True, False],
+               'el alta con invitación dice a qué correo se envió y no enseña contraseña; la casilla se puede quitar: %s · %s' % (dicho, sin))
+            for correo in (INVITADA['correo'], CON):
+                pg.evaluate("id => SRP.servidor.pedir('DELETE', '/cuentas/' + id)", pg.evaluate(CUENTA_SRV, correo)['id'])
+            pg.evaluate("() => { SRP.CONFIG.AUTENTICACION.CORREO_CUENTAS = false; }"); pg.evaluate("async () => { await SRP.remoto.bajarCuentas(); await SRP.ref.recargar(); SRP.app.mostrarVista('usuarios'); }"); pg.wait_for_timeout(1500)
+
             # La cuenta nueva entra con su temporal, en otro teléfono, y se le pide escribir una propia
             ctx2 = b.new_context(service_workers='block')
             ctx2.route('**/js/config.js*', config_real)

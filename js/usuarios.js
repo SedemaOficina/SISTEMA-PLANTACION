@@ -52,6 +52,7 @@ SRP.usuarios = {
       if (b.dataset.accion === 'estado') this.cambiarEstado(u);
       if (b.dataset.accion === 'eliminar') this.eliminar(u);
       if (b.dataset.accion === 'restablecer') this.restablecer(u);
+      if (b.dataset.accion === 'invitar') this.invitar(u);
     });
     this.el('btn-clave-temporal-copiar').addEventListener('click', () => this.copiarTemporal());
     this.el('btn-clave-temporal-listo').addEventListener('click', () => this.el('dlg-clave-temporal').close());
@@ -121,6 +122,7 @@ SRP.usuarios = {
       const items = [{ accion: 'editar', texto: 'Editar', icono: 'lapiz' }];
       if (!soyYo) {
         // Con datos reales hay contraseñas: la de una cuenta activa se puede cambiar por otra temporal
+        if (SRP.correoCuentas.hay() && u.activo) items.push({ accion: 'invitar', texto: 'Enviar invitación', icono: 'correo' });
         if (this.real() && u.activo) items.push({ accion: 'restablecer', texto: 'Restablecer contraseña', icono: 'candado' });
         items.push({ accion: 'estado', texto: u.activo ? 'Desactivar' : 'Activar', icono: u.activo ? 'cerrar' : 'palomita' });
         if (this.usos && !SRP.ref.totalUsos(this.usos[u.id])) items.push({ accion: 'eliminar', texto: 'Eliminar', icono: 'basura', peligro: true });
@@ -283,6 +285,8 @@ SRP.usuarios = {
     this.el('usr-perfil').innerHTML = SRP.util.opciones('Seleccione el perfil', Object.keys(SRP.PERFILES).map(k => [k, SRP.PERFILES[k].etiqueta]));
     this.el('usr-perfil').value = usuario ? usuario.perfil : 'CABO';
     this.el('usr-cargos').innerHTML = this.cargosUsados().map(c => '<option value="' + SRP.util.escapar(c) + '"></option>').join('');
+    this.el('caja-usr-invitar').hidden = !!usuario || !SRP.correoCuentas.hay();
+    this.el('usr-invitar').checked = true;
     this.verComoQueda();
     this.ajustarPorOrganizacion();
     this.el('usr-errores').hidden = true;
@@ -436,6 +440,7 @@ SRP.usuarios = {
     const libre = SRP.util.ocupado(this.el('btn-usr-guardar'), 'Guardando…', 'disco');
     let r;
     // La edición lleva la versión de la cuenta: si otra Administración la cambió mientras tanto, no escribe encima
+    if (!previo && SRP.correoCuentas.hay() && this.el('usr-invitar').checked) datos = Object.assign({ invitar: true }, datos);
     const version = previo ? previo.fecha_ultima_edicion || previo.fecha_creacion || null : null;
     try { r = previo ? await SRP.servidor.pedir('PUT', '/cuentas/' + encodeURIComponent(previo.id), Object.assign({ version }, datos)) : await SRP.servidor.pedir('POST', '/cuentas', datos); }
     finally { libre(); }
@@ -451,7 +456,9 @@ SRP.usuarios = {
     await SRP.ref.recargar();
     this.preparar();
     if (previo) SRP.util.anunciar('Cuenta actualizada.');
-    else this.mostrarTemporal(u, r.datos, true);
+    // Mientras el servidor no mande invitaciones, contesta con la temporal de siempre
+    else if (r.datos.temporal) this.mostrarTemporal(u, r.datos, true);
+    else this.avisarInvitacion(u, r.datos, 'Cuenta creada. ');
   },
 
   // Otra Administración cambió la cuenta mientras ésta la editaba: el formulario se vuelve a llenar con lo que guardó
@@ -484,6 +491,31 @@ SRP.usuarios = {
     const r = await SRP.servidor.pedir('POST', '/cuentas/' + encodeURIComponent(u.id) + '/restablecer');
     if (!r.ok) { this.noSePudo(r, 'la contraseña no cambió'); return; }
     this.mostrarTemporal(u, r.datos, false);
+  },
+
+  /* ENVIAR INVITACIÓN (D368): el servidor le manda un código por correo y la persona pone su propia contraseña. Para quien
+     nunca entró o perdió el acceso, sin dictar nada por teléfono. Si ese correo no recibe, queda «Restablecer contraseña» */
+  async invitar(u) {
+    if (!SRP.correoCuentas.hay() || !SRP.permisos.exigir('usuario.administrar') || u.id === SRP.sesion.usuario.id) return;
+    const ok = await SRP.app.confirmar({ titulo: 'Enviar invitación', pregunta: '¿Enviar una invitación a ' + SRP.util.nombreCompleto(u) + '?',
+      puntosTitulo: 'Qué pasa:', puntos: ['Le llega un correo a ' + u.correo + '.', 'Trae un código para que ponga su propia contraseña; usted no la ve.'],
+      boton: 'Enviar invitación', icono: 'correo' });
+    if (!ok) return;
+    const r = await SRP.servidor.pedir('POST', '/cuentas/' + encodeURIComponent(u.id) + '/invitar');
+    if (r.ok && r.datos.temporal) this.mostrarTemporal(u, r.datos, false);
+    else if (r.ok) this.avisarInvitacion(u, r.datos, '');
+    else if (r.codigo === 'CORREO_BLOQUEADO') SRP.util.anunciar(r.mensaje + ' Use «Restablecer contraseña» para darle una temporal.', 'aviso');
+    else if (r.estado === 404) {
+      // El servidor dice NO_EXISTE si falta la cuenta y si falta la ruta: si la cuenta sigue en su lista, es la ruta
+      const sigue = (await SRP.remoto.bajarCuentas()).ok && (await SRP.ref.recargar(), !!SRP.ref.usuarioPorId[u.id]);
+      SRP.util.anunciar(sigue ? SRP.correoCuentas.SIN_FUNCION : r.mensaje, 'aviso');
+      if (!sigue) this.preparar();
+    }
+    else this.noSePudo(r, 'la invitación no se envió');
+  },
+  avisarInvitacion(u, datos, antes) {
+    const i = datos.invitacion;
+    SRP.util.anunciar(antes + (i ? 'Se envió una invitación a ' + u.correo + '.' + (i.vence ? ' Vence en ' + i.vence + '.' : '') : ''), 'exito');
   },
 
   /* LA CONTRASEÑA TEMPORAL se ve una sola vez: el servidor no la guarda legible y no la vuelve a dar.
@@ -520,4 +552,5 @@ SRP.usuarios = {
 };
 
 // Acciones que escriben en el teléfono: si fallan, se dice qué no se pudo hacer
-SRP.util.proteger(SRP.usuarios, { guardar: 'guardar la cuenta', cambiarEstado: 'cambiar el estado de la cuenta', eliminar: 'eliminar la cuenta', restablecer: 'restablecer la contraseña' });
+SRP.util.proteger(SRP.usuarios, { guardar: 'guardar la cuenta', cambiarEstado: 'cambiar el estado de la cuenta', eliminar: 'eliminar la cuenta', restablecer: 'restablecer la contraseña',
+  invitar: 'enviar la invitación' });
