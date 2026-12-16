@@ -354,7 +354,7 @@ SRP.supervision = {
     return '<section class="bloque sup-atender" aria-labelledby="sup-t-atender"><h2 id="sup-t-atender" class="titulo-bloque">' + SRP.ICONOS.svg('info', 'medio') + '<span>Qué atender</span></h2><ul>' +
       m.atender.map(a => '<li><details class="desplegable"><summary>' + esc(a.texto) + '</summary><ul class="sup-jornadas">' +
         a.ids.map(id => porId[id]).filter(Boolean).map(j => '<li><button type="button" class="enlace-fila" data-jornada="' + esc(j.id) + '"><span class="sup-j-nombre">' + esc(j.nombre) + '</span>' +
-          '<span class="sup-j-datos">' + esc(SRP.util.formatearFecha(j.fecha)) + (this.esCabo() ? '' : ' · ' + esc(SRP.ref.nombreUsuario(j.cabo_id))) + '</span></button></li>').join('') +
+          '<span class="sup-j-datos">' + esc(SRP.util.formatearFecha(j.fecha)) + (this.esCabo() ? '' : ' · ' + esc(SRP.ref.nombreUsuario(SRP.ref.quienRegistro(j)))) + '</span></button></li>').join('') +
         '</ul></details></li>').join('') + '</ul></section>';
   },
 

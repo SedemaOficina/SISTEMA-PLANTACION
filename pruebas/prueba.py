@@ -1505,7 +1505,7 @@ with sync_playwright() as p:
     ok(pg.is_visible('#vista-galeria') and pg.locator('#galeria-rejilla .galeria-foto').count()>=1,'la galería muestra las fotografías de su cuadrilla: %d' % pg.locator('#galeria-rejilla .galeria-foto').count())
     ok(pg.inner_text('#galeria-cuenta').startswith('1 fotograf') or pg.inner_text('#galeria-cuenta')[0].isdigit(),'con la cuenta y el peso: '+pg.inner_text('#galeria-cuenta'))
     pg.click('#galeria-rejilla .galeria-foto >> nth=0'); pg.wait_for_timeout(400)
-    ok(pg.is_visible('#dlg-foto') and pg.get_attribute('#dlg-foto-img','src').startswith('data:image/') and 'Cabo' in pg.inner_text('#dlg-foto-datos') and 'Foto_' in pg.inner_text('#dlg-foto-datos'),'tocar una la abre grande con los datos del árbol y el nombre del archivo')
+    ok(pg.is_visible('#dlg-foto') and pg.get_attribute('#dlg-foto-img','src').startswith('data:image/') and 'Registró' in pg.inner_text('#dlg-foto-datos') and 'Foto_' in pg.inner_text('#dlg-foto-datos'),'tocar una la abre grande con los datos del árbol y el nombre del archivo')
     with pg.expect_download() as df: pg.click('#btn-foto-descargar')
     ok(re.fullmatch(r'Foto_[A-Za-z0-9-]+_\d{4}-\d{2}-\d{2}_[A-Za-z0-9_]+\.jpg', df.value.suggested_filename) is not None,'«Descargar» entrega la foto con nombre legible: '+df.value.suggested_filename)
     pg.click('#btn-foto-registro'); pg.wait_for_timeout(400)
@@ -4693,6 +4693,22 @@ with sync_playwright() as p:
        'los árboles de la carga los alcanza la coordinación de la institución de su jornada y no la de la Secretaría, aunque los subió la Administración; también al abrir otra vez: %s' % vis51)
     at51=pg51.evaluate("""async () => { const d = await SRP.indicadores.cargar(); const m = SRP.indicadores.calcular(d, SRP.indicadores.periodo('todo'), {}); const j = (await SRP.almacen.todos('jornadas')).filter(x => x.carga_id).map(x => x.id);
       return m.atender.filter(x => x.ids.some(id => j.includes(id))).map(x => x.tipo); }""")
+    # En lo que se lee, quien registró es «Carga de históricos» y no quien subió el archivo; en los datos sigue su cuenta (D367)
+    hi51=pg51.evaluate("""async () => { const d = await SRP.indicadores.cargar(), todo = SRP.indicadores.periodo('todo'), m = SRP.indicadores.calcular(d, todo, {}), H = SRP.ref.HISTORICOS;
+      const j = (await SRP.almacen.todos('jornadas')).filter(x => x.carga_id), yo = SRP.sesion.usuario.id, solo = SRP.indicadores.calcular(d, todo, { cabo: H }), mias = SRP.indicadores.calcular(d, todo, { cabo: yo });
+      const a = (await SRP.almacen.todos('plantaciones')).filter(x => j.some(y => y.id === x.jornada_id)), csv = SRP.informes.texto(solo);
+      SRP.app.mostrarVista('registros'); await new Promise(r => setTimeout(r, 700)); const op = [...document.querySelectorAll('#filtro-cabo option')].map(o => o.textContent);
+      const f = document.getElementById('filtro-cabo'); f.value = H; f.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 400)); const total = document.getElementById('registros-total').textContent, ficha = document.querySelector('#vista-registros .ficha-filtro').textContent.trim();
+      await SRP.registros.verDetalle(a[0]); const det = document.getElementById('dlg-detalle-cuerpo').innerText.split('Historial')[0]; document.getElementById('dlg-detalle').close(); f.value = ''; f.dispatchEvent(new Event('change', { bubbles: true }));
+      SRP.app.mostrarVista('jornadas'); await new Promise(r => setTimeout(r, 700)); const lista = document.getElementById('lista-jornadas').innerText;
+      SRP.app.mostrarVista('usuarios'); await new Promise(r => setTimeout(r, 500)); const reg = SRP.usuarios.uso[yo] || 0;
+      const rep = SRP.reportes.modelo(a.filter(x => x.jornada_id === j[0].id), j[0], j[0].fecha, { n: 1, total: 1 }); await SRP.app.mostrarVista('carga');
+      return { fila: m.porCabo.filter(x => x.cabo_id === H).map(x => [x.nombre, x.arboles]), solo: solo.cifras.arboles, mias: mias.cifras.arboles, n: a.length, datos: j.every(x => x.cabo_id === yo) && a.every(x => x.cabo_id === yo),
+        op: op.includes('Carga de históricos'), total, ficha, det: det.includes('Registró') && det.includes('Carga de históricos'), lista: lista.includes('Carga de históricos'), yo: Object.entries({ csv, det, lista, rep: rep.cabo }).filter(([, t]) => t.includes(SRP.util.nombreCompleto(SRP.sesion.usuario))).map(([k, t]) => [k, t.slice(Math.max(0, t.indexOf(SRP.util.nombreCompleto(SRP.sesion.usuario)) - 80)).slice(0, 160)]),
+        csv: csv.split('Carga de históricos').length - 1, reg, rep: [rep.rotuloCabo, rep.cabo], arch: SRP.reportes.nombreArchivo(j[0], j[0].fecha, null) }; }""")
+    ok(hi51['fila']==[['Carga de históricos',hi51['n']]] and hi51['solo']==hi51['n']==hi51['csv'] and hi51['mias']==0 and hi51['datos'] and hi51['op'] and str(hi51['n']) in hi51['total'] and 'Registró: Carga de históricos' in hi51['ficha'] and hi51['det'] and hi51['lista']
+       and hi51["yo"]==[] and hi51['reg']==0 and hi51['rep']==['Registró:','Carga de históricos'] and hi51['arch'].startswith('Reporte_Carga_de_historicos_'),
+       'lo cargado dice «Carga de históricos» en lugar de quien subió el archivo: Supervisión, el filtro, el detalle, Jornadas, Usuarios, el reporte y Excel; los datos no cambian, y el historial del árbol sigue diciendo quién lo subió: %s' % hi51)
     ok(at51==[],'las jornadas de carga histórica no aparecen en «Qué atender» como sin reporte ni con puntos por revisar: %s' % at51)
     pg51.evaluate("SRP.app.mostrarVista('cambios')"); pg51.wait_for_timeout(600)
     ok(pg51.inner_text('#cmb-lista .cmb-item >> nth=0').split('\n')[1]=='Carga masiva','el Registro de cambios muestra la carga masiva')
@@ -7760,7 +7776,7 @@ with sync_playwright() as p:
       return [filas, zip]; }"""
     pg99.evaluate("SRP.app.mostrarVista('galeria')"); pg99.wait_for_timeout(600)
     fc99 = pg99.evaluate(FOTO99, id99)
-    ok('Cabo' not in fc99[0] and 'Folio' not in fc99[0] and fc99[0][:2] == ['Jornada', 'Fecha de plantación'],
+    ok('Registró' not in fc99[0] and 'Folio' not in fc99[0] and fc99[0][:2] == ['Jornada', 'Fecha de plantación'],
        'la ventana de una fotografía, con la sesión del cabo, no dice quién registró ni el folio: %s' % fc99[0])
     ok(fc99[1] == 'Fotografias_SRP_Fulana_de_Tal_Ejemplo.zip', 'el ZIP de las fotografías del cabo lleva su nombre: %s' % fc99[1])
     # El cabo en el nombre del informe y del CSV
@@ -7814,7 +7830,7 @@ with sync_playwright() as p:
     pg99.wait_for_function("() => SRP.sesion && SRP.sesion.usuario && SRP.sesion.usuario.id === 'u-coord-1'")
     pg99.evaluate("SRP.app.mostrarVista('galeria')"); pg99.wait_for_timeout(600)
     fk99 = pg99.evaluate(FOTO99, id99)
-    ok('Cabo' in fk99[0] and 'Folio' not in fk99[0], 'la coordinación sí ve quién registró la fotografía, y tampoco el folio: %s' % fk99[0])
+    ok('Registró' in fk99[0] and 'Folio' not in fk99[0], 'la coordinación sí ve quién registró la fotografía, y tampoco el folio: %s' % fk99[0])
     nk99 = pg99.evaluate(INFORME99, ''), pg99.evaluate(INFORME99, 'u-cabo-1')
     ok(nk99[0][0] == 'Informe_semanal_2026-10-19_al_2026-10-25.pdf' and nk99[1][0].endswith('_Fulana_de_Tal_Ejemplo.pdf'),
        'el informe de la coordinación lleva el nombre del cabo sólo si filtra por uno: %s' % [nk99[0][0], nk99[1][0]])

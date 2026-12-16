@@ -36,7 +36,7 @@ SRP.especiesRevision = {
       const fechas = g.arboles.map(r => r.fecha_plantacion).filter(Boolean).sort();
       return Object.assign(g, {
         texto: formas[0], variantes: formas.slice(1),
-        personas: [...new Set(g.arboles.map(r => r.cabo_id).filter(Boolean))],
+        personas: [...new Set(g.arboles.map(r => SRP.ref.quienRegistro(r)).filter(Boolean))],
         jornadas: [...new Set(g.arboles.map(r => r.jornada_id).filter(Boolean))],
         desde: fechas[0] || '', hasta: fechas[fechas.length - 1] || '',
         parecida: this.parecida(g.clave, especies)

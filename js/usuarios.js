@@ -59,8 +59,8 @@ SRP.usuarios = {
 
   async preparar() {
     const plantaciones = await SRP.almacen.todos('plantaciones');
-    this.uso = {};   // árboles a nombre de cada cuenta: la columna «Registros»
-    plantaciones.forEach(p => { this.uso[p.cabo_id] = (this.uso[p.cabo_id] || 0) + 1; });
+    this.uso = {};   // árboles que registró cada cuenta: la columna «Registros». Los de una carga de históricos no son de nadie
+    plantaciones.forEach(p => { const id = SRP.ref.quienRegistro(p); this.uso[id] = (this.uso[id] || 0) + 1; });
     // Todo lo que la nombra: decide si se puede eliminar. Con datos reales lo cuenta el servidor; null si no respondió
     this.usos = this.real() ? await this.usosDelServidor() : await SRP.ref.usosDe('usuarios');
     // Con datos reales tampoco se elimina una cuenta que ya entró: el registro de entradas la nombra

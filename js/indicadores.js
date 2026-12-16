@@ -121,11 +121,12 @@ SRP.indicadores = {
     const orgPorJornada = {}, datoPorJornada = {}; datos.jornadas.forEach(j => { orgPorJornada[j.id] = this.organizacionDe(j); datoPorJornada[j.id] = j.dato; });
     const orgArbol = r => orgPorJornada[r.jornada_id] || ((SRP.ref.usuarioPorId[r.cabo_id] || {}).organizacion_id) || SRP.CONFIG.ORGANIZACION_SEDEMA;
     // El árbol que cuenta: de la alcaldía elegida, de quien registró (si se eligió) y, en «Mi avance» del cabo, suyo
-    const delCabo = r => (!filtros.cabo || r.cabo_id === filtros.cabo) && (!datos.soloDe || r.cabo_id === datos.soloDe);
+    const quien = x => SRP.ref.quienRegistro(x);
+    const delCabo = r => (!filtros.cabo || quien(r) === filtros.cabo) && (!datos.soloDe || r.cabo_id === datos.soloDe);
     const cuentaArbol = r => esDeAlcaldia(r) && delCabo(r);
     const enPeriodo = r => this.contiene(periodo, r.fecha_plantacion);
     const pasa = j => (!filtros.organizacion || this.organizacionDe(j) === filtros.organizacion) &&
-      (!filtros.cabo || j.cabo_id === filtros.cabo || j.registros.some(r => r.cabo_id === filtros.cabo)) && (!filtros.programa || (j.dato && j.dato.programa_id) === filtros.programa) &&
+      (!filtros.cabo || quien(j) === filtros.cabo || j.registros.some(r => quien(r) === filtros.cabo)) && (!filtros.programa || (j.dato && j.dato.programa_id) === filtros.programa) &&
       (!filtros.compartida || SRP.jornadas.siCompartida(j.dato) === filtros.compartida) &&
       (!filtros.alcaldia || j.registros.some(esDeAlcaldia) || (!j.registros.length && j.dato && j.dato.alcaldia === filtros.alcaldia));
     const delPeriodo = datos.jornadas.filter(j => pasa(j) && (this.contiene(periodo, j.fecha) || j.registros.some(r => enPeriodo(r) && cuentaArbol(r))));
@@ -228,26 +229,26 @@ SRP.indicadores = {
     const orgCabo = id => (SRP.ref.usuarioPorId[id] || {}).organizacion_id || SRP.CONFIG.ORGANIZACION_SEDEMA;
     const deLaOrg = id => (!filtros.organizacion || orgCabo(id) === filtros.organizacion);
     const cabosOrg = datos.cabos.filter(deLaOrg);
-    const idsCabos = [...new Set(cabosOrg.concat(delPeriodo.map(j => j.cabo_id)))].filter(id => !filtros.cabo || id === filtros.cabo);
+    const idsCabos = [...new Set(cabosOrg.concat(delPeriodo.map(quien)))].filter(id => !filtros.cabo || id === filtros.cabo);
     const abiertasViejas = datos.jornadas.filter(j => j.estatus === 'abierta' && j.fecha < hoy && pasa(j));
     const porCabo = idsCabos.map(id => {
-      const js = cerradas.filter(j => j.cabo_id === id);
+      const js = cerradas.filter(j => quien(j) === id);
       const jm = js.filter(j => SRP.jornadas.previstosDe(j) !== null);
       const m = jm.reduce((s, j) => s + SRP.jornadas.previstosDe(j), 0);
       const am = jm.reduce((s, j) => s + j.registros.filter(esDeAlcaldia).length, 0);
       /* Sus jornadas son aquellas donde capturó al menos un árbol, como titular, relevo o cabo de apoyo; lo previsto y
          los pendientes, de las que tiene a su cargo */
-      const suyos = arboles.filter(a => a.r.cabo_id === id), donde = new Set(suyos.map(a => a.j));
+      const suyos = arboles.filter(a => quien(a.r) === id), donde = new Set(suyos.map(a => a.j));
       return {
         cabo_id: id, nombre: SRP.ref.nombreUsuario(id),
         jornadas: donde.size, arboles: suyos.length,
-        meta: m, avance: this.pct(am, m), enCurso: enCurso.filter(j => j.cabo_id === id).length,
+        meta: m, avance: this.pct(am, m), enCurso: enCurso.filter(j => quien(j) === id).length,
         ultima: js.concat([...donde]).map(j => j.fecha).sort().pop() || null,
-        abiertasViejas: abiertasViejas.filter(j => j.cabo_id === id).length,
+        abiertasViejas: abiertasViejas.filter(j => quien(j) === id).length,
         sinRevisar: js.reduce((s, j) => s + pendientes(j), 0),
         sinReporte: js.filter(faltaReporte).length,
-        eliminados: eliminados.filter(r => r.cabo_id === id).length,
-        editados: ediciones.filter(e => e.arbol.cabo_id === id).length
+        eliminados: eliminados.filter(r => quien(r) === id).length,
+        editados: ediciones.filter(e => quien(e.arbol) === id).length
       };
     }).sort((a, b) => b.arboles - a.arboles || a.nombre.localeCompare(b.nombre, 'es'));
 
@@ -271,10 +272,10 @@ SRP.indicadores = {
         promedio: cerradas.length ? Math.round(n * 10 / cerradas.length) / 10 : null,
         /* «X de Y cabos trabajaron»: los cabos que registraron árboles en lo filtrado, sean titulares, relevo o de
            apoyo; lo que registra quien coordina cuenta en los árboles, no aquí */
-        cabosActivos: new Set(arboles.map(a => a.r.cabo_id).filter(id => cabosOrg.includes(id))).size, cabosAsignados: cabosOrg.length,
+        cabosActivos: new Set(arboles.map(a => quien(a.r)).filter(id => cabosOrg.includes(id))).size, cabosAsignados: cabosOrg.length,
         /* Con un cabo elegido (o en «Mi avance»), lo previsto es de sus jornadas, con todos los que registraron en
            ellas: se dice cuando hay árboles de otros */
-        conOtros: !!(datos.soloDe || filtros.cabo) && conMeta.some(j => j.registros.some(r => esDeAlcaldia(r) && r.cabo_id !== (datos.soloDe || filtros.cabo))),
+        conOtros: !!(datos.soloDe || filtros.cabo) && conMeta.some(j => j.registros.some(r => esDeAlcaldia(r) && quien(r) !== (datos.soloDe || filtros.cabo))),
         instituciones: porOrganizacion.length,
         especies: porEspecie.length, nativas, nativasPct: this.pct(nativas, n),
         alcaldias: porAlcaldia.filter(e => e.clave !== 'Sin alcaldía').length, colonias: porColonia.length
@@ -283,21 +284,21 @@ SRP.indicadores = {
       serie: this.serie(periodo, arboles, cerradas),
       porCabo, porAlcaldia, porColonia, calles, porEspecie, porPrograma, porOrganizacion, prioridad, solicitudes,
       jornadas: cerradas.slice().sort((a, b) => b.fecha.localeCompare(a.fecha)).map(j => ({
-        id: j.id, fecha: j.fecha, nombre: j.nombre, cabo: SRP.ref.nombreUsuario(j.cabo_id), cabo_id: j.cabo_id,
+        id: j.id, fecha: j.fecha, nombre: j.nombre, cabo: SRP.ref.nombreUsuario(quien(j)), cabo_id: quien(j),
         organizacion: SRP.ref.nombreOrganizacion(this.organizacionDe(j)), externa: !SRP.ref.esSedema(this.organizacionDe(j)),
         // Los árboles de la jornada que cuentan en el periodo: así la suma de la tabla es el total
         programa: SRP.ref.nombreCatalogo(j.dato && j.dato.programa_id) || '', arboles: arboles.filter(a => a.j === j).length, meta: SRP.jornadas.previstosDe(j),
         lugar: SRP.jornadas.lugarDe(j), reporte: !!(j.dato && j.dato.reporte_en), pendientes: pendientes(j), solicitante: SRP.solicitud.es(j.dato) ? SRP.solicitud.solicitanteCompleto(j.dato) : '',
         prioridad: SRP.prioritarias.hay() ? ((j.prioridad || SRP.prioritarias.deJornada(j.registros, j.dato) || {}).texto || 'Sin dato') : ''
       })),
-      enCurso: enCurso.map(j => ({ id: j.id, fecha: j.fecha, nombre: j.nombre, cabo: SRP.ref.nombreUsuario(j.cabo_id), arboles: j.registros.length })),
+      enCurso: enCurso.map(j => ({ id: j.id, fecha: j.fecha, nombre: j.nombre, cabo: SRP.ref.nombreUsuario(quien(j)), arboles: j.registros.length })),
       atender,
       trazabilidad: { eliminados: eliminados.length, editados: ediciones.length },
       // Un renglón por árbol contado: la tabla que se descarga en CSV
       detalle: arboles.map(({ r, j }) => {
         const e = especieDe(r);
         return { folio: SRP.folio.valido(r.folio) ? r.folio : 'PROVISIONAL', fecha: r.fecha_plantacion, jornada: j.nombre, compartida: SRP.jornadas.compartida(j.dato) ? 'Sí' : 'No', organizacion: SRP.ref.nombreOrganizacion(this.organizacionDe(j)),
-          cabo: SRP.ref.nombreUsuario(r.cabo_id),
+          cabo: SRP.ref.nombreUsuario(quien(r)),
           programa: SRP.ref.nombreCatalogo(r.programa_id) || '', especie: e.comun, cientifico: e.cientifico, distribucion: e.distribucion || '', sitio: SRP.ref.sitio(r),
           alcaldia: r.alcaldia || '', colonia: r.colonia || '',
           calle: r.calle_estado === 'ok' ? r.calle : SRP.calles.textoCelda(r), entreCalles: r.calle_estado === 'ok' ? SRP.calles.entre(r) : '', redVial: SRP.calles.textoRedCorta(r),

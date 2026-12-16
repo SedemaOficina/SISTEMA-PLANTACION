@@ -39,7 +39,7 @@ SRP.galeria = {
         { clave: 'jornada', etiqueta: 'Jornada', vacio: 'Todas', conPeriodo: true, valor: r => r.jornada_id,
           nombre: id => { const j = this.jornadasPorId[id]; return j ? j.nombre + ' · ' + SRP.util.formatearFecha(j.fecha) : 'Jornada'; },
           orden: (a, b) => { const x = this.jornadasPorId[a] || {}, y = this.jornadasPorId[b] || {}; return String(y.fecha).localeCompare(String(x.fecha)) || String(y.fecha_inicio).localeCompare(String(x.fecha_inicio)); } },
-        { clave: 'cabo', etiqueta: 'Quién registró', ficha: 'Registró', vacio: 'Todos', personas: true, valor: r => r.cabo_id },
+        { clave: 'cabo', etiqueta: 'Quién registró', ficha: 'Registró', vacio: 'Todos', personas: true, valor: r => SRP.ref.quienRegistro(r) },
         { clave: 'especie', etiqueta: 'Especie', vacio: 'Todas', valor: r => r.especie_id || OTRA, nombre: id => id === OTRA ? 'Otra especie' : SRP.ref.nombreCatalogo(id) },
         { clave: 'programa', etiqueta: 'Programa', vacio: 'Todos', valor: r => r.programa_id, nombre: id => SRP.ref.nombreCatalogo(id) },
         { clave: 'alcaldia', etiqueta: 'Alcaldía', vacio: 'Todas', valor: r => SRP.ref.alcaldia(r.alcaldia) }
@@ -149,7 +149,7 @@ SRP.galeria = {
     this.el('dlg-foto-datos').innerHTML = [
       ['Jornada', jornada ? jornada.nombre : 'Sin jornada'],
       ['Fecha de plantación', SRP.util.formatearFecha(r.fecha_plantacion)],
-      propias ? null : ['Cabo', SRP.ref.nombreUsuario(r.cabo_id)],
+      propias ? null : ['Registró', SRP.ref.nombreUsuario(SRP.ref.quienRegistro(r))],
       ['Lugar', [SRP.ref.alcaldia(r.alcaldia), r.colonia ? SRP.ref.colonia(r.colonia) : ''].filter(Boolean).join(', ')],
       ['Archivo', this.nombreFoto(r) + (SRP.util.fotoSegura(r.foto_base64) ? ' · ' + SRP.foto.formatearPeso(SRP.foto.pesoDe(r.foto_base64)) : '')]
     ].filter(Boolean).map(([k, v]) => '<div class="revision-fila revision-fila-sola"><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('');
@@ -205,7 +205,7 @@ SRP.galeria = {
       /* Con una jornada elegida, el ZIP lleva su nombre y su fecha. Si las fotografías son de un solo cabo
          —las suyas, las de quien se eligió en «Quién registró» o las de una jornada—, también su nombre */
       const u = SRP.sesion.usuario;
-      const cabo = f.cabo ? SRP.ref.nombreUsuario(f.cabo) : SRP.permisos.de(u).alcance === 'propios' ? SRP.util.nombreCompleto(u) : j ? SRP.ref.nombreUsuario(j.cabo_id) : '';
+      const cabo = f.cabo ? SRP.ref.nombreUsuario(f.cabo) : SRP.permisos.de(u).alcance === 'propios' ? SRP.util.nombreCompleto(u) : j ? SRP.ref.nombreUsuario(SRP.ref.quienRegistro(j)) : '';
       const nombre = 'Fotografias_SRP' + (j ? '_' + limpio(j.nombre).slice(0, 40) + '_' + j.fecha : (f.dia ? '_' + f.dia : '')) + (cabo ? '_' + limpio(cabo) : '') + '.zip';
       const res = await SRP.reportes.entregarArchivo(blob, nombre, 'Fotografías de los registros');
       if (res !== 'cancelado') SRP.util.anunciar((entradas.length === 1 ? '1 fotografía' : entradas.length + ' fotografías') + ' en ' + nombre + ' (' + SRP.foto.formatearPeso(blob.size) + ').' +

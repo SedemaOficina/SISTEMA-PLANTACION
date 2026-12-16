@@ -157,7 +157,16 @@ SRP.ref = {
     return { ok: true };
   },
 
-  nombreUsuario(id) { return SRP.util.nombreCompleto(this.usuarioPorId[id]) || 'Usuario no identificado'; },
+  /* QUIÉN REGISTRÓ, para decirlo y para filtrar: el cabo del árbol o de la jornada; si vino en una carga masiva, la
+     propia carga y no quien subió el archivo, que no plantó nada (D367). Los datos no cambian: `cabo_id` sigue siendo
+     la cuenta que la subió, y el Registro de cambios dice quién fue. `x`: un árbol o una jornada */
+  HISTORICOS: 'historicos',
+  quienRegistro(x) {
+    const deCarga = 'jornada_id' in x ? this.institucionDeCarga(x.jornada_id) : (x.dato || x).carga_id;
+    return deCarga ? this.HISTORICOS : x.cabo_id;
+  },
+
+  nombreUsuario(id) { return id === this.HISTORICOS ? 'Carga de históricos' : SRP.util.nombreCompleto(this.usuarioPorId[id]) || 'Usuario no identificado'; },
 
   // Nombre de especie para mostrar: catálogo o texto libre de "Otra especie"
   especieDe(registro) {

@@ -143,14 +143,14 @@ SRP.registros = {
   /* Cada lista ofrece sólo lo que queda con los demás filtros de lista (SRP.util.facetas): con una
      institución elegida, «Quién registró» trae sólo a su gente, y así con todas. */
   VALORES: {
-    cabo: r => r.cabo_id, compartida: r => SRP.registros.compartidaDe(r), especie: r => SRP.registros.especieDe(r), programa: r => r.programa_id,
+    cabo: r => SRP.ref.quienRegistro(r), compartida: r => SRP.registros.compartidaDe(r), especie: r => SRP.registros.especieDe(r), programa: r => r.programa_id,
     alcaldia: r => SRP.ref.alcaldia(r.alcaldia), organizacion: r => SRP.registros.orgDe(r)
   },
 
   // ¿Pasa los filtros de lista, salvo los de `excluir`? El periodo va aparte
   cumpleListas(r, excluir) {
     const f = this.filtro, x = k => !excluir || !excluir.has(k);
-    return (!f.cabo || !x('cabo') || r.cabo_id === f.cabo) &&
+    return (!f.cabo || !x('cabo') || SRP.ref.quienRegistro(r) === f.cabo) &&
       (!f.compartida || !x('compartida') || this.compartidaDe(r) === f.compartida) &&
       (!f.especie || !x('especie') || this.especieDe(r) === f.especie) &&
       (!f.programa || !x('programa') || r.programa_id === f.programa) &&
@@ -368,7 +368,7 @@ SRP.registros = {
 
   htmlFecha(r, variosAutores) {
     const esc = SRP.util.escapar;
-    return SRP.util.formatearFecha(r.fecha_plantacion) + (variosAutores ? ' · ' + esc(SRP.ref.nombreUsuario(r.cabo_id)) : '');
+    return SRP.util.formatearFecha(r.fecha_plantacion) + (variosAutores ? ' · ' + esc(SRP.ref.nombreUsuario(SRP.ref.quienRegistro(r))) : '');
   },
 
   /* Fila de estado: el folio cuando existe y, si espera envío, la marca; en rojo si el servidor no
@@ -468,7 +468,7 @@ SRP.registros = {
       ['Coordenadas', r.lat.toFixed(5) + ', ' + r.lng.toFixed(5)],
       ['Cómo se obtuvo', SRP.formulario.textoOrigenRevision(r, false)],
       // Quien sólo ve lo suyo no necesita leer su propio nombre en cada árbol
-      SRP.permisos.de(SRP.sesion.usuario).alcance === 'propios' ? null : ['Cabo', esc(SRP.ref.nombreUsuario(r.cabo_id))],
+      SRP.permisos.de(SRP.sesion.usuario).alcance === 'propios' ? null : ['Registró', esc(SRP.ref.nombreUsuario(SRP.ref.quienRegistro(r)))],
       ...(await this.filasSustitucion(r)),
       // Un renglón sin dato no se muestra: «Sin comentarios», «Sin fotografía» no dicen nada
       r.comentarios ? ['Comentarios', esc(r.comentarios)] : null,

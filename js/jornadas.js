@@ -220,7 +220,7 @@ SRP.jornadas = {
       estatus: d.estatus, fecha_inicio: d.fecha_inicio, dato: d,
       registros: (porJornada[d.id] || []).sort((a, b) => a.fecha_registro.localeCompare(b.fecha_registro)),
       // Quiénes trabajaron en ella: el titular, los cabos de los relevos y quien capturó cada árbol
-      personas: [...new Set(SRP.permisos.personasDe(d).concat((porJornada[d.id] || []).map(r => r.cabo_id)))]
+      personas: d.carga_id ? [SRP.ref.HISTORICOS] : [...new Set(SRP.permisos.personasDe(d).concat((porJornada[d.id] || []).map(r => r.cabo_id)))]
     }));
     /* La prioridad de reforestación de la jornada: no se guarda, se dice con la capa vigente. Se
        calcula sólo cuando se pide (la tarjeta que se pinta, el filtro por prioridad): cruzar de una vez
@@ -235,7 +235,7 @@ SRP.jornadas = {
       g.forEach((j, i) => { j.n = i + 1; j.total = g.length; });
     });
     return salida.sort((a, b) => b.fecha.localeCompare(a.fecha) ||
-      SRP.ref.nombreUsuario(a.cabo_id).localeCompare(SRP.ref.nombreUsuario(b.cabo_id), 'es') || a.n - b.n);
+      SRP.ref.nombreUsuario(SRP.ref.quienRegistro(a)).localeCompare(SRP.ref.nombreUsuario(SRP.ref.quienRegistro(b)), 'es') || a.n - b.n);
   },
 
   // La jornada tal como está guardada, fresca: meta, puntos revisados y datos de cierre del reporte
@@ -679,7 +679,7 @@ SRP.jornadas = {
         (lugar || ubic ? '<span class="jornada-lugar">' + SRP.ICONOS.svg('ubicacion', 'chico') + '<span>' + [esc(lugar), SRP.prioritarias.marca(j.prioridad),
           ubic ? '<span class="jornada-ubic">' + esc(ubic) + '</span>' : ''].filter(Boolean).join(' · ') + '</span></span>' : '') +
         (programa || variosAutores || relevo || compartida ? '<span class="jornada-cabo">' + (programa ? '<span class="jornada-programa">' + esc(SRP.ref.nombreCatalogo(programa)) + '</span>' : '') +
-          (variosAutores || relevo || compartida ? (programa ? ' · ' : '') + '<b>' + esc(SRP.ref.nombreUsuario(j.cabo_id)) + '</b>' + (relevo ? ' · relevo: ' + esc(SRP.ref.nombreUsuario(relevo)) : '') : '') +
+          (variosAutores || relevo || compartida ? (programa ? ' · ' : '') + '<b>' + esc(SRP.ref.nombreUsuario(SRP.ref.quienRegistro(j))) + '</b>' + (relevo ? ' · relevo: ' + esc(SRP.ref.nombreUsuario(relevo)) : '') : '') +
           (compartida ? ' · ' + esc(this.textoCompartida(guardada)) : '') + '</span>' : '') +
         (SRP.solicitud.es(guardada) ? '<span class="jornada-solicitud">' + SRP.solicitud.insignia(guardada) + '</span>' : '') +
         (marcas.length ? '<span class="jornada-marcas">' + marcas.join('') + '</span>' : '') +
@@ -779,7 +779,7 @@ SRP.jornadas = {
     // Dos renglones: cuándo y quién; dónde, su prioridad, su estado y quién la solicita
     const cuando = [SRP.envio.diaEnLetra(j.fecha).split(' ')[0] + ' ' + SRP.util.textoDias(dias),
       j.total > 1 ? 'Jornada ' + j.n + ' de ' + j.total : '',
-      SRP.ref.nombreUsuario(j.cabo_id) + (relevo ? ' (titular) · relevo: ' + SRP.ref.nombreUsuario(relevo) : this.compartida(guardada) ? ' (Coordinación)' : '')].filter(Boolean);
+      SRP.ref.nombreUsuario(SRP.ref.quienRegistro(j)) + (relevo ? ' (titular) · relevo: ' + SRP.ref.nombreUsuario(relevo) : this.compartida(guardada) ? ' (Coordinación)' : '')].filter(Boolean);
     const otras = SRP.prioritarias.textoOtras(j.registros, j.dato);
     const donde = [lugarFicha ? esc(lugarFicha) : '', SRP.prioritarias.marca(j.prioridad), guardada.estatus === 'abierta' ? 'abierta' : 'cerrada',
       this.compartida(guardada) ? '<b>compartida</b>' : '',

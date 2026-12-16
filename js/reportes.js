@@ -380,8 +380,9 @@ SRP.reportes = {
       .filter(([a, k]) => k || a.fin !== 'quitado').map(([a, k]) => SRP.ref.nombreUsuario(a.cabo_id) + ' (' + k + (k === 1 ? ' árbol)' : ' árboles)'));
     return {
       titulo: this.TITULO,
-      rotuloCabo: compartida ? 'Jornada compartida, coordina:' : 'Nombre del cabo:',
-      cabo: SRP.ref.nombreUsuario(compartida ? cierre.cabo_id : encargado) || '',
+      // El de una carga de históricos no lleva el nombre de quien subió el archivo
+      rotuloCabo: cierre.carga_id ? 'Registró:' : compartida ? 'Jornada compartida, coordina:' : 'Nombre del cabo:',
+      cabo: SRP.ref.nombreUsuario(cierre.carga_id ? SRP.ref.HISTORICOS : compartida ? cierre.cabo_id : encargado) || '',
       cifras: [
         { valor: String(n), texto: n === 1 ? 'árbol plantado' : 'árboles plantados' },
         { valor: meta === null ? '—' : String(meta), texto: 'previstos en la jornada' },
@@ -935,7 +936,7 @@ SRP.reportes = {
      toda su cuadrilla). Sin acentos ni espacios, para que ningún sistema de archivos lo altere. */
   nombreArchivo(cierre, fecha, jornada) {
     const cabo = this.contexto ? this.contexto.cabo_id : '';
-    const id = (cierre && cierre.encargado_id) || cabo || SRP.sesion.usuario.id;
+    const id = cierre && cierre.carga_id ? SRP.ref.HISTORICOS : (cierre && cierre.encargado_id) || cabo || SRP.sesion.usuario.id;
     const nombre = (SRP.ref.nombreUsuario(id) || 'SRP').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
     // Con más de una jornada en el día, el número va en el nombre: Reporte_Fulana_2026-09-23_J2.pdf

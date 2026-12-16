@@ -237,12 +237,12 @@ SRP.informeDia = {
     // La lista: número del mapa, jornada, dónde, quién (si quien lo saca ve a otros), árboles, reporte y hoja
     seccion('Jornadas del día', 20);
     const conCabo = SRP.permisos.de(u).alcance !== 'propios';
-    const cab = ['N.º', 'Jornada', 'Lugar'].concat(conCabo ? ['Cabo'] : [], ['Árboles', 'Reporte', 'Hoja']);
+    const cab = ['N.º', 'Jornada', 'Lugar'].concat(conCabo ? ['Registró'] : [], ['Árboles', 'Reporte', 'Hoja']);
     const iArb = cab.indexOf('Árboles'), iRep = cab.indexOf('Reporte'), iHoja = cab.indexOf('Hoja');
     const body = filas.map(f => {
       const meta = SRP.jornadas.previstosDe(Object.keys(f.g).length ? f.g : f.j), n = f.j.registros.length;
       return [String(f.n), SRP.jornadas.nombreSitio(f.j), SRP.jornadas.lugarDe(f.j) || '—']
-        .concat(conCabo ? [SRP.ref.nombreUsuario(f.j.cabo_id)] : [], [n + (meta !== null ? ' de ' + meta : ''), this.estado(f), f.conHoja ? '' : '—']);
+        .concat(conCabo ? [SRP.ref.nombreUsuario(SRP.ref.quienRegistro(f.j))] : [], [n + (meta !== null ? ' de ' + meta : ''), this.estado(f), f.conHoja ? '' : '—']);
     });
     const celdas = [], derecha = { halign: 'right' };
     doc.autoTable({
