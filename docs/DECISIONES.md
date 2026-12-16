@@ -5107,7 +5107,8 @@
     institución y una de la Secretaría; la de cargas, que la coordinación de la institución del archivo ve y edita sus
     árboles y la de la Secretaría no.
   · **Lo que se ve de quien subió.** Quien ve un árbol de carga ve el nombre de la cuenta que lo subió, como «quién lo
-    registró» (sin su correo): la dirección de Green Cover verá el nombre de la Administración.
+    registró» (sin su correo): la dirección de Green Cover verá el nombre de la Administración. Desde D367 ve «Carga de
+    históricos».
 
 - **D361. La 1.0.8 sale sin los folios del inventario (bloque 278).**
   10-12-2026.
@@ -5212,3 +5213,60 @@
   · **No se tocó.** Más de cinco entradas correctas de la misma cuenta en la misma décima de segundo pueden recibir un
     rechazo, porque cada intento se anota antes de verificar. No pasa con personas y cambiarlo abriría una forma de medir
     contraseñas.
+
+- **D365. La entrada dice para qué es: la meta, la Ciudad en hexágonos y a dónde escribir (bloque 281).** 16-12-2026.
+  · **Lo que pidió Liber.** La pantalla de entrada se veía cargada a la izquierda en la computadora; pidió centrarla, poner
+    la meta del millón de árboles y los logotipos, pasar «Mostrar contraseña» a una casilla, como en otras plataformas, y
+    el correo en «¿No puede entrar?». De tres muestras eligió la B: una mitad verde con la meta y la Ciudad de México
+    armada con hexágonos, y la otra con la ventana. En el teléfono, la meta arriba y la ventana debajo, con «Entrar» a la
+    vista sin bajar.
+  · **La frase.** «Un millón de árboles para 2030», con el visto bueno de Liber; abajo, «Cada árbol que se registra en
+    campo cuenta para la meta.» No se enseña ninguna cifra de avance: la entrada se ve sin cuenta.
+  · **La imagen** es nuestra: `herramientas/ciudad_entrada.py` la arma con el contorno de la capa de UGA (55 KB). No lleva
+    logotipos nuevos: los del SIA y Reforestación Urbana ya están en el encabezado.
+  · **La casilla** empieza sin marcar cada vez que se abre la pantalla, como antes el botón (D364).
+  · **El correo** es el mismo de «Ayuda y manual» (D362), que Liber ya dio: `SRP.CONFIG.AYUDA.CORREO`. Se puede copiar,
+    porque en un teléfono sin programa de correo el enlace no abre nada.
+
+- **D366. Los nombres y los cargos se escriben igual en todas las cuentas (bloque 283).** 16-12-2026.
+  · **Por qué.** En Usuarios convivían nombres en mayúsculas, en minúsculas y con espacios de más, y el mismo cargo escrito
+    de varias formas. Salen así en reportes e informes.
+  · **La regla, aprobada por Liber.** Nombre: cada palabra con mayúscula y «de, del, la, las, los, y» en minúscula. Cargo:
+    sólo la primera letra en mayúscula y las siglas completas (JUD, SEDEMA, las de las áreas e instituciones del
+    catálogo). Sin espacios de más. Si en un cargo hay mayúsculas puestas a propósito entre palabras en minúscula, se
+    respetan: «Encargado del vivero Nezahualcóyotl».
+  · **Cómo se ve.** Al escribir, el formulario dice «Se guardará así: …» sólo si cambia algo, y el cargo propone los que ya
+    hay. Los acentos no se corrigen solos: no se puede saber si falta uno.
+  · **Las cuentas que ya están** no cambian solas: no se toca el nombre de nadie sin que alguien lo vea. Al abrir una y
+    guardarla, queda con la regla.
+  · **Sólo en la aplicación.** El servidor no se toca en esta versión (D368); la misma regla en `cuentas.ts` va con la
+    siguiente que sí lo cambie.
+
+- **D367. Lo cargado en lote dice «Carga de históricos», no el nombre de quien subió el archivo (bloque 284).** 16-12-2026.
+  · **Por qué.** Los 5,239 árboles del histórico salían a nombre de la cuenta de la Administración que subió el archivo:
+    en Supervisión parecía que una persona había plantado cinco mil árboles.
+  · **Dónde.** En Supervisión, Registros, Jornadas, Fotografías, Usuarios, el informe del día, los informes, Excel y el
+    reporte de la jornada, y como una opción más de «Quién registró». Esos árboles no cuentan en la persona que los subió.
+  · **Los datos no cambian.** `cabo_id` sigue siendo la cuenta que subió el archivo. Es sólo lo que se lee
+    (`SRP.ref.quienRegistro`). Quién lo subió sigue a la vista donde importa: en el historial de cada árbol, en el Registro
+    de cambios y en «Cargas hechas». Los permisos tampoco cambian (D360). Cambia lo que D360 decía de lo que se ve.
+  · La ficha del árbol y la de su fotografía dicen «Registró» en lugar de «Cabo»: también registran las coordinaciones.
+
+- **D368. Las pantallas del correo de las cuentas van en la 1.0.10, apagadas (bloque 282).** 16-12-2026.
+  · **Qué son.** «¿Olvidó su contraseña?», que pide un código; «Tengo un código», con el que la persona pone su contraseña,
+    sea por olvido o por invitación; en Usuarios, la casilla «Enviar invitación por correo» del alta y «Enviar
+    invitación» en la tuerca. Con esto ya no hace falta dictar contraseñas por teléfono. La temporal de hoy se queda como
+    respaldo.
+  · **Por qué apagadas.** El servidor del correo lo escribe el SIA sobre la 1.0.9 y todavía no está. Liber decidió que la
+    1.0.10 salga sin esperarlo y que se enciendan en la versión siguiente, ya probadas con su servidor. El interruptor es
+    `SRP.CONFIG.AUTENTICACION.CORREO_CUENTAS`; apagado no se ve nada y la dirección con `#codigo`, a donde lleva el botón
+    del correo, abre la entrada de siempre.
+  · **Por eso la 1.0.10 no cambia el servidor:** entregarlo pisaría lo que el SIA está escribiendo. Antes de otra
+    entrega que lo toque hay que pedirle sus archivos al día.
+  · **Lo acordado.** Código de 6 números; 15 minutos al olvidar y 72 horas en la invitación; 5 intentos por código; otro
+    cada minuto, hasta 5 por hora. La respuesta es la misma exista o no la cuenta. Con el código no se entra solo: se
+    vuelve a la entrada con el correo puesto. Las reglas de la contraseña las revisa el servidor y la pantalla muestra su
+    motivo.
+  · **Si el servidor no contesta como se espera.** Sin la ruta, «Esta función todavía no está disponible». Si el alta
+    con invitación regresa una contraseña temporal, como hace el servidor de hoy, se enseña como siempre.
+  · **Fuera de la primera versión:** un código cada vez que se entra. En campo, con mala señal, dejaría a la gente sin trabajar.

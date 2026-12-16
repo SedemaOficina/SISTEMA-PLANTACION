@@ -138,6 +138,8 @@ corresponda a una cuenta dada de alta y activa.
   revisa con las mismas reglas. El alta y «Restablecer contraseña» dan una contraseña temporal que se ve una
   sola vez, para dársela a la persona en persona o por teléfono. Desactivar cierra sus sesiones; eliminar sólo
   se puede con una cuenta que no aparece en nada y nunca entró al sistema, y eso lo cuenta el servidor.
+  Los nombres y los cargos se guardan escritos igual (D366). La invitación y el código por correo (`js/correo-cuentas.js`)
+  están hechos y apagados hasta que el servidor del SIA mande correos (D368).
 - **Los catálogos** los cambia la Administración global en el servidor (`js/catalogos.js`): cada alta,
   edición, activación o eliminación va allá, que la revisa con las mismas reglas y la anota en su bitácora,
   y el teléfono guarda lo que responde. El uso de cada valor lo cuenta el servidor. Sin conexión se
@@ -314,7 +316,7 @@ versión se escribe en un solo lugar del código.
 **El archivo `VERSION`, en la raíz, lleva el mismo número** (lo pide la guía del SIA, sección 8); la prueba
 falla si no coincide con la marca. Ese número se ve siempre en la franja fija de arriba. Hasta la 0.9.78 decía
 «Versión de prueba 0.9.N»; desde la versión 1 dice «Versión» y el número de `VERSION`. Al armar el paquete para el SIA,
-la numeración volvió a empezar en la 1.0.0, la primera que se instala (hoy, «Versión 1.0.9»).
+la numeración volvió a empezar en la 1.0.0, la primera que se instala (hoy, «Versión 1.0.10»).
 
 **Las pruebas de GitHub, en verde.** Cada subida corre la prueba completa en GitHub (`.github/workflows/pruebas.yml`;
 el indicador de arriba dice cómo salió la última). Antes de cerrar un bloque se revisa que la corrida del commit

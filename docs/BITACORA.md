@@ -7977,5 +7977,53 @@ publicada son idénticos al paquete, y en el repositorio del SIA lo son los 22 d
 respondió el mensaje nuevo, que sólo manda el servidor de esta versión. El histórico se cargó ese día: 5,239 árboles en 198
 jornadas (`docs/CARGA-HISTORICOS.md`).
 
-**Qué falta.** Poner «No» en la paleta de ESP-0059 en el SIA. En la segunda entrega, los folios del inventario y el correo
-de contacto de la ayuda.
+**Qué falta.** En una entrega posterior, los folios del inventario. «No» en la paleta de ESP-0059, puesto por Liber en el SIA el
+16-12-2026; el correo de contacto va en la 1.0.10.
+
+## Bloque 281 — La entrada nueva, con la meta y el correo de soporte (16-12-2026)
+
+Liber eligió la opción B de tres muestras y aprobó la frase de la meta (D365).
+
+- `index.html`, `css/estilos.css`, `js/app.js`: la ventana con un formulario a la vez (`pasoAcceso`), la meta, «Mostrar
+  contraseña» en una casilla, también al cambiar la temporal, y el correo en «¿No puede entrar?», con «Copiar correo».
+- `herramientas/ciudad_entrada.py` (nuevo) arma `assets/ciudad-entrada.png` con el contorno de la capa de UGA.
+- `js/ayuda.js` y `js/config.js`: el correo de soporte, que dio Liber, en la entrada y en «Ayuda y manual».
+- `pruebas/prueba.py`: la entrada en cuatro tamaños. Además, la prueba completa de GitHub sobre `main` falló en el tramo 83:
+  buscaba un cruce sólo en la primera calle de la lista, que con los datos de demostración de ese día es una autopista
+  sin cruces. Era de la prueba, no de la aplicación: ahora busca en todas.
+
+## Bloque 282 — El correo de las cuentas, apagado (16-12-2026)
+
+Las pantallas que necesita el servidor del correo que escribe el SIA, con el contrato que mandó el 13-12-2026 (D368).
+
+- `js/correo-cuentas.js` (nuevo), `index.html`, `js/app.js`: «¿Olvidó su contraseña?» y «Tengo un código».
+- `js/usuarios.js`: la casilla «Enviar invitación por correo» del alta y «Enviar invitación» en la tuerca.
+- `js/config.js`: el interruptor `AUTENTICACION.CORREO_CUENTAS`, en `false`.
+- Pruebas: en `pruebas/prueba.py`, un tramo nuevo (ctx108) contra un servidor simulado con cada respuesta del contrato, y
+  apagado; salió de ahí que con el servidor ocupado se decía «sin conexión». En `pruebas/prueba_conexion.py`, Usuarios con el
+  servidor de hoy, que no conoce la invitación y regresa la temporal de siempre, y con las respuestas del contrato.
+- `servidor/` no cambia.
+
+## Bloque 283 — Nombres y cargos, escritos igual (16-12-2026)
+
+`js/usuarios.js` (`nombrePropio`, `cargoNormal`, `cargosUsados`), `index.html` y `css/estilos.css`: la regla que aprobó Liber
+(D366), con «Se guardará así: …» y los cargos que ya hay como propuesta. Sólo en la aplicación.
+
+## Bloque 284 — «Carga de históricos» (16-12-2026)
+
+`js/referencias.js` (`quienRegistro`) y todo lo que enseña, agrupa o filtra por quién registró: indicadores, Supervisión,
+Registros, Jornadas, Fotografías, Usuarios, el informe del día, los informes, Excel y el reporte (D367). Los datos, los
+permisos y la bitácora no cambian.
+
+## Bloque 285 — La versión 1.0.10 (16-12-2026)
+
+**Versión 1.0.10.** Sólo la aplicación y los manuales: ni el servidor ni la base cambian. `VERSION`, las marcas de
+`index.html`, la etapa de `js/config.js`, el README y los documentos; D365 a D368 y M588 a M591; los dos manuales, rehechos.
+Con permiso de Liber se apagó la página de prueba de GitHub: juntar en `main` ya no publica nada.
+
+**Verificación.**
+@@VERIFICACION@@
+
+**Qué falta.** El visto bueno de Liber para subir la entrega a `srp-sia`. En el SIA, corregir los nombres y cargos de las cuentas
+que ya están, abriéndolas y guardándolas. En la versión siguiente, encender el correo de las cuentas con el servidor del SIA y
+poner la regla de nombres en `cuentas.ts`. Los folios del inventario, cuando responda su equipo.

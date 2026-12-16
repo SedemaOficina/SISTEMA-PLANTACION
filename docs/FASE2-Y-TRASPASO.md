@@ -10,7 +10,7 @@ aquí, además de en `DECISIONES.md`. El detalle técnico de cada campo está en
 `datos/DICCIONARIO-DATOS.md`, que se genera de él); las reglas de la Fase 2 del esquema son las `S-nn`
 que se citan abajo.
 
-**La Etapa 1 quedó cerrada con la versión 0.9.41 (D249).** Estado al 15-12-2026: versión 1.0.9. El SIA instaló la 1.0.0 el 30-10-2026 y aplicó la 1.0.1 el 03-11-2026 (D337, D346, D347) y la 1.0.5, con lo que pidió la prueba en campo del 19-11-2026 (D348 a D352); la 1.0.6 la armó el SIA el 01-12-2026, con el mapa base de Google, la 1.0.7 la trae al proyecto con la clave de especie que no se repite y el catálogo de especies del 04-12-2026 (D353 a D356), y el SIA la aplicó el 08-12-2026 con el vaciado; la 1.0.8 suma el informe del día, la fotografía del detalle en grande, los filtros cortos, la carga masiva lista para el histórico y «Ayuda y manual», con el manual en PDF y un correo de contacto, sin los folios del inventario, que van después (D357 a D362); no llegó a instalarse y sale dentro de la 1.0.9, con el catálogo del 15-12-2026 (D363) y las correcciones de lo que se reportó en campo con la 1.0.7: lo enviado que no llegaba, el mapa, el GPS, la búsqueda de especies y la entrada (D364). Base del teléfono versión 12: `srp_db` en pruebas, `srp_sia` en la real.
+**La Etapa 1 quedó cerrada con la versión 0.9.41 (D249).** Estado al 16-12-2026: versión 1.0.10. El SIA instaló la 1.0.0 el 30-10-2026 y aplicó la 1.0.1 el 03-11-2026 (D337, D346, D347) y la 1.0.5, con lo que pidió la prueba en campo del 19-11-2026 (D348 a D352); la 1.0.6 la armó el SIA el 01-12-2026, con el mapa base de Google, la 1.0.7 la trae al proyecto con la clave de especie que no se repite y el catálogo de especies del 04-12-2026 (D353 a D356), y el SIA la aplicó el 08-12-2026 con el vaciado; la 1.0.8 suma el informe del día, la fotografía del detalle en grande, los filtros cortos, la carga masiva lista para el histórico y «Ayuda y manual», con el manual en PDF y un correo de contacto, sin los folios del inventario, que van después (D357 a D362); no llegó a instalarse y sale dentro de la 1.0.9, con el catálogo del 15-12-2026 (D363) y las correcciones de lo que se reportó en campo con la 1.0.7: lo enviado que no llegaba, el mapa, el GPS, la búsqueda de especies y la entrada (D364), que el SIA instaló el 16-12-2026. La 1.0.10 sólo cambia la aplicación: la entrada con la meta, nombres y cargos escritos igual, «Carga de históricos» y, apagadas, las pantallas del correo de las cuentas (D365 a D368). Base del teléfono versión 12: `srp_db` en pruebas, `srp_sia` en la real.
 
 **El servidor se construye en este proyecto**, en la carpeta `servidor/`, como módulo del backend central
 del SIA (`src/modulos/srp/`), con la forma de sus módulos (D277). Se
@@ -74,7 +74,7 @@ Ver `servidor/README.md`.
 
 ## 1. Qué construir en el servidor
 
-Lo que dice «Hecho» ya está en el servidor y en el paquete de la versión 1.0.9; el detalle, en
+Lo que dice «Hecho» ya está en el servidor y en el paquete de la versión 1.0.9, la última que cambia el servidor; el detalle, en
 `servidor/README.md`. La última columna dice dónde vive cada regla en la aplicación.
 
 | # | Tema | Qué debe hacer el servidor | Estado | Dónde está hoy en el código |

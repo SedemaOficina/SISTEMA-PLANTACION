@@ -82,7 +82,8 @@ cuentas viven en `srp`; altas, bajas y restablecimientos los hace la Administrac
    base de Google (D355), la 1.0.7 (06-12-2026, D356), con la clave de especie que no se repite y el catálogo de
    especies del 04-12-2026, que el SIA aplicó el 08-12-2026 con el vaciado, y la 1.0.9 (15-12-2026, D364), que
    incluye la 1.0.8 —el informe del día, la carga masiva lista para el histórico y «Ayuda y manual» (D361, D362), que no
-   llegó a instalarse—, el catálogo del 15-12-2026 (D363) y lo que se reportó en campo con la 1.0.7.
+   llegó a instalarse—, el catálogo del 15-12-2026 (D363) y lo que se reportó en campo con la 1.0.7; el SIA la instaló el 16-12-2026.
+   La 1.0.10 (16-12-2026) sólo cambia la aplicación: la entrada con la meta, nombres y cargos escritos igual, «Carga de históricos» y, apagadas, las pantallas del correo de las cuentas (D365 a D368).
 3. **El acceso con los formatos del SIA.** Ya hechos (bloque 206): contraseña con scrypt N=16384, r=8,
    p=1, en base64url; testigo de sesión de 32 bytes con su resumen sha256 en hexadecimal; la cookie
    `sia_srp_sesion`; y, en la fase 2, la primera cuenta con un guion que sólo imprime el SQL. Hechos en el

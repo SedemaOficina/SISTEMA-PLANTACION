@@ -109,7 +109,9 @@ catálogo de especies del 04-12-2026 (D353, D354 y D356): el SIA la aplicó el 0
 de especies, y la Secretaría lanzó el sistema oficialmente (D356). La 1.0.8 suma el informe del día, la fotografía del
 detalle en grande, los filtros cortos y la carga masiva lista para el histórico (D357 a D362); no llegó a instalarse:
 sale dentro de la 1.0.9, con el catálogo del 15-12-2026 (D363) y las correcciones de lo que se reportó en campo (D364).
-Falta entregarla y que el SIA la aplique. Los folios del inventario van en una entrega posterior (D361).
+El SIA la instaló el 16-12-2026 y ese día se cargó el histórico. La 1.0.10 sólo cambia la aplicación:
+la entrada con la meta, nombres y cargos escritos igual, «Carga de históricos» y, apagadas, las pantallas del correo de las cuentas (D365 a D368).
+Los folios del inventario van en una entrega posterior (D361).
 
 ## 5. Qué está listo y qué falta
 
@@ -192,13 +194,13 @@ Falta entregarla y que el SIA la aplique. Los folios del inventario van en una e
 | iPhone no envía con la aplicación cerrada | Datos retenidos en el teléfono | La aplicación lo avisa; el procedimiento de cierre de jornada pide abrirla con señal |
 | Administración sólo por red privada | Una falla de acceso detiene despliegues, no la captura | La aplicación sigue trabajando sin señal y envía después |
 | Repositorio público con historial | Archivos originales y, en un tramo, placas reales en el historial | Atendido: el repositorio es nuevo y limpio desde el 02-10-2026 (D253); se archiva y se hace privado en la fase 6 |
-| Contraseñas sin servicio de correo | Una persona que olvida su contraseña no puede recuperarla sola | Restablecimiento por la Administración global con contraseña temporal de un solo uso |
+| Contraseñas sin servicio de correo, hasta que el del SIA esté (D368) | Una persona que olvida su contraseña no puede recuperarla sola | Restablecimiento por la Administración global con contraseña temporal de un solo uso |
 
 ## 9. Siguiente paso
 
-Armar el paquete de la versión 1.0.9 (D364), subirlo al repositorio privado `srp-sia` y que el SIA lo aplique: pasa
-de la 1.0.7 a la 1.0.9 de una vez, porque la 1.0.8 (`entrega-2026-12-11`) no llegó a instalarse. Cambian el backend y la
-aplicación, sin vaciado ni guiones en la base. Después, la Secretaría sube el histórico de plantaciones desde la carga masiva (D360). Lo que el SIA dejó como
+Subir la 1.0.10 al repositorio privado `srp-sia` y que el SIA la aplique: sólo se copia la aplicación, sin backend, vaciado
+ni guiones en la base. Después, cuando el SIA termine el servidor del correo de las cuentas, encender sus pantallas en la
+versión siguiente (D368). Lo que el SIA dejó como
 condición para operar con datos reales está hecho: el respaldo diario cubre la carpeta de las fotografías y la
 restauración de prueba recuperó todas. Falta que confirme que las fotos subidas desde el lanzamiento están en el respaldo.
 Girar el
