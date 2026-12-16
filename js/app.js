@@ -232,6 +232,8 @@ SRP.app = {
       this.entrar();
     });
 
+    this.el('btn-acceso-mostrar').addEventListener('click', () => this.verClave('btn-acceso-mostrar'));
+    this.verClave('btn-acceso-mostrar', false);
     this.iniciarTemporal();
 
     // Cerrar sesión y cambiar de usuario (js/herramientas-prueba.js) hacen lo mismo por dentro; se separan porque una
@@ -342,16 +344,26 @@ SRP.app = {
   /* CONTRASEÑA TEMPORAL. Con datos reales, quien entra con la temporal que le dio la Administración escribe
      una propia antes de seguir. Se revisa aquí con las reglas del servicio, para decir de una vez qué falta, y
      el servicio la vuelve a revisar. */
+  /* VER LO QUE SE ESCRIBE en una contraseña: en el teléfono se falla sin darse cuenta, y al quinto intento la cuenta
+     espera 15 minutos (reportes de campo del 15-12-2026). `ver`: si se dice, la muestra o la oculta; si no, cambia.
+     Empieza oculta cada vez que se abre la pantalla: la siguiente persona no la encuentra a la vista */
+  CLAVES: {
+    'btn-acceso-mostrar': { campos: ['acceso-clave'], mostrar: 'Mostrar contraseña', ocultar: 'Ocultar contraseña' },
+    'btn-temporal-mostrar': { campos: ['temporal-nueva', 'temporal-otra'], mostrar: 'Mostrar lo que escribo', ocultar: 'Ocultar lo que escribo' }
+  },
+  verClave(id, ver) {
+    const b = this.el(id), k = this.CLAVES[id];
+    if (ver === undefined) ver = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(ver));
+    b.innerHTML = SRP.ICONOS.svg('ver', 'chico') + '<span>' + (ver ? k.ocultar : k.mostrar) + '</span>';
+    k.campos.forEach(c => { const campo = this.el(c); if (campo) campo.type = ver ? 'text' : 'password'; });
+  },
+
   iniciarTemporal() {
     const campos = ['temporal-nueva', 'temporal-otra'];
     this.el('temporal-regla-largo').textContent = 'Al menos ' + SRP.CONFIG.CONTRASENA_MINIMA + ' caracteres.';
-    this.el('btn-temporal-mostrar').addEventListener('click', (e) => {
-      const ver = e.currentTarget.getAttribute('aria-pressed') !== 'true';
-      e.currentTarget.setAttribute('aria-pressed', String(ver));
-      e.currentTarget.innerHTML = SRP.ICONOS.svg('ver', 'chico') + '<span>' + (ver ? 'Ocultar lo que escribo' : 'Mostrar lo que escribo') + '</span>';
-      campos.forEach(id => { this.el(id).type = ver ? 'text' : 'password'; });
-    });
-    SRP.ICONOS.poner(this.el('btn-temporal-mostrar'), 'ver', 'chico');
+    this.el('btn-temporal-mostrar').addEventListener('click', () => this.verClave('btn-temporal-mostrar'));
+    this.verClave('btn-temporal-mostrar', false);
     this.el('btn-temporal-guardar').innerHTML = SRP.ICONOS.svg('candado', 'medio') + '<span>Guardar y entrar</span>';
     this.el('btn-temporal-salir').innerHTML = SRP.ICONOS.svg('salir', 'medio') + '<span>Salir sin cambiarla</span>';
     this.el('btn-temporal-salir').addEventListener('click', () => { SRP.sesion.salirDeTemporal(); this.mostrarAcceso(); });
@@ -391,6 +403,7 @@ SRP.app = {
     this.el('form-acceso').hidden = true;
     const f = this.el('form-temporal');
     f.reset();
+    this.verClave('btn-temporal-mostrar', false);
     this.el('temporal-errores').hidden = true;
     this.el('temporal-quien').innerHTML = 'Entró con una contraseña temporal, <b>' + SRP.util.escapar(SRP.util.nombreCompleto(cuenta) || cuenta.correo) + '</b>. ' +
       'Antes de seguir, escriba una propia: sólo usted la sabrá.';
@@ -410,6 +423,7 @@ SRP.app = {
     this.el('form-temporal').hidden = true;
     this.el('franja-envio').hidden = true;
     this.el('form-acceso').reset();
+    this.verClave('btn-acceso-mostrar', false);
     this.el('acceso-errores').hidden = true;
     SRP.util.erroresEnCampos([], ['acceso-correo', 'acceso-clave']);
     if (SRP.prueba) SRP.prueba.ofrecerCuentas();

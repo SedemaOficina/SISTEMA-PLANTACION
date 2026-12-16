@@ -43,7 +43,8 @@ import argparse, glob, hashlib, json, os, re, secrets, shutil, socket, subproces
 
 BIN = r'C:\Program Files\PostgreSQL\17\bin'
 PSQL, PG_DUMP, PG_RESTORE = (os.path.join(BIN, x + '.exe') for x in ('psql', 'pg_dump', 'pg_restore'))
-BASE = dict(PGHOST='127.0.0.1', PGPORT='5432', PGDATABASE='srp_local', PGUSER='srp_local_admin')
+# Con SRP_ENSAYO_PUERTO corre en otro PostgreSQL de este equipo, sin tocar la base local de siempre
+BASE = dict(PGHOST='127.0.0.1', PGPORT=os.environ.get('SRP_ENSAYO_PUERTO', '5432'), PGDATABASE='srp_local', PGUSER='srp_local_admin')
 PUERTO_SIA, PUERTO_APP = 3124, 8124
 
 a = argparse.ArgumentParser()

@@ -958,6 +958,11 @@ SRP.activa = {
   },
 
   async abrirCambiar() {
+    if (this.abriendoCambio) return;   // un segundo toque no la vuelve a abrir encima de lo que ya se eligió
+    this.abriendoCambio = true;
+    try { await this.abrirCambiarAhora(); } finally { this.abriendoCambio = false; }
+  },
+  async abrirCambiarAhora() {
     const ab = await this.abiertas();
     const esc = SRP.util.escapar;
     const conteos = await Promise.all(ab.map(j => this.registrosDe(j)));

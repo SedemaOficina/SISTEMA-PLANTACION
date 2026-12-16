@@ -532,6 +532,8 @@ SRP.demo = {
      suyo, la cuenta con que se capturó y las cuentas que registran en esa jornada. De la jornada
      conservada se quitan sus árboles de demostración; queda con los propios. */
   async quitar() {
+    // Un envío simulado a medias volvería a escribir lo que aquí se quita: se espera a que acabe
+    if (SRP.envio.enviando) await SRP.envio.enviando.catch(() => {});
     const d = {};
     await Promise.all(this.ALMACENES.map(async n => { d[n] = await SRP.almacen.todos(n); }));
     const conservar = new Set();

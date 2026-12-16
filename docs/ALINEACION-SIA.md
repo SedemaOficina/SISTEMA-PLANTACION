@@ -80,8 +80,9 @@ cuentas viven en `srp`; altas, bajas y restablecimientos los hace la Administrac
    `sia-backend` ese día. El SIA la instaló el 30-10-2026; la 1.0.1 (31-10-2026, D347) la actualiza con lo que encontró
    al probarla; la 1.0.5 (22-11-2026, D352), con lo que pidió la prueba en campo, la 1.0.6, que armó el SIA el 01-12-2026 con el mapa
    base de Google (D355), la 1.0.7 (06-12-2026, D356), con la clave de especie que no se repite y el catálogo de
-   especies del 04-12-2026, que el SIA aplicó el 08-12-2026 con el vaciado, y la 1.0.8 (11-12-2026, D361), con el
-   informe del día, la carga masiva lista para el histórico y «Ayuda y manual» (D362).
+   especies del 04-12-2026, que el SIA aplicó el 08-12-2026 con el vaciado, y la 1.0.9 (15-12-2026, D364), que
+   incluye la 1.0.8 —el informe del día, la carga masiva lista para el histórico y «Ayuda y manual» (D361, D362), que no
+   llegó a instalarse—, el catálogo del 15-12-2026 (D363) y lo que se reportó en campo con la 1.0.7.
 3. **El acceso con los formatos del SIA.** Ya hechos (bloque 206): contraseña con scrypt N=16384, r=8,
    p=1, en base64url; testigo de sesión de 32 bytes con su resumen sha256 en hexadecimal; la cookie
    `sia_srp_sesion`; y, en la fase 2, la primera cuenta con un guion que sólo imprime el SQL. Hechos en el

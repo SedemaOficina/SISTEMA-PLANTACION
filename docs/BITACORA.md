@@ -7897,3 +7897,71 @@ bitácora.
 
 **Qué falta.** En el SIA, que la Administración ponga «No» en la paleta de ESP-0059 (Catálogos › Especies) y, con la
 1.0.8 o la entrega que la incluya, subir el histórico.
+
+## Bloque 280 — Lo que se reportó en campo, y todo lo acumulado en la 1.0.9 (15-12-2026)
+
+**Versión 1.0.9.** Una brigada reportó con la 1.0.7 cuatro fallas: los árboles «desaparecen» (tenía 21 y veía 1), el mapa no
+acerca lo suficiente y el GPS manda el punto lejos, al buscar una especie sale otra, y a veces la app no deja entrar. Las
+tres primeras se reprodujeron antes de corregir. Liber pidió mandar todo lo acumulado en una sola entrega: la 1.0.9 junta
+la 1.0.8, que no llegó a instalarse, el catálogo del 15-12-2026 y la carga de históricos (bloque 279) y este bloque (D364).
+Los folios del inventario y el correo de contacto van en la segunda entrega.
+
+**Qué cambió.**
+- `js/remoto.js`: si lo enviado no llega al abrir, se vuelve a pedir solo (10, 20, 40 y 60 segundos, al volver a la app o
+  la señal, después de un envío y con «Traer ahora»), por tramos de 500; guarda en el teléfono los árboles propios de la
+  jornada abierta donde se registra, y la jornada; al cerrar sesión descarta lo que venía en camino. `cargar({ deNuevo })`
+  espera la descarga en curso y trae otra vez.
+- `js/jornada-activa.js`, `js/conexion.js`, `js/jornadas.js`, `js/informe-dia.js`, `index.html`, `css/estilos.css`: la
+  cuenta que dice «en este teléfono», la franja «Todavía no llega lo enviado», la pastilla «Incompleto», y cerrar la
+  jornada, su reporte y el informe del día con la cuenta a medias, que avisan o esperan.
+- `js/servidor.js`, `js/envio.js`, `js/config.js`: 60 segundos para lo que sube y 100 para lo que baja.
+- `js/cola.js`: `soltarEnviado` (antes `soltarAjenas`): al cerrar sesión sale del teléfono todo lo ya enviado, también la
+  jornada propia, y sólo se queda lo que espera envío. Lo encontró la prueba de conexión.
+- `index.html`, `js/app.js`: «Mostrar contraseña» al entrar (`verClave`, la misma de la pantalla de cambiarla); empieza
+  oculta cada vez. Lo pidió Liber al conocer la causa.
+- `js/carga.js`: después de cargar un archivo o de deshacer una carga se trae todo otra vez. Antes, si en ese momento
+  venía una descarga en camino, la lista podía seguir enseñando una carga ya deshecha hasta la siguiente actualización.
+- `js/mapa.js`: acercamiento hasta 22; el mapa sigue a la lectura del GPS salvo que la persona lo haya arrastrado; una
+  ubicación de más de ±100 m no coloca el árbol.
+- `js/referencias.js`, `js/formulario.js`: al buscar, primero la especie que se llama como lo escrito.
+- `js/sesion.js`, `js/app.js`, `servidor/src/modulos/srp/acceso.ts`: la app reintenta cuatro veces si el servidor está
+  ocupado y lo dice; lo que no es del correo ni de la contraseña no los marca en rojo; el mensaje de una entrada fallida
+  avisa de la espera de 15 minutos tras cinco intentos.
+- `js/demostracion.js`, sólo en la versión de prueba: «Quitar datos de demostración» espera a que acabe el envío simulado
+  que esté en curso. Si no, el envío volvía a escribir al final lo que ya se había quitado.
+- `js/jornada-activa.js`: dos toques en «Cambiar de jornada» abren la ventana una sola vez. Con el teléfono lento, el
+  segundo la volvía a abrir encima del formulario. Es de antes; salió en la prueba completa, con la máquina cargada.
+- Pruebas:
+  - `pruebas/prueba.py`: tramo nuevo (ctx107) con el mapa, el GPS, la ubicación aproximada, la búsqueda,
+    «Mostrar contraseña» y el doble toque. En los tramos 29, 42 y 44, las esperas fijas que fallaban con
+    la máquina cargada pasan a esperar a que la página termine.
+  - `pruebas/ensayo_instalacion.py`: el puerto de la base se elige con `SRP_ENSAYO_PUERTO`.
+  - `pruebas/prueba_conexion.py`: entrada con el servidor ocupado; «Lo enviado que no llega al abrir»; lo que queda en el
+    teléfono al cerrar sesión. Los puertos y la base se eligen con variables, para no chocar con otra corrida.
+  - `servidor/pruebas/acceso.test.js`: el mensaje nuevo, con los intentos y los minutos de los parámetros.
+- Los dos manuales, rehechos con la 1.0.9 (38 y 25 páginas): «Si ve menos árboles de los que registró», la ubicación
+  precisa, el acercamiento del mapa y qué hacer si no deja entrar.
+- `VERSION`, las marcas de `index.html`, la etapa de `js/config.js` y el README; `docs/ALINEACION-SIA.md`,
+  `docs/FASE2-Y-TRASPASO.md`, `docs/PLAN-TRASPASO-SIA.md` y `servidor/README.md`, al día; D364 y M583 a M587.
+
+**La entrada, con lo que respondió el SIA.** Revisó sus registros en sólo lectura. Una persona falló cuatro veces, al quinto
+intento su cuenta quedó en espera 15 minutos, como está previsto, y siguió intentando más de veinte veces; entró en cuanto
+se cumplieron. El mensaje de antes no decía nada de la espera: el nuevo la explica siempre, sin decir si ése es el caso,
+que es también lo que sugirió el SIA. Su servidor no rechazó a nadie y no cambió ningún límite. «Los saca» era abrir la app
+en navegadores distintos, cada uno con su sesión: el manual del personal lo explica.
+
+**Verificación.**
+- Prueba completa por tramos (`pruebas/por_tramos.py`), con el código final: 90 tramos, 1,626 comprobaciones, ningún tramo
+  detenido y 1 falla, en el tramo 8 (datos de demostración). Se reprodujo a propósito, con 25 registros a medio enviar:
+  falla sin el arreglo de `js/demostracion.js` y pasa con él. Los tramos que usan esa función se repitieron solos: sin fallas; el 29, la primera
+  vez, leyó Supervisión antes de que calculara, y con la espera por condición pasa.
+- De las dos corridas completas anteriores, una se detuvo en el tramo 1 (simulaba un GPS de ±139 m, que con la regla nueva
+  ya no coloca el árbol: pasa a ±95 m) y en el 44, y la otra en el 42 y el 44. El 42 y el 44 se compararon con el código de
+  antes, alternados, y también fallaban: era la lentitud de la máquina. De ahí salieron el arreglo del doble toque, que se
+  probó sin él y con él, y las esperas por condición.
+- `pruebas/prueba_conexion.py`: 164 comprobaciones, 0 fallas. `pruebas/auditoria.py`: 154, 0 hallazgos.
+- `npm test` en `servidor/`: 129 de 129; typecheck sin errores.
+
+**Qué falta.** Armar el paquete 1.0.9 y ensayarlo; subirlo a srp-sia, con el visto bueno de Liber; que el SIA lo instale.
+Después, subir el histórico (5,239 árboles) y poner «No» en la paleta de ESP-0059 en el SIA. En la segunda entrega, los
+folios del inventario y el correo de contacto de la ayuda.

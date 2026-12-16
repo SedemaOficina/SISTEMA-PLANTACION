@@ -101,14 +101,15 @@ Cada fase tiene un criterio de salida; no se pasa a la siguiente sin cumplirlo.
 | **5. Piloto** | Una cuadrilla, una semana, datos reales. Teléfonos iPhone y Android. Revisión diaria de lo recibido contra lo capturado. Antes de empezar, el SIA confirma por escrito el respaldo diario del esquema `srp`, con su restauración de prueba, y el de la carpeta de fotografías. Cada día: la Coordinación descarga la tabla de Supervisión en CSV y las fotografías en ZIP a una carpeta de la Secretaría; nadie termina el día sin que la pastilla diga «Al día»; en iPhone, la aplicación va en la pantalla de inicio (D323) | Oficina de la Secretaría, Reforestación Urbana y SIA | Cero árboles perdidos o duplicados; folios consecutivos por celda; reporte de jornada conforme |
 | **6. Operación** | Alta de cuentas y catálogos reales, vehículos incluidos. Carga del histórico. Monitoreo de disco de fotografías. Archivo del repositorio público | SIA | Todas las cuadrillas capturan en producción; el repositorio de GitHub queda privado y archivado |
 
-Al 10-12-2026, lo que toca al SRP de las fases 2 a 4 está hecho. El SIA instaló la versión 1.0.0 el 30-10-2026 (D337,
+Al 15-12-2026, lo que toca al SRP de las fases 2 a 4 está hecho. El SIA instaló la versión 1.0.0 el 30-10-2026 (D337,
 D346) y aplicó la 1.0.1 el 03-11-2026 (D347). La primera prueba en campo fue el 19-11-2026; la 1.0.5, con lo que pidió
 el equipo (D348 a D352, `docs/PRUEBA-CAMPO-2026-11-19.md`), está en `sia-backend` desde el 23-11-2026. La 1.0.6 la armó el
 SIA el 01-12-2026, con el mapa base de Google (D355). La 1.0.7 es esa más la clave de especie que no se repite y el
 catálogo de especies del 04-12-2026 (D353, D354 y D356): el SIA la aplicó el 08-12-2026, con el vaciado y el catálogo
 de especies, y la Secretaría lanzó el sistema oficialmente (D356). La 1.0.8 suma el informe del día, la fotografía del
-detalle en grande, los filtros cortos y la carga masiva lista para el histórico (D357 a D361): falta que el SIA la
-aplique. Los folios del inventario van en una entrega posterior (D361).
+detalle en grande, los filtros cortos y la carga masiva lista para el histórico (D357 a D362); no llegó a instalarse:
+sale dentro de la 1.0.9, con el catálogo del 15-12-2026 (D363) y las correcciones de lo que se reportó en campo (D364).
+Falta entregarla y que el SIA la aplique. Los folios del inventario van en una entrega posterior (D361).
 
 ## 5. Qué está listo y qué falta
 
@@ -195,11 +196,11 @@ aplique. Los folios del inventario van en una entrega posterior (D361).
 
 ## 9. Siguiente paso
 
-Que el SIA aplique la versión 1.0.8 (D361): la entrega `entrega-2026-12-11` del repositorio privado `srp-sia` (subida
-el 11-12-2026), con la
-sección «Actualizar de la 1.0.7 a la 1.0.8» de su instructivo: el backend y la aplicación, sin vaciado ni guiones en la
-base. Después, la Secretaría sube el histórico de plantaciones desde la carga masiva (D360). Lo que el SIA dejó como
-condición para operar con datos reales sigue abierto: el respaldo de la
-carpeta de las fotografías y la restauración de prueba. Girar el
+Armar el paquete de la versión 1.0.9 (D364), subirlo al repositorio privado `srp-sia` y que el SIA lo aplique: pasa
+de la 1.0.7 a la 1.0.9 de una vez, porque la 1.0.8 (`entrega-2026-12-11`) no llegó a instalarse. Cambian el backend y la
+aplicación, sin vaciado ni guiones en la base. Después, la Secretaría sube el histórico de plantaciones desde la carga masiva (D360). Lo que el SIA dejó como
+condición para operar con datos reales está hecho: el respaldo diario cubre la carpeta de las fotografías y la
+restauración de prueba recuperó todas. Falta que confirme que las fotos subidas desde el lanzamiento están en el respaldo.
+Girar el
 mapa y un mapa base de mayor resolución van en la 1.1.0 (M573, M574).
 La pantalla de entradas y la última actividad de cada cuenta van después del piloto (M532).

@@ -13,7 +13,7 @@
      3 en el mapa, un marcador numerado por jornada sobre la imagen de satélite, como el croquis; los árboles se
        ven en el croquis de cada jornada;
      4 sólo un día; con más de AVISO_JORNADAS jornadas se sugiere filtrar por institución o alcaldía;
-     5 sale al SIA con la 1.0.8, junto con la renumeración de folios.
+     5 sale al SIA sin esperar a la renumeración de folios (D361): con la 1.0.9, que incluye la 1.0.8 (D364).
 
    NO ESCRIBE NADA. Descargarlo no marca ningún reporte como generado ni toca la jornada ni la bitácora: el
    reporte de cada jornada se sigue generando desde su ficha. No lleva folio, como el reporte.

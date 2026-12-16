@@ -5201,8 +5201,14 @@
     porque entran muchos a la vez, la app lo dice y reintenta sola cuatro veces. El mensaje de una entrada fallida, igual
     para todas, dice ahora que con cinco intentos fallidos la cuenta espera 15 minutos aunque después se escriba la
     contraseña correcta: en campo se insistía sin saberlo. El mensaje no dice si ése es el caso, para no revelar el
-    estado de una cuenta. El SIA revisó sus registros y su servidor no rechazó a nadie: no hubo que cambiar ningún
-    límite. Falta saber qué día fue y qué decía la pantalla.
+    estado de una cuenta. La causa, con los registros del SIA: cuatro intentos fallidos, la
+    cuenta en espera desde el quinto y más de veinte intentos durante esos 15 minutos; entró en cuanto se cumplieron. El
+    servidor no rechazó a nadie más y no hubo que cambiar ningún límite.
+  · **«Mostrar contraseña».** Con la causa a la vista, Liber pidió poder ver lo que se escribe al entrar: un botón bajo la
+    contraseña, como el que ya tenía la pantalla de cambiarla. Empieza oculta cada vez que se abre la pantalla.
+  · **«Los saca».** El servidor no cerró ninguna sesión. WhatsApp, Safari, Chrome y el ícono de la pantalla de inicio guardan
+    cada uno la suya, y quien cambia de lugar tiene que entrar otra vez y no ve lo que dejó sin enviar en el otro. No se
+    corrige en la aplicación: el manual del personal pide abrirla siempre desde el ícono.
   · **No se tocó.** Más de cinco entradas correctas de la misma cuenta en la misma décima de segundo pueden recibir un
     rechazo, porque cada intento se anota antes de verificar. No pasa con personas y cambiarlo abriría una forma de medir
     contraseñas.

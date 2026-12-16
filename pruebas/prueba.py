@@ -2102,9 +2102,9 @@ with sync_playwright() as p:
     pg.click('#btn-iniciar-cancelar'); pg.wait_for_timeout(300)
 
     # ---------- REVISIÓN DE LA FICHA ----------
-    # Jornada cerrada con un solo punto, de precisión baja: una captura de campo
+    # Jornada cerrada con un solo punto, de precisión baja (±95 m): una captura de campo. Con más de ±100 el árbol ya no se coloca (D364)
     iniciar_jornada(pg,'Jornada de un punto',HOY)
-    ctx.set_geolocation({'latitude':19.4331,'longitude':-99.1341,'accuracy':139})
+    ctx.set_geolocation({'latitude':19.4331,'longitude':-99.1341,'accuracy':95})
     pg.click('#btn-ubicacion'); pg.wait_for_timeout(800); pg.fill('#campo-especie','ahuehu'); pg.wait_for_timeout(200)
     pg.dispatch_event('.combo-opcion[data-id="ESP-0070"]','mousedown'); pg.wait_for_timeout(150)
     pg.click('#form-plantacion button[type=submit]'); pg.wait_for_timeout(900)
@@ -3076,9 +3076,14 @@ with sync_playwright() as p:
     abrir_prueba21(); pg21.click('#btn-demo-quitar'); pg21.wait_for_timeout(300)
     esperar(pg21, "document.getElementById('dlg-confirmar').open", 4000)   # con la base de demostración, contar lo que se va tarda
     ok('Lo que usted capturó se queda.' in pg21.inner_text('#dlg-confirmar') and 'cuentas de demostración' in pg21.inner_text('#dlg-confirmar'),'antes de quitar se dice qué se va y que lo capturado se queda')
+    # Con un envío simulado a medias: lo que escribe al acabar no debe volver a poner lo que se quitó
+    pg21.evaluate("""async () => { const l = (await SRP.almacen.todosLocales('plantaciones')).filter(x => SRP.demo.es(x.id) && x.estatus === 'activo').slice(0, 25).map(x => Object.assign({}, x, { folio: null }));
+      await SRP.almacen.ponerLocales('plantaciones', l); const e = SRP.envio.leer(); l.forEach(x => { delete e.recibidos[x.id]; }); SRP.envio.escribir(e);
+      const ms = SRP.CONFIG.DEMORA_ENVIO_PRUEBA_MS; SRP.CONFIG.DEMORA_ENVIO_PRUEBA_MS = 6000; window.envio21 = SRP.envio.enviar({ silencioso: true }); window.envio21.finally(() => { SRP.CONFIG.DEMORA_ENVIO_PRUEBA_MS = ms; }); }""")
     pg21.click('#btn-confirmar-si'); pg21.wait_for_timeout(300)
     esperar(pg21,"!document.getElementById('btn-demo-quitar').hasAttribute('aria-busy') && SRP.app.vista !== 'supervision'",20000)
     ok(pg21.is_visible('#vista-acceso') and not pg21.is_visible('#caja-demo'),'quien estaba dentro con una cuenta de demostración que se quitó vuelve al acceso')
+    pg21.evaluate("() => window.envio21")
     esperar(pg21, "(async () => !(await SRP.almacen.todos('plantaciones')).some(x => SRP.demo.es(x.id)) && !(await SRP.almacen.todos('bitacora')).some(x => SRP.demo.es(x.id) || SRP.demo.es(x.entidad_id)) && !Object.keys(SRP.envio.leer().recibidos).some(id => SRP.demo.es(id)))()", 20000)
     q21=pg21.evaluate("""async () => { const j=await SRP.almacen.todos('jornadas'), a=await SRP.almacen.todos('plantaciones'), u=await SRP.almacen.todos('usuarios'), bi=await SRP.almacen.todos('bitacora');
       return { j: j.filter(x=>SRP.demo.es(x.id)).map(x=>x.id), a: a.filter(x=>SRP.demo.es(x.id)).length, propio: !!a.find(x=>x.id==='propio-a1'), propia: !!j.find(x=>x.id==='propia-j1'),
@@ -4209,6 +4214,7 @@ with sync_playwright() as p:
     pg44.evaluate("SRP.app.mostrarVista('supervision')"); pg44.wait_for_timeout(600)
     abrir_sup(pg44)
     pg44.click('#sup-tipos .chip[data-tipo=todo]'); pg44.wait_for_timeout(900)
+    esperar(pg44, "!!document.querySelector('details[data-seccion=instituciones] tbody tr')", 20000)
     t44=pg44.evaluate("""(() => { const s = document.querySelector('details[data-seccion=instituciones]'); if (!s) return null;
       const filas = [...s.querySelectorAll('tbody tr')].map(tr => [...tr.cells].map(td => td.textContent.trim()));
       return { titulo: s.querySelector('h2').textContent, filas, total: Number(document.querySelector('.sup-cifra b').textContent.replace(/,/g, '')) }; })()""")
@@ -5151,7 +5157,8 @@ with sync_playwright() as p:
     ej58=pg58.inner_text('#ej-errores') if pg58.is_visible('#ej-errores') else ''
     ok(pg58.is_visible('#dlg-editar-jornada') and 'no puede empezar después de ese día' in ej58 and TXT(D(1)) in ej58,
        'la jornada no puede empezar después de un árbol plantado otro día: %s' % ej58.replace(chr(10),' | '))
-    pg58.fill('#ej-fecha', D(4)); pg58.dispatch_event('#ej-fecha','change'); pg58.click('#btn-ej-guardar'); pg58.wait_for_timeout(900)
+    pg58.fill('#ej-fecha', D(4)); pg58.dispatch_event('#ej-fecha','change'); pg58.click('#btn-ej-guardar')
+    esperar(pg58, "async () => !document.getElementById('dlg-editar-jornada').open && (await SRP.almacen.uno('plantaciones', '%s')).fecha_plantacion === '%s'" % (a1, D(4)), 15000)
     ok([fecha58(a1), fecha58(a2), fecha58(a3)]==[D(4), HOY, D(1)],'al cambiar la fecha de la jornada, sus árboles del día de inicio la toman y los de otros días conservan la suya: %s' % [fecha58(a1), fecha58(a2), fecha58(a3)])
     # Supervisión: cada árbol cuenta en el día en que se plantó
     pg58.evaluate("async (id) => { const j = await SRP.almacen.uno('jornadas', id); await SRP.activa.cambiarEstatus(j, 'cerrada'); }", jv); pg58.wait_for_timeout(400)
@@ -5456,6 +5463,7 @@ with sync_playwright() as p:
     pg60.evaluate("SRP.app.mostrarVista('supervision')"); pg60.wait_for_timeout(2500)
     abrir_sup(pg60)
     anio_con_datos(pg60, 2500)
+    esperar(pg60, "document.querySelectorAll('#sup-mapa-prioridad path.pri-colonia').length > 0", 15000)
     s60=pg60.evaluate("""() => { const m = SRP.supervision.modelo, p = m.prioridad; const sec = document.querySelector('details[data-seccion=prioridad]');
       return { suma: p.niveles.reduce((s, x) => s + x.n, 0) + p.sin, arboles: m.cifras.arboles, altas: 'altas' in p, resumen: sec.querySelector('summary').textContent, filas: [...sec.querySelectorAll('tbody tr td:first-child')].map(td => td.textContent.trim()),
         lema: sec.querySelector('.sup-prioridad-lema').textContent, mapa: sec.querySelectorAll('#sup-mapa-prioridad path.pri-colonia').length, col: Object.keys(p.colonias).length, nota: sec.querySelector('#sup-prioridad-colonias').textContent,
@@ -5479,13 +5487,15 @@ with sync_playwright() as p:
     ok(re.fullmatch(r'Periodo: del \d{2}-[A-Z]{3}-\d{4} al ' + tp60[2], tp60[0]) is not None and tp60[1]=='Periodo: 10-SEP-2026','«Todo el registro» se dice del primer registro a hoy, y un solo día, con su fecha: %s' % tp60[:2])
     # Fotografías va por páginas, como Registros y Jornadas
     pg60.evaluate("SRP.app.mostrarVista('galeria')"); pg60.wait_for_timeout(1500)
-    pg60.evaluate("SRP.galeria.aplicarAtajo('todas')"); pg60.wait_for_timeout(1500)
+    pg60.evaluate("SRP.galeria.aplicarAtajo('todas')")
+    esperar(pg60, "(document.querySelector('#galeria-paginas .paginador-texto') || {}).textContent?.startsWith('Mostrando 1–25 de ') && SRP.galeria.fotos.length > 25 && document.getElementById('galeria-cuenta').textContent.split(' ')[0].replace(',', '') === String(SRP.galeria.fotos.length)", 20000)
     fg60=pg60.evaluate("[SRP.galeria.fotos.length, document.querySelectorAll('#galeria-rejilla .galeria-foto').length, !document.getElementById('galeria-paginas').hidden, document.querySelector('#galeria-paginas .paginador-texto').textContent, document.getElementById('galeria-cuenta').textContent.split(' ')[0], document.querySelector('#galeria-paginas select[data-tam]').value]")
     ok(fg60[0] > 25 and fg60[1] == 25 and fg60[2] and fg60[3].startswith('Mostrando 1–25 de ') and fg60[4].replace(',', '') == str(fg60[0]) and fg60[5] == '25',
        'Fotografías muestra 25 por página con su paginador; la cuenta sigue siendo de todas las filtradas: %s' % fg60)
-    pg60.click('#galeria-paginas button[data-paso="1"]'); pg60.wait_for_timeout(700)
+    pg60.click('#galeria-paginas button[data-paso="1"]')
+    esperar(pg60, "document.querySelector('#galeria-paginas .paginador-texto').textContent.startsWith('Mostrando 26–50 ') && !!document.querySelector('#galeria-rejilla .galeria-foto')", 15000)
     fg60b=pg60.evaluate("[SRP.galeria.pagina, document.querySelector('#galeria-paginas .paginador-texto').textContent.slice(0, 16), !!document.querySelector('#galeria-rejilla .galeria-foto')]")
-    pg60.evaluate("document.querySelector('#galeria-periodo [data-rapido=anio]').click()"); pg60.wait_for_timeout(1200)
+    pg60.evaluate("document.querySelector('#galeria-periodo [data-rapido=anio]').click()"); esperar(pg60, "SRP.galeria.pagina === 1", 15000)
     ok(fg60b == [2, 'Mostrando 26–50 ', True] and pg60.evaluate("SRP.galeria.pagina") == 1, '«Siguiente» pasa a la segunda página y cambiar el filtro vuelve a la primera: %s' % fg60b)
     ok(not err60,'sin errores en consola: %s' % err60[:2])
     ctx60.close()
@@ -8452,6 +8462,13 @@ with sync_playwright() as p:
     pg107 = ctx107.new_page(); err107 = []
     pg107.on('pageerror', lambda e: err107.append(str(e))); pg107.on('console', lambda m: m.type == 'error' and 'net::' not in m.text and 'Failed to load' not in m.text and err107.append(m.text))
     pg107.goto(BASE); pg107.wait_for_selector('html[data-listo]')
+    # «Mostrar contraseña» al entrar: en campo se falló cuatro veces sin ver qué se escribía. Siempre empieza oculta
+    CLAVE107 = "() => { const c = document.getElementById('acceso-clave'), b = document.getElementById('btn-acceso-mostrar'); return [c.type, b.innerText.trim(), b.getAttribute('aria-pressed'), c.value]; }"
+    pg107.fill('#acceso-clave', 'Hola 107'); k107 = [pg107.evaluate(CLAVE107)]
+    pg107.click('#btn-acceso-mostrar'); k107.append(pg107.evaluate(CLAVE107)); alto107 = pg107.evaluate("() => document.getElementById('btn-acceso-mostrar').getBoundingClientRect().height")
+    pg107.click('#btn-acceso-mostrar'); k107.append(pg107.evaluate(CLAVE107)); pg107.click('#btn-acceso-mostrar')
+    ok(k107 == [['password', 'Mostrar contraseña', 'false', 'Hola 107'], ['text', 'Ocultar contraseña', 'true', 'Hola 107'], ['password', 'Mostrar contraseña', 'false', 'Hola 107']] and alto107 >= 40,
+       '«Mostrar contraseña» deja ver lo escrito y lo vuelve a ocultar, sin borrarlo: %s, %s px' % (k107, alto107))
     entrar_como(pg107, 'u-cabo-1'); pg107.wait_for_function("() => SRP.sesion && SRP.sesion.usuario"); aceptar_avisos(pg107)
     pg107.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); SRP.app.mostrarVista('registrar'); }"); pg107.wait_for_timeout(400)
     if pg107.is_hidden('#panel-iniciar-jornada'):
@@ -8460,6 +8477,14 @@ with sync_playwright() as p:
     pg107.click('#btn-ini-detectar'); pg107.wait_for_timeout(700)
     ok('aproximada' not in pg107.inner_text('#ini-detectado') + pg107.inner_text('#panel-iniciar-jornada'), 'con ±60 m la jornada se ubica sin hablar de ubicación aproximada')
     pg107.click('#btn-iniciar-jornada'); pg107.wait_for_timeout(700); aceptar_avisos(pg107)
+    # Dos toques en «Cambiar de jornada» con el teléfono lento: el segundo no vuelve a abrir la ventana sobre lo que ya se eligió
+    pg107.evaluate("""() => { const A = SRP.activa, antes = A.abiertas; let n = 0; window.antes107 = antes;
+      A.abiertas = async () => { await new Promise(r => setTimeout(r, n++ ? 900 : 100)); return antes.call(A); };
+      const b = document.getElementById('btn-jornada-cambiar'); b.click(); b.click(); }""")
+    pg107.wait_for_selector('#dlg-cambiar-jornada[open]'); pg107.click('#btn-cambiar-nueva'); pg107.wait_for_timeout(1300)
+    t107 = pg107.evaluate("() => { SRP.activa.abiertas = window.antes107; return [document.getElementById('dlg-cambiar-jornada').open, document.getElementById('panel-iniciar-jornada').hidden]; }")
+    ok(t107 == [False, False], 'dos toques en «Cambiar de jornada» abren la ventana una sola vez: %s' % t107)
+    pg107.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())"); pg107.click('#btn-iniciar-cancelar'); pg107.wait_for_timeout(500)
     # Dos árboles a 3 m se distinguen en el mapa: se acerca hasta 22 y la imagen se amplía cuando el proveedor ya no trae más cerca
     z107 = pg107.evaluate("""() => { const m = SRP.mapa.mapa, C = SRP.CONFIG.MAPA; m.setView([19.4326, -99.1332], 30, { animate: false });
       const a = m.latLngToContainerPoint([19.4326, -99.1332]), b = m.latLngToContainerPoint([19.4326 + 3 / 111320, -99.1332]), nativos = [];
@@ -8499,6 +8524,10 @@ with sync_playwright() as p:
     ok(len(e107['vaca']) >= 2 and e107['vaca'][0].startswith('Pata de vaca') and e107['pata'][0].startswith('Pata de vaca') and e107['fresno'] and e107['fresno'][0].startswith('Fresno')
        and e107['cientifico'] and 'Bauhinia' in e107['cientifico'][0] and e107['todas'] > 50,
        'al buscar una especie sale primero la que se llama así: %s' % {k: (v[:3] if isinstance(v, list) else v) for k, v in e107.items()})
+    # Al salir, la entrada vuelve con la contraseña oculta aunque se haya dejado a la vista
+    pg107.evaluate("() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); SRP.sesion.cerrar(); SRP.app.mostrarAcceso(); }"); pg107.wait_for_timeout(300)
+    s107 = pg107.evaluate(CLAVE107)
+    ok(s107 == ['password', 'Mostrar contraseña', 'false', ''], 'al volver a la entrada la contraseña empieza oculta y vacía: %s' % s107)
     ok(not err107, 'sin errores en consola: %s' % err107[:2])
     ctx107.close()
 
