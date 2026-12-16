@@ -4133,6 +4133,24 @@ with sync_playwright() as p:
     pg43.click('#form-usuario button[type=submit]'); pg43.wait_for_timeout(600)
     ok(em43==['Green Cover','Viveros Ejemplo, S.A. de C.V.'] and ay43 and pg43.is_hidden('#dlg-usuario'),
        'en el alta la empresa se elige de la lista —sin «Agregar otra…»— y se avisa que las nuevas se agregan en Catálogos: %s' % em43)
+    # Nombres y cargos escritos igual en todas las cuentas (D366): se ve cómo quedan antes de guardar, y se proponen los cargos que ya hay
+    nc43=pg43.evaluate("""() => { const U = SRP.usuarios, n = t => U.nombrePropio(t), c = t => U.cargoNormal(t); return {
+      n: [n('  MARÍA  DE LA LUZ PÉREZ-GIL '), n('juan de los santos y león'), n('De la Cruz Ana'), n('Fulana de Tal Ejemplo'), n('ÓSCAR ÑAÑEZ'), n('j. jesús ríos')],
+      c: [c('TÉCNICO DE CAMPO'), c('Técnico De Campo'), c(' jud  de arbolado'), c('J.U.D. DE ARBOLADO'), c('Encargado del vivero Nezahualcóyotl'), c('JEFE DE ÁREA SEDEMA'), c('Enlace con la PAOT'), c('cabo'), c('')],
+      dobles: U.cargosUsados().filter((x, i, l) => l.findIndex(y => SRP.util.normalizar(y) === SRP.util.normalizar(x)) !== i), igual: SRP.ref.usuarios.filter(u => n(u.nombre_completo) !== u.nombre_completo).map(u => u.nombre_completo) }; }""")
+    ok(nc43=={'n':['María de la Luz Pérez-Gil','Juan de los Santos y León','De la Cruz Ana','Fulana de Tal Ejemplo','Óscar Ñañez','J. Jesús Ríos'],
+              'c':['Técnico de campo','Técnico de campo','JUD de arbolado','J.U.D. de arbolado','Encargado del vivero Nezahualcóyotl','Jefe de área SEDEMA','Enlace con la PAOT','Cabo',''],
+              'dobles':[],'igual':[]},
+       'el nombre va con mayúscula inicial y sus partículas en minúscula; el cargo, sólo con la primera, y respeta las siglas: %s' % nc43)
+    pg43.click('#btn-usr-agregar'); pg43.wait_for_timeout(300)
+    pg43.fill('#usr-nombre-completo','Rosa Encino Ejemplo'); pg43.fill('#usr-cargo','Cabo de cuadrilla'); q43=[pg43.is_hidden('#usr-nombre-queda'), pg43.is_hidden('#usr-cargo-queda')]
+    pg43.fill('#usr-nombre-completo','ROSA ENCINO DEL  MONTE'); pg43.fill('#usr-cargo','CABO DE CUADRILLA'); q43+=[pg43.inner_text('#usr-nombre-queda'), pg43.inner_text('#usr-cargo-queda'), 'Cabo de cuadrilla' in pg43.eval_on_selector_all('#usr-cargos option','l=>l.map(o=>o.value)')]
+    pg43.select_option('#usr-tipo-org','Alcaldía'); pg43.select_option('#usr-organizacion','o-alc-09007'); pg43.fill('#usr-correo','Rosa.Encino@Ejemplo.local')
+    pg43.click('#form-usuario button[type=submit]'); pg43.wait_for_timeout(600)
+    q43+=pg43.evaluate("(() => { const u = SRP.ref.usuarios.find(x => x.correo === 'rosa.encino@ejemplo.local'); return [u.nombre_completo, u.cargo_rol]; })()")
+    ok(q43==[True,True,'Se guardará así: Rosa Encino del Monte','Se guardará así: Cabo de cuadrilla',True,'Rosa Encino del Monte','Cabo de cuadrilla'],
+       'al dar de alta se ve cómo quedarán el nombre y el cargo, y así se guardan: %s' % q43)
+    pg43.evaluate("(async () => { const u = SRP.ref.usuarios.find(x => x.correo === 'rosa.encino@ejemplo.local'); await SRP.almacen.borrarConBitacora('usuarios', u.id, SRP.bitacora.entrada('ELIMINADO', 'usuario', u.id, u.correo)); await SRP.ref.recargar(); SRP.usuarios.preparar(); })()"); pg43.wait_for_timeout(400)
     emp43=pg43.evaluate("SRP.ref.usuarios.find(x => x.correo === 'nadia.viveros@ejemplo.local').organizacion_id")
     r43=pg43.evaluate("""(() => { SRP.usuarios.editando = null;
       const v = (d) => SRP.usuarios.validar(Object.assign({ nombre_completo: 'Ana Prueba', correo: 'nuevo' + Math.random() + '@ejemplo.local', cargo_rol: 'X', area_id: null, institucion_nueva: '' }, d)).map(e => e[1]);

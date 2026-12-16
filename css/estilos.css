@@ -231,6 +231,8 @@ label svg, .encabezado-nombre svg { vertical-align: -0.2em; margin-right: var(--
 .obligatorio { color: var(--error); font-weight: 700; }
 /* Lo que pide una contraseña nueva, bajo su campo */
 .reglas-clave { margin: var(--e-1) 0 0; padding-left: var(--e-5); color: var(--gris); font-size: var(--t-s); }
+/* Cómo quedará escrito lo del campo de arriba, si el sistema lo acomoda al guardar */
+.campo-queda { margin: var(--e-1) 0 0; color: var(--acento-oscuro); font-size: var(--t-s); overflow-wrap: anywhere; }
 /* La contraseña temporal, grande y en letra de ancho fijo para dictarla sin confundir caracteres */
 .temporal-caja { margin: var(--e-4) 0; padding: var(--e-4); border: 1px dashed var(--borde-control); border-radius: var(--radio); background: var(--fondo-suave); text-align: center; }
 .temporal-clave { display: block; margin: 0 0 var(--e-3); font-family: var(--fuente-mono); font-size: var(--t-xl); font-weight: 700; letter-spacing: .08em; color: var(--texto); overflow-wrap: anywhere; }

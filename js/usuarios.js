@@ -9,7 +9,9 @@
    institución de ese tipo: las 16 alcaldías, fijas, o las de los otros tres tipos, que la
    Administración agrega a solicitud en Catálogos › Instituciones. Sólo la Secretaría lleva área y
    Administración global. Fuera, cada institución tiene cabos y coordinadores; la coordinación trabaja con
-   todos los cabos de su institución, y nadie ve lo de otra. El nombre va completo, en un solo campo. */
+   todos los cabos de su institución, y nadie ve lo de otra. El nombre va completo, en un solo campo.
+   NOMBRES Y CARGOS SE ESCRIBEN IGUAL EN TODAS LAS CUENTAS (D366): al guardar se acomodan las mayúsculas, y
+   mientras se escribe se ve cómo quedarán. Los acentos no se ponen solos: no se pueden adivinar. */
 window.SRP = window.SRP || {};
 
 SRP.usuarios = {
@@ -37,6 +39,7 @@ SRP.usuarios = {
     this.el('form-usuario').addEventListener('submit', (e) => { e.preventDefault(); this.guardar(); });
     // La ayuda del perfil cambia con el perfil. Sin saltos de foco automáticos
     this.el('usr-perfil').addEventListener('change', () => this.ajustarPorPerfil());
+    ['usr-nombre-completo', 'usr-cargo'].forEach(id => this.el(id).addEventListener('input', () => this.verComoQueda()));
     this.el('tabla-usuarios').addEventListener('click', (e) => {
       // Tocar la tarjeta (fuera de la tuerca) abre la edición
       if (!e.target.closest('.c-acciones, thead')) {
@@ -199,6 +202,69 @@ SRP.usuarios = {
     this.el('usr-perfil-ayuda').textContent = p ? p.descripcion : '';
   },
 
+  /* ---------- Nombres y cargos, escritos igual ---------- */
+
+  PARTICULAS: ['de', 'del', 'la', 'las', 'los', 'y'],
+  // Las de siempre; a ellas se suman las que ya llevan los nombres de las áreas y las instituciones
+  SIGLAS: ['JUD', 'SEDEMA', 'CDMX', 'SIA'],
+
+  sinEspacios(t) { return String(t || '').trim().replace(/\s+/g, ' '); },
+  capital(t) { return t.replace(/^([^\p{L}]*)(\p{L})/u, (_, antes, letra) => antes + letra.toLocaleUpperCase('es')); },
+
+  // «MARÍA DE LA LUZ PÉREZ-GIL» → «María de la Luz Pérez-Gil». La primera palabra siempre va con mayúscula.
+  // Una cuenta de área puede llevar siglas: «Administración SIA»
+  nombrePropio(t) {
+    return this.sinEspacios(t).toLocaleLowerCase('es').split(' ')
+      .map((p, i) => i && this.PARTICULAS.includes(p) ? p : this.SIGLAS.includes(p.toUpperCase()) ? p.toUpperCase() : p.split('-').map(x => this.capital(x)).join('-')).join(' ');
+  },
+
+  siglas() {
+    const s = new Set(this.SIGLAS);
+    ['area', 'organizacion'].forEach(tipo => SRP.ref.deTipo(tipo, false).forEach(c => {
+      // De un nombre escrito todo en mayúsculas no se sabe qué es sigla, salvo que sea una sola palabra
+      if (/\s/.test(c.nombre) && c.nombre === c.nombre.toLocaleUpperCase('es')) return;
+      c.nombre.split(/[^\p{L}.]+/u).filter(x => /^\p{Lu}{2,}$/u.test(x)).forEach(x => s.add(x));
+    }));
+    return s;
+  },
+
+  /* «TÉCNICO DE CAMPO» y «Técnico De Campo» → «Técnico de campo»; «jud de arbolado» → «JUD de arbolado». Si entre lo
+     escrito hay palabras en minúscula, las otras mayúsculas se pusieron a propósito y se quedan: «Encargado del vivero
+     Nezahualcóyotl», o una sigla que no está en la lista */
+  cargoNormal(t) {
+    const siglas = this.siglas(), palabras = this.sinEspacios(t).split(' ');
+    const aProposito = palabras.some((p, i) => i && p.length > 1 && !this.PARTICULAS.includes(p.toLowerCase()) && p === p.toLocaleLowerCase('es') && /\p{L}/u.test(p));
+    const todo = palabras.join(' '), gritado = todo === todo.toLocaleUpperCase('es');
+    const texto = palabras.map(p => {
+      const sola = p.replace(/[^\p{L}]/gu, ''), alta = sola.toLocaleUpperCase('es');
+      if (siglas.has(alta)) return p.toLocaleUpperCase('es');
+      if (!gritado && sola.length > 1 && sola === alta && !this.PARTICULAS.includes(sola.toLowerCase())) return p;   // sigla escrita entre palabras normales
+      return aProposito && !this.PARTICULAS.includes(sola.toLowerCase()) ? p : p.toLocaleLowerCase('es');
+    }).join(' ');
+    return this.capital(texto);
+  },
+
+  // Los cargos que ya hay, uno por cada modo de decirlo: entre los que sólo cambian en acentos, el más usado
+  cargosUsados() {
+    const por = new Map();
+    SRP.ref.usuarios.forEach(u => {
+      const c = this.cargoNormal(u.cargo_rol), k = SRP.util.normalizar(c); if (!c) return;
+      const grupo = por.get(k) || por.set(k, new Map()).get(k);
+      grupo.set(c, (grupo.get(c) || 0) + 1);
+    });
+    return [...por.values()].map(g => [...g].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))[0][0]).sort((a, b) => a.localeCompare(b, 'es'));
+  },
+
+  // Bajo cada campo, cómo se guardará; sólo si no es como está escrito
+  verComoQueda() {
+    [['usr-nombre-completo', 'usr-nombre-queda', 'nombrePropio'], ['usr-cargo', 'usr-cargo-queda', 'cargoNormal']].forEach(([campo, aviso, regla]) => {
+      const escrito = this.sinEspacios(this.el(campo).value), queda = this[regla](escrito), a = this.el(aviso);
+      a.hidden = queda === escrito;
+      const texto = a.hidden ? '' : 'Se guardará así: ' + queda;
+      if (a.textContent !== texto) a.textContent = texto;
+    });
+  },
+
   abrirFormulario(usuario, cambiadaPorOtra) {
     this.editando = usuario;
     SRP.util.avisoEn(this.el('usr-version'), cambiadaPorOtra ? 'Alguien más cambió esta cuenta mientras usted la editaba. El formulario ya tiene lo que guardó la otra persona: revíselo y vuelva a hacer su cambio.' : '');
@@ -216,6 +282,8 @@ SRP.usuarios = {
     this.el('usr-cargo').value = usuario ? usuario.cargo_rol : '';
     this.el('usr-perfil').innerHTML = SRP.util.opciones('Seleccione el perfil', Object.keys(SRP.PERFILES).map(k => [k, SRP.PERFILES[k].etiqueta]));
     this.el('usr-perfil').value = usuario ? usuario.perfil : 'CABO';
+    this.el('usr-cargos').innerHTML = this.cargosUsados().map(c => '<option value="' + SRP.util.escapar(c) + '"></option>').join('');
+    this.verComoQueda();
     this.ajustarPorOrganizacion();
     this.el('usr-errores').hidden = true;
     SRP.util.erroresEnCampos([], this.CAMPOS);
@@ -251,16 +319,16 @@ SRP.usuarios = {
 
   async guardar() {
     if (!SRP.permisos.exigir('usuario.administrar')) return;
-    const limpio = (id) => this.el(id).value.trim().replace(/\s+/g, ' ');
+    const limpio = (id) => this.sinEspacios(this.el(id).value);
     const orgId = this.el('usr-organizacion').value;
     const sedema = SRP.ref.esSedema(orgId);
     const d = {
       tipo_organizacion: this.el('usr-tipo-org').value,
-      nombre_completo: limpio('usr-nombre-completo'),
+      nombre_completo: this.nombrePropio(limpio('usr-nombre-completo')),
       correo: limpio('usr-correo').toLowerCase(), organizacion_id: orgId,
       // Sin área fuera de la Secretaría
       area_id: sedema ? this.el('usr-area').value : null,
-      cargo_rol: limpio('usr-cargo'), perfil: this.el('usr-perfil').value
+      cargo_rol: this.cargoNormal(limpio('usr-cargo')), perfil: this.el('usr-perfil').value
     };
     const errores = this.validar(d);
     if (SRP.util.resumenErrores(this.el('usr-errores'), errores, this.CAMPOS)) return;

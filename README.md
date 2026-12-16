@@ -66,10 +66,10 @@ conviene servirlo: `python3 pruebas/servir.py` dentro de esta carpeta, y abrir
 muy pocas conexiones en espera y en Windows rechaza archivos al abrir.)
 
 **En el teléfono.** La ubicación y la cámara sólo funcionan en una dirección `https://`, así que
-hay que abrir el sitio publicado: https://sedemaoficina.github.io/SISTEMA-PLANTACION/
+hay que abrir el sistema instalado en el SIA. La versión de prueba que se publicaba en GitHub Pages se apagó el
+16-12-2026: lo que una brigada registrara ahí por error se quedaba en su teléfono y nunca llegaba al SIA.
 
-**Publicar un cambio.** Abrir GitHub Desktop, revisar que el commit esté hecho y pulsar
-«Push origin». El sitio se actualiza solo en uno o dos minutos.
+**Publicar un cambio.** El SIA instala cada entrega; aquí no se publica nada.
 Un teléfono que ya tiene la aplicación sigue con su versión guardada hasta que la nueva termina de
 bajar completa; entonces cambia sola al abrirla con señal. Si la descarga se corta, no cambia nada y
 se reintenta la próxima vez. Un árbol a medio capturar se guarda como borrador y vuelve al abrir; lo
