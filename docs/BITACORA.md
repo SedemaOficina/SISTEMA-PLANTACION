@@ -8022,7 +8022,15 @@ permisos y la bitácora no cambian.
 Con permiso de Liber se apagó la página de prueba de GitHub: juntar en `main` ya no publica nada.
 
 **Verificación.**
-@@VERIFICACION@@
+- La aplicación completa, en 91 tramos: 1,635 comprobaciones, una falla y un tramo detenido, los dos de la prueba: contaba dos
+  confirmaciones en `js/usuarios.js` y «Enviar invitación» es la tercera, y en Supervisión esperaba un tiempo fijo que no
+  alcanza con la máquina ocupada; ahora espera la tabla. Los dos tramos, repetidos: 659 de 659 y 7 de 7.
+- La conexión: la primera corrida falló porque el servidor responde `NO_EXISTE` igual si falta la cuenta que si falta la ruta;
+  «Enviar invitación» ahora revisa si la cuenta sigue en la lista. Después, 167 de 167, y 170 de 170 con la `app/` del paquete.
+- El módulo, 129 de 129, y typecheck sin errores; la auditoría de consistencia, 154 sin hallazgos; la de estilos, 0.
+- El paquete 1.0.10 (87 archivos en el manifiesto): sólo `app/`, 18 archivos cambian y 2 son nuevos, y `manual/`. El ensayo, con el
+  paquete de la 1.0.9 y esta `app/` encima, en una base temporal: 96 de 96. En el navegador, el paso de la 1.0.9 a la 1.0.10,
+  sin red y de regreso, sin errores.
 
 **Qué falta.** El visto bueno de Liber para subir la entrega a `srp-sia`. En el SIA, corregir los nombres y cargos de las cuentas
 que ya están, abriéndolas y guardándolas. En la versión siguiente, encender el correo de las cuentas con el servidor del SIA y

@@ -1909,11 +1909,12 @@ with sync_playwright() as p:
        and 'btn-exito' in pg.get_attribute('#btn-confirmar-si','class'),'la forma corta sigue sirviendo: sólo la pregunta y el botón')
     pg.click('#btn-confirmar-no'); pg.wait_for_timeout(200)
     # Quedan los tipos de confirmación que no se deshacen, más cerrar y otro día; ninguna para lo reversible.
-    # En cuentas: eliminar y, con datos reales, restablecer la contraseña (la de antes deja de servir)
+    # En cuentas: eliminar y, con datos reales, restablecer la contraseña (la de antes deja de servir) y enviar
+    # la invitación (manda un correo; apagada en la 1.0.10, D368)
     usos=pg.evaluate("""async () => { const r = await fetch('js/registros.js?x=' + Date.now()).then(x => x.text());
       const c = await fetch('js/catalogos.js?x=' + Date.now()).then(x => x.text()); const u = await fetch('js/usuarios.js?x=' + Date.now()).then(x => x.text());
       return [(r.match(/confirmar\\(/g) || []).length, (c.match(/confirmar\\(/g) || []).length, (u.match(/confirmar\\(/g) || []).length]; }""")
-    ok(usos==[0,1,2],'lo reversible no confirma: registros 0; catálogo sólo al eliminar; cuentas al eliminar y al restablecer la contraseña: %s' % usos)
+    ok(usos==[0,1,3],'lo reversible no confirma: registros 0; catálogo sólo al eliminar; cuentas al eliminar, al restablecer la contraseña y al enviar la invitación: %s' % usos)
 
     # ---------- CAMPOS ----------
     pg.evaluate("SRP.app.mostrarVista('registrar')"); pg.wait_for_timeout(500)
@@ -3476,7 +3477,7 @@ with sync_playwright() as p:
     pg28.keyboard.press('Escape'); pg28.wait_for_timeout(300)
     pg28.evaluate("SRP.app.mostrarVista('supervision')"); pg28.wait_for_timeout(700)
     abrir_sup(pg28)
-    pg28.click('#sup-tipos .chip[data-tipo=todo]'); pg28.wait_for_timeout(1200)
+    pg28.click('#sup-tipos .chip[data-tipo=todo]'); pg28.wait_for_timeout(1200); pg28.wait_for_selector('#sup-t-avance',state='attached',timeout=30000)
     su28=pg28.evaluate("""(() => { const q = s => document.querySelector(s); const cab = id => [...document.querySelectorAll('details[data-seccion=' + id.replace('sup-t-', '') + '] thead th')].map(t => t.textContent);
       return { cifras: q('.sup-cifras').textContent, avance: q('#sup-t-avance').textContent, alc: cab('sup-t-alcaldias'), esp: cab('sup-t-especies'), prog: cab('sup-t-programas'),
         barras: document.querySelectorAll('details[data-seccion=especies] tbody tr:not([hidden]) .sup-esp-barra').length,
