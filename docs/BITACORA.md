@@ -7961,7 +7961,10 @@ en navegadores distintos, cada uno con su sesión: el manual del personal lo exp
   probó sin él y con él, y las esperas por condición.
 - `pruebas/prueba_conexion.py`: 164 comprobaciones, 0 fallas. `pruebas/auditoria.py`: 154, 0 hallazgos.
 - `npm test` en `servidor/`: 129 de 129; typecheck sin errores.
+- El paquete 1.0.9 (129 archivos, actualización sobre `3cf4f91`, el `main` del SIA): toca sólo `acceso.ts`, `permisos.ts` y
+  `recepcion-apoyo.ts`; typecheck y build sin errores. El ensayo de instalación con `--anterior` la 1.0.7: 96 de 96, en una
+  base temporal aparte. La conexión con su propia `app/`: 167 de 167. `db/`, `deploy/` y `servidor-web/`, idénticos a la 1.0.7.
 
-**Qué falta.** Armar el paquete 1.0.9 y ensayarlo; subirlo a srp-sia, con el visto bueno de Liber; que el SIA lo instale.
+**Qué falta.** Subir el paquete 1.0.9 a srp-sia, con el visto bueno de Liber; que el SIA lo instale.
 Después, subir el histórico (5,239 árboles) y poner «No» en la paleta de ESP-0059 en el SIA. En la segunda entrega, los
 folios del inventario y el correo de contacto de la ayuda.

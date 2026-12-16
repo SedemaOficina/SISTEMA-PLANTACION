@@ -396,7 +396,7 @@ def main():
         prefijos = sorted(set(re.findall(r'prefijo: "([A-Z_]+)"', open(os.path.join(sia, 'src', 'db.ts'), encoding='utf-8').read())) - {'SRP'})
         relleno = {p + s: 'sin_uso' for p in prefijos for s in ('_DB_USER', '_DB_PASS')}
         fotos = tempfile.mkdtemp(prefix='srp-ensayo-fotos-', dir=TRAB)
-        env_sia = dict(os.environ, **relleno, PORT=str(PUERTO_SIA), DB_HOST='127.0.0.1', DB_PORT='5432', DB_NAME='srp_local', DB_SSL_MODE='disable',
+        env_sia = dict(os.environ, **relleno, PORT=str(PUERTO_SIA), DB_HOST='127.0.0.1', DB_PORT=BASE['PGPORT'], DB_NAME='srp_local', DB_SSL_MODE='disable',
                        SRP_DB_USER='srp_api', SRP_DB_PASS=clave_api, SRP_FOTOS_DIR=fotos, SRP_COOKIE_SEGURA='no')
         registro = open(os.path.join(TRAB, 'backend-sia.log'), 'w', encoding='utf-8')
         procesos.append(subprocess.Popen(['node', os.path.join(sia, 'dist', 'index.mjs')], env=env_sia, stdout=registro, stderr=subprocess.STDOUT))
