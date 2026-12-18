@@ -947,12 +947,9 @@ with sync_playwright() as p:
     pg.click('.pestana[data-vista=jornadas]'); pg.wait_for_timeout(800)
     pg.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg.wait_for_timeout(600)
     n_sin=pg.evaluate("SRP.jornadas.lista.filter(j => j.estatus === 'cerrada' && j.registros.length && !j.dato.reporte_en).length")
-    ok(n_sin>=1 and pg.locator('#jornada-reporte').count()==0 and 'Sin reporte todavía' in pg.eval_on_selector_all('#jornada-revision option','l=>l.map(o=>o.textContent)'),
-       '«Sin reporte todavía» es una opción de «Pendientes», no un filtro aparte: %d cerradas sin reporte' % n_sin)
-    pg.select_option('#jornada-revision','sinreporte'); pg.wait_for_timeout(700)
-    fr=pg.evaluate("[SRP.jornadas.lista.length, SRP.jornadas.lista.every(j => j.estatus === 'cerrada' && !j.dato.reporte_en), document.getElementById('jornada-fichas').textContent, [...document.querySelectorAll('#lista-jornadas .insignia-reporte')].map(x => x.textContent.trim())]")
-    ok(fr[0]==n_sin and fr[1] and 'sin reporte' in fr[2].lower() and fr[3] and set(fr[3])=={'Sin reporte todavía'},'deja las cerradas con árboles que aún no tienen reporte, con su ficha, y cada tarjeta lo dice: %s' % fr[:3])
-    pg.select_option('#jornada-revision',''); pg.wait_for_timeout(700)
+    ok(n_sin>=1 and pg.locator('#jornada-reporte').count()==0 and not any('reporte' in t.lower() for t in pg.eval_on_selector_all('#jornada-revision option','l=>l.map(o=>o.textContent)')),
+       'el reporte es opcional: «Pendientes» no lo pide y las %d cerradas sin reporte no quedan como pendientes' % n_sin)
+    ok(not any('Sin reporte' in t for t in pg.eval_on_selector_all('#lista-jornadas .insignia-reporte','l=>l.map(x=>x.textContent)')),'ninguna tarjeta dice «Sin reporte todavía»')
     ok(pg.evaluate("(() => { SRP.app.mostrarVista('galeria'); return SRP.app.vista; })()")=='galeria','el cabo abre sus fotografías')
     pg.evaluate("SRP.app.mostrarVista('jornadas')"); pg.wait_for_timeout(500)
     # Cualquier día, no sólo hoy: la jornada de ese día genera su reporte desde su ficha
@@ -1272,7 +1269,7 @@ with sync_playwright() as p:
     esperar(pg, "document.querySelectorAll('#lista-jornadas .jornada').length === 3", 20000)   # si no llegan, la comprobación lo dice
     fichas=pg.eval_on_selector_all('#lista-jornadas .jornada','l=>l.map(x=>x.textContent)')
     f2=[f for f in fichas if 'Parque Hundido' in f]
-    ok(len(fichas)==3 and len(f2)==1 and 'Jornada 2 de 3' in f2[0] and 'Sin reporte todavía' in f2[0],'las tres jornadas cerradas de ese día tienen tarjeta; la 2 dice «Jornada 2 de 3» y aún no tiene reporte')
+    ok(len(fichas)==3 and len(f2)==1 and 'Jornada 2 de 3' in f2[0] and 'Sin reporte todavía' not in f2[0],'las tres jornadas cerradas de ese día tienen tarjeta; la 2 dice «Jornada 2 de 3» y no pide reporte')
     pg.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg.wait_for_timeout(400)
     pg.evaluate("async f => { const j = (await SRP.jornadas.jornadasAlcance()).find(x => x.nombre === 'Parque Hundido' && x.fecha === f); await SRP.reportes.abrir(j.registros, j.fecha, j.cabo_id, j); }", M['f']); pg.wait_for_timeout(500); con_hora(pg)
     ok('Parque Hundido' in pg.evaluate("SRP.reportes.contexto.jornada.nombre + ' · ' + SRP.util.formatearFecha(SRP.reportes.contexto.fecha) + (SRP.reportes.contexto.jornada.total > 1 ? ' · Jornada ' + SRP.reportes.contexto.jornada.n + ' de ' + SRP.reportes.contexto.jornada.total : '')") and 'Jornada 2 de 3' in pg.evaluate("SRP.reportes.contexto.jornada.nombre + ' · ' + SRP.util.formatearFecha(SRP.reportes.contexto.fecha) + (SRP.reportes.contexto.jornada.total > 1 ? ' · Jornada ' + SRP.reportes.contexto.jornada.n + ' de ' + SRP.reportes.contexto.jornada.total : '')") and pg.evaluate("SRP.reportes.contexto.registros.length")==1,'el cierre es de la jornada 2: '+pg.evaluate("SRP.reportes.contexto.jornada.nombre + ' · ' + SRP.util.formatearFecha(SRP.reportes.contexto.fecha) + (SRP.reportes.contexto.jornada.total > 1 ? ' · Jornada ' + SRP.reportes.contexto.jornada.n + ' de ' + SRP.reportes.contexto.jornada.total : '')"))
@@ -1295,7 +1292,7 @@ with sync_playwright() as p:
     ok(d275.value.suggested_filename.startswith('Informe_del_dia_'+M['f']) and 'INFORME DEL DÍA DE PLANTACIÓN' in txt275 and 'JORNADAS DEL DÍA' in txt275,'el informe del día se descarga con su portada: '+d275.value.suggested_filename)
     ok(txt275.count('REPORTE DE LA JORNADA DE PLANTACIÓN')==3 and len(pdf275.pages)>=4 and all(s in txt275 for s in ['Parque de los Pericos','Parque Hundido','Parque Aeropuerto']),
        'trae la hoja de cada una de las tres jornadas cerradas, detrás de la portada: %d hojas' % len(pdf275.pages))
-    ok(txt275.count('Reporte de la jornada pendiente')==2 and 'Generado' in txt275 and 'Pendiente' in txt275,'las dos jornadas sin reporte generado llevan la franja «Reporte de la jornada pendiente»; la 2, «Generado» en la lista')
+    ok(txt275.count('Reporte de la jornada sin generar')==2 and 'Generado' in txt275 and 'Sin generar' in txt275,'las dos jornadas sin reporte generado llevan la franja «Reporte de la jornada sin generar»; la 2, «Generado» en la lista')
     ok(pg.evaluate(rep275, M['jids'])==antes275 and antes275.count(None)==2,'descargar el informe del día no marca ningún reporte como generado: %s' % antes275)
     ok('Informe del día descargado' in pg.inner_text('#aviso') and not pg.evaluate("SRP.informeDia.armando") and pg.is_enabled('#btn-jornadas-informe'),'al terminar lo avisa y el botón queda libre')
     pg.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg.wait_for_timeout(300)
@@ -1817,8 +1814,8 @@ with sync_playwright() as p:
     pg.fill('#ini-nombre','Jornada de los pasos'); pg.select_option('#ini-programa','p-refor'); pg.fill('#ini-meta','2')
     pg.click('#btn-iniciar-jornada'); pg.wait_for_timeout(700)
     est=lambda sel: pg.evaluate("[...document.querySelectorAll('%s .paso')].map(p => p.dataset.estado)" % sel)
-    ok(est('#franja-pasos')==['actual','pendiente','pendiente','pendiente'] and pg.locator('#franja-pasos [aria-current=step]').inner_text().startswith('Registrar'),
-       'el panel de la jornada activa enseña los cuatro pasos, con «Registrar» como actual: '+str(est('#franja-pasos')))
+    ok(est('#franja-pasos')==['actual','pendiente','pendiente'] and pg.locator('#franja-pasos [aria-current=step]').inner_text().startswith('Registrar'),
+       'el panel de la jornada activa enseña los tres pasos, con «Registrar» como actual: '+str(est('#franja-pasos')))
     ok(pg.is_hidden('#franja-siguiente'),'mientras se registra no hay línea de «Siguiente»: el formulario está debajo')
     # Dos árboles en sitios distintos: ninguno queda marcado para revisar
     for k,(la,ln) in enumerate([(19.4321,-99.1331),(19.4324,-99.1335)]):
@@ -1829,28 +1826,28 @@ with sync_playwright() as p:
         pg.click('#form-plantacion button[type=submit]'); pg.wait_for_timeout(900)
         if pg.is_visible('#dlg-resumen'): pg.click('#btn-resumen-guardar'); pg.wait_for_timeout(700)
     ctx.set_geolocation({'latitude':19.432,'longitude':-99.133})
-    ok(est('#franja-pasos')==['hecho','actual','pendiente','pendiente'] and pg.locator('#franja-pasos .paso[data-estado=hecho] svg').count()==1,
+    ok(est('#franja-pasos')==['hecho','actual','pendiente'] and pg.locator('#franja-pasos .paso[data-estado=hecho] svg').count()==1,
        'con la meta alcanzada «Registrar» queda hecho, con palomita, y el actual es «Cerrar»: '+str(est('#franja-pasos')))
     ok(pg.is_visible('#franja-siguiente') and pg.inner_text('#franja-siguiente').strip() == 'Siguiente: cerrar la jornada.' and '2 de 2' in pg.inner_text('#franja-jornada'),
        'y el panel dice «Siguiente: cerrar la jornada.»; la cuenta ya está arriba: '+pg.inner_text('#franja-siguiente'))
     pg.click('#btn-jornada-cerrar'); pg.wait_for_timeout(300); pg.click('#btn-confirmar-si'); pg.wait_for_timeout(1500)
-    ok(pg.is_visible('#jornada-detalle') and 'cerrada' in pg.inner_text('#aviso') and 'Siguiente: generar el reporte' in pg.inner_text('#aviso'),
-       'al cerrar, la ficha abre y el aviso dice qué sigue: '+pg.inner_text('#aviso'))
-    ok(est('#jornada-pasos')==['hecho','hecho','hecho','actual'],'en la ficha, sin puntos por revisar, «Revisar» queda hecho y el actual es «Reporte»: '+str(est('#jornada-pasos')))
-    ok(pg.is_hidden('#jornada-siguiente') and pg.is_visible('#btn-jornada-reporte') and 'Generar reporte' in pg.inner_text('#btn-jornada-reporte')
-       and 'btn-primario' in pg.get_attribute('#btn-jornada-reporte','class'),'lo que sigue lo dicen el paso marcado y su botón principal, «Generar reporte», sin repetirlo en un renglón')
-    ok(pg.evaluate("document.activeElement.id")=='btn-jornada-reporte','y el foco queda en ese botón, listo para el siguiente paso')
+    ok(pg.is_visible('#jornada-detalle') and 'cerrada' in pg.inner_text('#aviso') and 'Todo listo' in pg.inner_text('#aviso'),
+       'al cerrar, la ficha abre y el aviso dice que todo está listo: '+pg.inner_text('#aviso'))
+    ok(est('#jornada-pasos')==['hecho','hecho','hecho'],'en la ficha, sin puntos por revisar, los tres pasos quedan hechos: '+str(est('#jornada-pasos')))
+    ok(pg.is_visible('#jornada-siguiente') and 'Todo listo' in pg.inner_text('#jornada-siguiente') and pg.is_visible('#btn-jornada-reporte') and 'Generar reporte' in pg.inner_text('#btn-jornada-reporte')
+       and 'btn-secundario' in pg.get_attribute('#btn-jornada-reporte','class'),'el reporte es opcional: «Generar reporte» se ofrece como botón secundario y la línea dice «Todo listo»')
+    ok(pg.evaluate("document.activeElement.id")=='jornada-siguiente','y el foco queda en esa línea, no en un botón de reporte')
     ok(pg.is_hidden('#btn-jornada-siguiente') and 'Registrar árbol' in pg.inner_text('#btn-jornada-faltante') and 'btn-secundario' in pg.get_attribute('#btn-jornada-faltante','class'),
        'cerrada, «Registrar árbol» queda como secundario')
     # Reabierta con la meta cumplida: «Cerrar jornada» pasa a la barra y el encabezado no la repite
     pg.click('#btn-jornada-estado'); pg.wait_for_timeout(700)
-    ok(est('#jornada-pasos')==['hecho','actual','pendiente','pendiente'] and pg.is_visible('#btn-jornada-siguiente') and 'Cerrar jornada' in pg.inner_text('#btn-jornada-siguiente')
+    ok(est('#jornada-pasos')==['hecho','actual','pendiente'] and pg.is_visible('#btn-jornada-siguiente') and 'Cerrar jornada' in pg.inner_text('#btn-jornada-siguiente')
        and pg.is_hidden('#btn-jornada-estado'),'reabierta con la meta cumplida, «Cerrar jornada» es el botón principal del pie y no se repite arriba')
     ok(pg.is_hidden('#btn-jornada-reporte') and 'Registrar árbol' in pg.inner_text('#btn-jornada-faltante'),'abierta no hay reporte, y registrar dice «Registrar árboles»')
     pg.click('#btn-jornada-siguiente'); pg.wait_for_timeout(300)
     ok(pg.is_visible('#dlg-confirmar') and '¿Cerrar la jornada' in pg.inner_text('#dlg-confirmar-texto'),'el botón del pie pide la misma confirmación que el del encabezado')
     pg.click('#btn-confirmar-si'); pg.wait_for_timeout(1000)
-    ok(est('#jornada-pasos')==['hecho','hecho','hecho','actual'],'y la cierra')
+    ok(est('#jornada-pasos')==['hecho','hecho','hecho'],'y la cierra')
     # «Revisar»: se reabre con «Registrar árbol» y se registra un duplicado a propósito (misma
     # especie en el mismo punto que el segundo árbol)
     pg.click('#btn-jornada-faltante'); pg.wait_for_timeout(700)
@@ -1863,7 +1860,7 @@ with sync_playwright() as p:
     if pg.is_visible('#dlg-resumen'): pg.click('#btn-resumen-guardar'); pg.wait_for_timeout(700)
     ctx.set_geolocation({'latitude':19.432,'longitude':-99.133})
     pg.click('#btn-jornada-cerrar'); pg.wait_for_timeout(300); pg.click('#btn-confirmar-si'); pg.wait_for_timeout(1500)
-    ok(est('#jornada-pasos')==['hecho','hecho','actual','pendiente'] and 'Siguiente: revisar 2 puntos marcados' in pg.inner_text('#aviso'),
+    ok(est('#jornada-pasos')==['hecho','hecho','actual'] and 'Siguiente: revisar 2 puntos marcados' in pg.inner_text('#aviso'),
        'cerrada con un posible duplicado, el actual es «Revisar» y el aviso lo dice: '+pg.inner_text('#aviso'))
     ok('Siguiente: revisar' in pg.inner_text('#jornada-siguiente') and pg.is_visible('#btn-jornada-siguiente') and 'Revisar puntos' in pg.inner_text('#btn-jornada-siguiente')
        and pg.is_hidden('#btn-jornada-reporte'),'con puntos marcados el botón del pie es «Revisar puntos» y el reporte espera')
@@ -1874,9 +1871,9 @@ with sync_playwright() as p:
     pg.keyboard.press('Enter'); pg.wait_for_timeout(800)
     ok(est('#jornada-pasos')[2]=='actual' and pg.evaluate("document.activeElement.id")=='btn-jornada-siguiente','tras el primero sigue en «Revisar» y el foco vuelve a «Revisar puntos»')
     pg.click('#btn-jornada-siguiente'); pg.wait_for_timeout(600); pg.keyboard.press('Enter'); pg.wait_for_timeout(800)
-    ok(est('#jornada-pasos')==['hecho','hecho','hecho','actual'] and 'Siguiente: generar el reporte' in pg.inner_text('#aviso'),
-       'al revisar el último, «Revisar» queda hecho y el aviso dice qué sigue: '+pg.inner_text('#aviso'))
-    ok(pg.evaluate("document.activeElement.id")=='btn-jornada-reporte','y el foco pasa a «Generar reporte», no se pierde')
+    ok(est('#jornada-pasos')==['hecho','hecho','hecho'] and 'Todo listo' in pg.inner_text('#aviso'),
+       'al revisar el último, «Revisar» queda hecho y el aviso dice que todo está listo: '+pg.inner_text('#aviso'))
+    ok(pg.evaluate("document.activeElement.id")=='jornada-siguiente','y el foco pasa a la línea «Todo listo», no se pierde')
     # El reporte cierra el ciclo
     pg.click('#btn-jornada-reporte'); pg.wait_for_timeout(900)
     if pg.is_visible('#dlg-cierre'): pg.fill('#cie-personal','Cuadrilla de prueba'); con_hora(pg); pg.click('#form-cierre button[type=submit]'); pg.wait_for_timeout(700)
@@ -1886,8 +1883,8 @@ with sync_playwright() as p:
     pg.evaluate("SRP.app.mostrarVista('jornadas')"); pg.wait_for_timeout(500)
     pg.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg.wait_for_timeout(400)
     pg.locator('#lista-jornadas .jornada', has_text='Jornada de los pasos').first.locator('.jornada-boton').click(); pg.wait_for_timeout(700)
-    ok(est('#jornada-pasos')==['hecho']*4 and 'Todo listo: reporte generado' in pg.inner_text('#jornada-siguiente'),'en la ficha, los cuatro pasos hechos y «Todo listo: reporte generado hoy…»')
-    ok(pg.inner_text('#btn-jornada-reporte').strip()=='Generar reporte' and 'btn-primario' in pg.get_attribute('#btn-jornada-reporte','class') and 'M17.65 6.35' not in pg.inner_html('#btn-jornada-reporte'),'y el reporte se ofrece como «Generar reporte», igual que en Reportes, aunque ya se haya generado')
+    ok(est('#jornada-pasos')==['hecho']*3 and 'Todo listo: reporte generado' in pg.inner_text('#jornada-siguiente'),'en la ficha, los tres pasos hechos y «Todo listo: reporte generado hoy…»')
+    ok(pg.inner_text('#btn-jornada-reporte').strip()=='Generar reporte' and 'btn-secundario' in pg.get_attribute('#btn-jornada-reporte','class') and 'M17.65 6.35' not in pg.inner_html('#btn-jornada-reporte'),'y el reporte se ofrece como «Generar reporte», sin ser el botón principal, aunque ya se haya generado')
     pg.set_viewport_size({'width':390,'height':844})
     tapa=pg.evaluate("""() => { const b = document.querySelector('.barra-jornada').getBoundingClientRect();
       const x = b.left + 20, y = b.bottom - 20; const e = document.elementFromPoint(x, y); return e ? !!e.closest('.barra-jornada') : true; }""")
@@ -1997,7 +1994,7 @@ with sync_playwright() as p:
     # Registros: anatomía común —qué, cuándo, estado, dónde—
     pg.evaluate("SRP.app.mostrarVista('registros')"); pg.wait_for_timeout(600)
     orden=pg.evaluate("(() => { const d = document.querySelector('#lista-registros .registro .registro-datos'); return [...d.children].filter(x => !x.hidden).map(x => x.className.split(' ')[0]); })()")
-    ok(orden==['registro-especie','registro-meta','registro-lugar'] and pg.locator('#lista-registros .registro-lugar svg').count()>=1,
+    ok(orden[:3]==['registro-especie','registro-meta','registro-lugar'] and set(orden[3:])<={'insignia-inst'} and pg.locator('#lista-registros .registro-lugar svg').count()>=1,
        'la tarjeta de Registros sigue la anatomía común: especie, cuándo, estado (folio y envío), dónde con su icono: %s' % orden)
     # Jornadas: la tarjeta de una cerrada dice el estado de su reporte, con icono
     pg.evaluate("SRP.app.mostrarVista('jornadas')"); pg.wait_for_timeout(600); pg.evaluate("SRP.jornadas.aplicarAtajo('todas')"); pg.wait_for_timeout(500)
@@ -2195,23 +2192,23 @@ with sync_playwright() as p:
     # ---------- LOS PASOS COMO INDICADOR DE AVANCE ----------
     # Se arma una tira aparte con un estado fijo (dos hechos, «Revisar» actual) para medirla
     pas=pg.evaluate("""() => { const ol=document.createElement('ol'); ol.className='pasos'; document.getElementById('jornada-detalle').prepend(ol);
-        ol.innerHTML=SRP.jornadas.htmlPasos({ hecho: { registrar: true, cerrar: true, revisar: false, reporte: false }, actual: 'revisar' });
+        ol.innerHTML=SRP.jornadas.htmlPasos({ hecho: { registrar: true, cerrar: false, revisar: false }, actual: 'cerrar' });
         const li=[...ol.children], m=li.map(l => l.querySelector('.paso-marca')), g=(x, q) => getComputedStyle(x, q);
         const r=li.map(l => l.getBoundingClientRect()), mr=m.map(x => x.getBoundingClientRect()), t=li.map(l => l.querySelector('.paso-texto').getBoundingClientRect());
         const out={ circulos: m.every(x => g(x).borderRadius === '50%' && Math.abs(x.offsetWidth - x.offsetHeight) < 1),
           sin_pildora: li.every(l => g(l).borderTopStyle === 'none' && g(l).backgroundColor === 'rgba(0, 0, 0, 0)'),
           un_renglon: r.every(x => Math.abs(x.top - r[0].top) < 1), nombre_abajo: t.every((x, i) => x.top >= mr[i].bottom - 1),
-          actual: g(m[2]).backgroundColor, palomita: !!m[0].querySelector('svg') && !!m[1].querySelector('svg') && !m[2].querySelector('svg'),
-          numero: g(m[3], '::before').content, tramos: [1, 2, 3].map(i => g(li[i], '::before').backgroundColor),
+          actual: g(m[1]).backgroundColor, palomita: !!m[0].querySelector('svg') && !m[1].querySelector('svg') && !m[2].querySelector('svg'),
+          numero: g(m[2], '::before').content, tramos: [1, 2].map(i => g(li[i], '::before').backgroundColor),
           lector: ol.innerText.replace(/\\s+/g, ' ').trim() };
         ol.remove(); return out; }""")
     ok(pas['circulos'] and pas['sin_pildora'] and pas['un_renglon'] and pas['nombre_abajo'],
        'los pasos no parecen fichas de filtro: un círculo por paso en un renglón y el nombre debajo, sin borde de píldora: %s' % {k: pas[k] for k in ('circulos','sin_pildora','un_renglon','nombre_abajo')})
     ok(pas['actual']=='rgb(27, 95, 170)' and pas['palomita'] and 'counter(paso)' in pas['numero'],
        'el actual va relleno en acento, los hechos con palomita y el que falta con su número: %s, %s' % (pas['actual'], pas['numero']))
-    ok(pas['tramos'][0]=='rgb(30, 122, 70)' and pas['tramos'][1]=='rgb(30, 122, 70)' and pas['tramos'][2]!='rgb(30, 122, 70)',
+    ok(pas['tramos'][0]=='rgb(30, 122, 70)' and pas['tramos'][1]!='rgb(30, 122, 70)',
        'el tramo que sale de un paso hecho va en verde; después del actual, en gris: %s' % pas['tramos'])
-    ok(not any(c.isdigit() for c in pas['lector']) and 'Revisar (paso actual)' in pas['lector'],
+    ok(not any(c.isdigit() for c in pas['lector']) and 'Cerrar (paso actual)' in pas['lector'],
        'el lector de pantalla oye los nombres y su estado, sin los números de los círculos: «%s»' % pas['lector'])
 
     # ---------- «HOY» CON EL AÑO EN DOS CIFRAS ----------
@@ -2795,7 +2792,7 @@ with sync_playwright() as p:
         cabos: [m.cifras.cabosActivos, m.cifras.cabosAsignados], alcaldias: m.porAlcaldia.map(a => [a.clave, a.arboles, a.jornadas, a.colonias]),
         foto: [m.calidad.conFoto, m.calidad.conFotoPct], gps: [m.calidad.gps, m.calidad.aMano, m.calidad.precisionMediana],
         atender: m.atender.map(a => [a.tipo, a.n]), tlalpan: [tl.cifras.arboles, tl.cifras.jornadas], cabo9: [b9.cifras.arboles, b9.porCabo.map(c => c.cabo_id)],
-        porCabo: m.porCabo.map(c => [c.cabo_id, c.jornadas, c.arboles, c.avance, c.sinReporte, c.abiertasViejas]),
+        porCabo: m.porCabo.map(c => [c.cabo_id, c.jornadas, c.arboles, c.avance, c.abiertasViejas]),
         serie: [m.serie.unidad, m.serie.casillas.length, m.serie.casillas.reduce((x, c) => x + c.arboles, 0), m.serie.casillas[1].arboles, m.serie.casillas[3].arboles],
         rango: [r.cifras.arboles, r.cifras.jornadas, r.serie.unidad, r.serie.casillas.length],
         mesSerie: [I.calcular(datos, I.periodo('mes', '2026-09-25'), {}, H).serie.unidad, I.calcular(datos, I.periodo('mes', '2026-09-25'), {}, H).serie.casillas.length],
@@ -2805,15 +2802,15 @@ with sync_playwright() as p:
        'en la semana cuentan sólo las jornadas cerradas: 5 árboles en 2 jornadas, 1 en curso aparte, 63 %% de la meta de 8: %s' % {k: ind[k] for k in ('arboles','jornadas','enCurso','meta','avance','promedio')})
     ok(ind['cabos']==[2,2] and ind['alcaldias']==[['Coyoacán',4,2,2],['Tlalpan',1,1,1]],'por cabo y por alcaldía, con sus colonias: %s %s' % (ind['cabos'], ind['alcaldias']))
     ok(ind['foto']==[1,20] and ind['gps']==[4,1,6],'calidad del dato: 1 de 5 con foto (20 %%), 4 con GPS, 1 a mano, precisión mediana 6 m: %s %s' % (ind['foto'], ind['gps']))
-    ok(ind['atender']==[['abiertas',1],['reporte',1]],'«Qué atender»: la jornada abierta de un día anterior y la cerrada sin reporte: %s' % ind['atender'])
+    ok(ind['atender']==[['abiertas',1]],'«Qué atender»: sólo la jornada abierta de un día anterior; el reporte es opcional y no se pide: %s' % ind['atender'])
     ok(ind['tlalpan']==[1,1] and ind['cabo9'][0]==2 and ind['cabo9'][1]==['u-cabo-9'],'con alcaldía o cabo, sólo lo suyo: %s %s' % (ind['tlalpan'], ind['cabo9']))
-    ok(ind['porCabo']==[['u-cabo-1',1,3,100,0,0],['u-cabo-9',1,2,40,1,1]],'por cabo: jornadas, árboles, avance contra su meta, sin reporte y abiertas de días anteriores: %s' % ind['porCabo'])
+    ok(ind['porCabo']==[['u-cabo-1',1,3,100,0],['u-cabo-9',1,2,40,1]],'por cabo: jornadas, árboles, avance contra su meta y abiertas de días anteriores: %s' % ind['porCabo'])
     ok(ind['serie']==['dia',7,5,3,2],'la semana se grafica por día, de lunes a domingo: %s' % ind['serie'])
     ok(ind['detalle']==[5,'PROVISIONAL',1,'Coyoacán,Coyoacán,Coyoacán,Coyoacán,Tlalpan'],'el detalle para la tabla trae un renglón por árbol contado: %s' % ind['detalle'])
     ok(ind['rango']==[9,3,'dia',14] and ind['mesSerie'][0]=='semana' and ind['mesSerie'][1] in (5,6) and ind['anioSerie']==12,'un rango de dos semanas suma las dos; el mes va por semanas y el año por meses: %s %s %s' % (ind['rango'], ind['mesSerie'], ind['anioSerie']))
     # Con la base real: lo que alcanza cada perfil
     alc=pg17.evaluate("async () => { const d = await SRP.indicadores.cargar(); return { cabos: d.cabos, jornadas: d.jornadas.length >= 0, ed: Array.isArray(d.ediciones) }; }")
-    ok(alc['cabos']==['u-cabo-1'] and alc['ed'],'la coordinación supervisa a los cabos que tiene asignados: %s' % alc['cabos'])
+    ok(alc['cabos']==['u-cabo-1','u-cabo-alc','u-cabo-emp','u-cabo-gob','u-cabo-osc'] and alc['ed'],'la coordinación de la Secretaría consulta a los cabos de todas las instituciones: %s' % alc['cabos'])
     ok(not err17,'sin errores: %s' % err17[:2])
     ctx17.close()
 
@@ -3061,10 +3058,10 @@ with sync_playwright() as p:
     ok(pg21.inner_text('#sup-etiqueta').startswith('Semana') and pg21.inner_text('#sup-filtros-texto')=='Más filtros',
        'quien entra con otra cuenta empieza en la semana en curso y sin filtros: no hereda el año ni la alcaldía de la cuenta anterior')
     SED21=['u-cabo-1','u-demo-c1','u-demo-c2','u-demo-c3','u-demo-c4','u-demo-c5','u-demo-c6']
-    ok(cab21==SED21,'la coordinación de prueba ve a todos los cabos de la Secretaría, de cualquier cuadrilla: %s' % cab21)
+    ok(set(SED21) <= set(cab21) and len(cab21) > len(SED21),'la coordinación de prueba ve a todos los cabos de la Secretaría, de cualquier cuadrilla, y los de las otras instituciones: %s' % cab21)
     entrar21('u-demo-k1'); esperar(pg21,"SRP.supervision.datos && SRP.sesion.usuario && SRP.supervision.datos.usuario.id === SRP.sesion.usuario.id",30000); pg21.wait_for_timeout(300)
     cab21=pg21.evaluate("SRP.supervision.datos.cabos.slice().sort()")
-    ok(cab21==SED21 and pg21.is_visible('#vista-supervision'),'la coordinación de demostración entra a Supervisión con los cabos de su institución')
+    ok(set(SED21) <= set(cab21) and pg21.is_visible('#vista-supervision'),'la coordinación de demostración entra a Supervisión con los cabos de su institución y los de las demás')
     entrar21('u-demo-c5')
     pg21.click('.pestana[data-vista=supervision]'); pg21.wait_for_timeout(500); pg21.click('#sup-tipos .chip[data-tipo=todo]'); pg21.wait_for_timeout(700)
     abrir_sup(pg21)
@@ -4233,13 +4230,17 @@ with sync_playwright() as p:
     pg44.evaluate("SRP.app.mostrarVista('supervision')"); pg44.wait_for_timeout(600)
     abrir_sup(pg44)
     pg44.click('#sup-tipos .chip[data-tipo=todo]'); pg44.wait_for_timeout(900)
-    esperar(pg44, "!!document.querySelector('details[data-seccion=instituciones] tbody tr')", 20000)
-    t44=pg44.evaluate("""(() => { const s = document.querySelector('details[data-seccion=instituciones]'); if (!s) return null;
-      const filas = [...s.querySelectorAll('tbody tr')].map(tr => [...tr.cells].map(td => td.textContent.trim()));
-      return { titulo: s.querySelector('h2').textContent, filas, total: Number(document.querySelector('.sup-cifra b').textContent.replace(/,/g, '')) }; })()""")
+    esperar(pg44, "!!document.querySelector('details.sup-grupo .sup-inst')", 20000)
+    t44=pg44.evaluate("""(() => { const gs = [...document.querySelectorAll('details.sup-grupo')];
+      const grupos = gs.map(g => [g.querySelector('summary span').textContent, g.open]);
+      const filas = gs.flatMap(g => [...g.querySelectorAll('.sup-inst')].map(b => [...b.querySelectorAll('span')].map(x => x.textContent.trim())));
+      const clases = [...new Set([...document.querySelectorAll('.sup-inst')].map(b => b.dataset.org))];
+      return { titulo: document.getElementById('sup-t-quien').textContent, grupos, filas, clases, total: Number(document.querySelector('.sup-cifra b').textContent.replace(/,/g, '')) }; })()""")
     suma44=sum(int(f[1].replace(',','')) for f in t44['filas']) if t44 else -1
-    ok(t44 and t44['titulo']=='Por institución' and [f[0] for f in t44['filas']][0]=='Secretaría del Medio Ambiente (SEDEMA)' and len(t44['filas'])==8 and suma44==t44['total'] and pg44.get_attribute('#caja-sup-organizacion','hidden') is None,
-       'Supervisión de la Administración desglosa por institución —SEDEMA y las siete de fuera— y suman el total de la Ciudad: %s = %s' % (t44 and [(f[0],f[1]) for f in t44['filas']], t44 and t44['total']))
+    ok(t44 and t44['titulo']=='Quién plantó' and [g[0] for g in t44['grupos']][0]=='Gobierno de la Ciudad' and not any(g[1] for g in t44['grupos']) and 'Secretaría del Medio Ambiente (SEDEMA)' in [f[0] for f in t44['filas']] and len(t44['filas'])==8 and suma44==t44['total'] and pg44.get_attribute('#caja-sup-organizacion','hidden') is None,
+       'Supervisión de la Administración dice quién plantó, por grupo (cerrados de inicio) y por institución —SEDEMA y las siete de fuera—, y suman el total de la Ciudad: %s = %s' % (t44 and [(f[0],f[1]) for f in t44['filas']], t44 and t44['total']))
+    pg44.click('details.sup-grupo summary >> nth=0'); pg44.wait_for_timeout(300)
+    ok(pg44.evaluate("document.querySelector('details.sup-grupo').open"),'un grupo se despliega al tocarlo')
     izp44=next(f for f in t44['filas'] if f[0]=='Alcaldía Iztapalapa')
     pg44.click('#sup-filtros summary'); pg44.wait_for_timeout(150); pg44.select_option('#sup-organizacion','o-alc-09007'); pg44.wait_for_timeout(900)
     f44=[pg44.inner_text('.sup-cifra b >> nth=0'), pg44.locator('.sup-tabla-cabos tbody tr').count(), pg44.inner_text('#sup-filtros-texto'),
@@ -4802,10 +4803,10 @@ with sync_playwright() as p:
     def revision53(v):
         pg53.select_option('#jornada-revision', v); pg53.wait_for_timeout(500)
         return sorted(x.split('\n')[0] for x in pg53.eval_on_selector_all('#lista-jornadas .jornada','l=>l.map(x=>x.innerText)'))
-    r53={v: revision53(v) for v in ['revisar','cuadra','sinreporte','pendiente','lista']}
-    ok(r53['revisar']==['Parque de los Venados'] and r53['cuadra']==['Camellón Insurgentes'] and 'Parque Hundido, sección norte' in r53['sinreporte']
-       and r53['pendiente']==sorted(set(r53['revisar']+r53['cuadra']+r53['sinreporte'])) and not set(r53['lista']) & set(r53['pendiente']) and len(r53['lista'])+len(r53['pendiente'])==3,
-       '«Pendientes» deja las jornadas con puntos por revisar, las que no cuadran, las cerradas sin reporte, cualquiera de las tres o las que no tienen pendientes: %s' % r53)
+    r53={v: revision53(v) for v in ['revisar','cuadra','pendiente','lista']}
+    ok(r53['revisar']==['Parque de los Venados'] and r53['cuadra']==['Camellón Insurgentes'] and 'Parque Hundido, sección norte' in r53['lista']
+       and r53['pendiente']==sorted(set(r53['revisar']+r53['cuadra'])) and not set(r53['lista']) & set(r53['pendiente']) and len(r53['lista'])+len(r53['pendiente'])==3,
+       '«Pendientes» deja las jornadas con puntos por revisar, las que no cuadran, cualquiera de las dos o las que no tienen pendientes; el reporte no cuenta: %s' % r53)
     pg53.fill('#jornada-buscar','camellón'); pg53.wait_for_timeout(500)
     vr53=pg53.inner_text('#jornadas-vacio')
     pg53.click('#jornadas-vacio button[data-vacio=todas]'); pg53.wait_for_timeout(500)
@@ -5319,9 +5320,9 @@ with sync_playwright() as p:
     z59=pg59.evaluate("""() => ({ listas: [...document.querySelectorAll('#jornada-mas-filtros select')].filter(s => !s.closest('[hidden]')).map(s => document.querySelector('label[for=' + s.id + ']').textContent),
       resumen: document.getElementById('jornada-mas-filtros-texto').textContent, total: SRP.jornadas.lista.length, cerradas: SRP.jornadas.lista.filter(j => j.estatus === 'cerrada').length })""")
     ok('Reporte' not in z59['listas'] and 'Origen' not in z59['listas'] and 'reporte' not in z59['resumen'] and len(z59['listas'])<=5,'«Más filtros» de Jornadas lleva sólo listas: quién registró, programa, alcaldía e institución: %s' % z59['listas'])
-    pg59.select_option('#jornada-revision','sinreporte'); pg59.wait_for_timeout(2000)
-    r59=pg59.evaluate("[SRP.jornadas.lista.length, SRP.jornadas.lista.every(j => j.estatus === 'cerrada' && !j.dato.reporte_en), document.getElementById('jornada-fichas').textContent, document.getElementById('jornada-quitar').hidden]")
-    ok(0<r59[0]<z59['cerradas'] and r59[1] and 'sin reporte' in r59[2].lower() and not r59[3],'«Pendientes: sin reporte todavía» deja las jornadas cerradas que aún no tienen reporte, con su ficha y «Quitar filtros»: %s de %s' % (r59[0], z59['cerradas']))
+    pg59.select_option('#jornada-revision','pendiente'); pg59.wait_for_timeout(2000)
+    r59=pg59.evaluate("[SRP.jornadas.lista.length, document.getElementById('jornada-fichas').textContent, document.getElementById('jornada-quitar').hidden]")
+    ok(r59[0]<z59['total'] and 'pendiente' in r59[1].lower() and not r59[2],'«Pendientes» deja las jornadas con puntos por revisar o que no cuadran, con su ficha y «Quitar filtros»: %s de %s' % (r59[0], z59['total']))
     pg59.click('#jornada-fichas button[data-quitar=revision]'); pg59.wait_for_timeout(2000)
     ok(pg59.input_value('#jornada-revision')=='' and pg59.evaluate("SRP.jornadas.lista.length")==z59['total'],'la ficha quita el filtro con la ×')
     # Fotografías: la misma zona, con jornada, especie, programa y alcaldía
@@ -6217,7 +6218,7 @@ with sync_playwright() as p:
     al69 = pg69.evaluate("""([cabo, c2]) => { const P = SRP.ref.usuarioPorId, r = { cabo_id: cabo };
       const sedema = SRP.ref.usuarios.filter(u => u.activo && u.perfil === 'CABO' && u.organizacion_id === 'o-sedema').length;
       return [SRP.permisos.alcanza(P['u-coord-1'], r, P), SRP.permisos.alcanza(P[c2], r, P), SRP.permisos.alcanza(P['u-coord-alc'], r, P),
-        SRP.indicadores.cabosAsignados(P['u-coord-1']).includes(cabo), SRP.indicadores.cabosAsignados(P[c2]).includes(cabo), SRP.indicadores.cabosAsignados(P[c2]).length === sedema]; }""", [cc69[0], c2])
+        SRP.indicadores.cabosAsignados(P['u-coord-1']).includes(cabo), SRP.indicadores.cabosAsignados(P[c2]).includes(cabo), SRP.indicadores.cabosAsignados(P[c2]).length >= sedema]; }""", [cc69[0], c2])
     ok(al69 == [True, True, False, True, True, True], 'cada coordinación de la Secretaría ve lo del cabo nuevo y lo cuenta con todos los de su institución; una de otra institución, no: %s' % al69)
     # Una cuenta guardada con coordinadores, de antes de la 1.4, los pierde al abrir la base
     v69 = pg69.evaluate("""async () => { const u = Object.assign({}, SRP.ref.usuarioPorId['u-cabo-1'], { coordinadores_ids: ['u-coord-1'], coordinador_id: 'u-coord-1' });
@@ -6259,7 +6260,7 @@ with sync_playwright() as p:
     ok(nav70 == ['Nuevo registro', 'Jornadas', 'Registros', 'Mi avance'], 'el cabo tiene cuatro secciones; Reportes no es una de ellas: %s' % nav70)
     pg70.evaluate("SRP.app.mostrarVista('jornadas')"); pg70.wait_for_timeout(1000)
     t70 = pg70.evaluate("[...document.querySelectorAll('#lista-jornadas .jornada')].map(l => [l.querySelector('.jornada-sitio').textContent, (l.querySelector('.insignia-reporte') || {}).textContent || ''])")
-    ok(t70 == [['Reporte en ficha', 'Sin reporte todavía']], 'la tarjeta de la jornada cerrada dice que aún no tiene reporte: %s' % t70)
+    ok(t70 == [['Reporte en ficha', '']], 'la tarjeta de la jornada cerrada no pide reporte: %s' % t70)
     pg70.click('#lista-jornadas .jornada button'); pg70.wait_for_timeout(1200)
     b70 = pg70.evaluate("(() => { const b = document.getElementById('btn-jornada-reporte'); return [b.hidden, b.textContent.trim()]; })()")
     pg70.click('#btn-jornada-reporte'); pg70.wait_for_timeout(600)
@@ -6271,9 +6272,6 @@ with sync_playwright() as p:
     ok(d70.value.suggested_filename.endswith('.pdf') and pg70.is_visible('#vista-jornadas') and pg70.is_visible('#jornada-detalle'), 'el PDF se entrega y se sigue en la ficha de la jornada: %s' % d70.value.suggested_filename)
     pg70.click('#btn-jornada-volver'); pg70.wait_for_timeout(900)
     ok('Reporte: hoy' in pg70.inner_text('#lista-jornadas .insignia-reporte'), 'al volver a la lista, la tarjeta dice «Reporte: hoy» y la hora: %s' % pg70.inner_text('#lista-jornadas .insignia-reporte'))
-    pg70.select_option('#jornada-revision', 'sinreporte'); pg70.wait_for_timeout(800)
-    sg70 = pg70.evaluate("SRP.jornadas.lista.length"); pg70.select_option('#jornada-revision', ''); pg70.wait_for_timeout(800)
-    ok(sg70 == 0 and pg70.evaluate("SRP.jornadas.lista.map(j => j.id)") == ['j70-a'], 'con el reporte generado, la jornada sale de «Sin reporte todavía»')
     # Las fotografías del cabo: desde «Mi avance», sólo las suyas, con descarga
     pg70.evaluate("SRP.app.mostrarVista('supervision')"); pg70.wait_for_timeout(1200)
     abrir_sup(pg70)
@@ -6948,7 +6946,7 @@ with sync_playwright() as p:
     comp83 = pg83.is_visible('#dlg-completa')
     pg83.click('#btn-completa-cerrar'); pg83.wait_for_timeout(1800)
     c83 = pg83.evaluate("async id => { const j = await SRP.almacen.uno('jornadas', id); return [j.estatus, SRP.app.vista, !!document.querySelector('dialog[open]'), !document.getElementById('jornada-detalle').hidden, document.getElementById('aviso').textContent]; }", j83)
-    ok(comp83 and c83[:4] == ['cerrada', 'jornadas', False, True] and 'cerrada' in c83[4] and 'Siguiente:' in c83[4],
+    ok(comp83 and c83[:4] == ['cerrada', 'jornadas', False, True] and 'cerrada' in c83[4] and 'Todo listo' in c83[4],
        'desde «Jornada completa», «Cerrar jornada» cierra sin otra ventana y lleva a la ficha, que dice qué sigue: %s' % c83)
     # La Administración global no registra árboles nuevos, pero sí los corrige: «Editar» abre el formulario
     pg83.evaluate("SRP.sesion.cerrar(); SRP.app.mostrarAcceso()"); pg83.wait_for_timeout(400)

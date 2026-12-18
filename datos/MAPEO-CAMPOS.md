@@ -242,7 +242,7 @@ Almacén `jornadas`. Lo que ya vive en los registros
 | Hora de finalización | `hora` | Sí, para generar el reporte | Persona | Hora de finalización, `HH:MM` del selector de hora; el PDF le agrega «h». Sin ella no sale la vista previa del reporte; las jornadas anteriores pueden no tenerla |
 | Árboles que se van a plantar | `arboles_previstos` | Sí | Persona | Árboles que se van a plantar, escrito al iniciar la jornada; Jornadas y el reporte comparan los registrados contra los previstos |
 | «Está bien» en un punto con aviso (ficha de la jornada) | `puntos_revisados` | Sí | Persona | Puntos con aviso que alguien marcó «Está bien» en **Jornadas**; lista de `plantaciones.id` |
-| «Sin reporte todavía» o «Reporte:» con su fecha y hora (tarjeta); filtro «Reporte» | `reporte_en` | No | Sistema | Cuándo se generó el reporte de la jornada; nulo si no se ha generado |
+| «Reporte:» con su fecha y hora (tarjeta), cuando se generó | `reporte_en` | No | Sistema | Cuándo se generó el reporte de la jornada; nulo si no se ha generado |
 | No se muestra | `carga_id` | No | Sistema | Lote de carga masiva que creó la jornada; nulo en las jornadas iniciadas en campo |
 | No se muestra | `editado_por_id` | No | Sesión | Quién la cambió por última vez; vacío hasta la primera edición |
 | No se muestra | `fecha_ultima_edicion` | No | Sistema | Vacío hasta la primera edición |

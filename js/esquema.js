@@ -1364,7 +1364,7 @@ SRP.ESQUEMA = {
     true,
     null,
     null,
-    "Jornadas: tarjeta «Reporte: fecha y hora» o «Sin reporte todavía», y filtro «Reporte»"
+    "Jornadas: tarjeta «Reporte: fecha y hora» cuando se generó"
    ],
    [
     "carga_id",

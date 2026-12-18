@@ -39,7 +39,7 @@ SRP.zonaFiltros = {
     },
 
     // ¿Ve más de una institución quien entró? Sólo entonces hay filtro de institución
-    conInstituciones() { return !!this.o.org && SRP.permisos.de(SRP.sesion.usuario).alcance === 'todos'; },
+    conInstituciones() { return !!this.o.org && SRP.permisos.alcanceVista(SRP.sesion.usuario) === 'todos'; },
     visible(l) { return !l.ver || l.ver(); },
 
     montar() {

@@ -108,7 +108,7 @@ SRP.registros = {
 
   async preparar() {
     const u = SRP.sesion.usuario;
-    const alcance = SRP.permisos.de(u).alcance;
+    const alcance = SRP.permisos.alcanceVista(u);
     this.el('titulo-registros').textContent =
       alcance === 'propios' ? 'Mis registros' : alcance === 'institucion' ? 'Registros de mi institución' : 'Todos los registros';
     // Nombre de la jornada de cada registro, para la tarjeta
@@ -119,7 +119,7 @@ SRP.registros = {
     // Si su jornada es compartida, para el filtro «Tipo de jornada»
     this.compartidaPorJornada = Object.fromEntries(jornadas.map(j => [j.id, SRP.jornadas.siCompartida(j)]));
     const todos = await SRP.almacen.porIndice('plantaciones', 'estatus', 'activo');
-    this.visibles = todos.filter(r => SRP.permisos.alcanza(u, r, SRP.ref.usuarioPorId))
+    this.visibles = todos.filter(r => SRP.permisos.ve(u, r, SRP.ref.usuarioPorId))
       .sort((a, b) => b.fecha_plantacion.localeCompare(a.fecha_plantacion) || b.fecha_registro.localeCompare(a.fecha_registro));
 
     // «Quién registró» sólo para perfiles que ven a más de una persona
@@ -159,7 +159,7 @@ SRP.registros = {
   },
 
   llenarListas() {
-    const f = this.filtro, ver = SRP.permisos.de(SRP.sesion.usuario).alcance === 'todos';
+    const f = this.filtro, ver = SRP.permisos.alcanceVista(SRP.sesion.usuario) === 'todos';
     const valores = Object.assign({}, this.VALORES);
     if (!ver) { delete valores.organizacion; f.organizacion = ''; }
     const fac = SRP.util.facetas(this.visibles, (r, ex) => this.cumpleListas(r, ex), valores);
@@ -353,6 +353,7 @@ SRP.registros = {
         '<span class="registro-lugar">' + SRP.ICONOS.svg('ubicacion', 'chico') + '<span>' +
         (r.jornada_id && this.jornadasPorId && this.jornadasPorId[r.jornada_id] ? '<b class="registro-jornada">' + esc(this.jornadasPorId[r.jornada_id]) + '</b> · ' : '') +
         esc(SRP.ref.alcaldia(r.alcaldia)) + (r.colonia ? ', ' + esc(r.colonia) : '') + '</span></span>' +
+        (SRP.permisos.alcanceVista(u) === 'todos' ? SRP.ref.insigniaInstitucion(this.orgDe(r)) : '') +
         '</div><div class="registro-acciones">' + menu + '</div></li>';
     }).join('');
     const n = this.filtrados.length;
@@ -361,9 +362,24 @@ SRP.registros = {
     this.el('registros-total').textContent = SRP.remoto.total(n === 0 ? ''
       : 'Total: ' + n.toLocaleString('es-MX') + (n === 1 ? ' registro' : ' registros'));
     this.pintarVacio(n === 0, propios, u);
+    this.pintarInstituciones(u);
     SRP.util.pintarPaginador(this.el('registros-paginas'), info, 'registro', 'registros', (p) => {
       this.pagina = p; this.pintar(); SRP.util.subirA(this.el('registros-total'));
     });
+  },
+
+  /* Cuántos de cada institución hay en lo filtrado: una barra de proporción y la lista, para quien ve más de una.
+     Los anchos van como atributo del SVG: la página no admite estilos escritos en el elemento */
+  pintarInstituciones(u) {
+    const caja = this.el('registros-instituciones'), n = this.filtrados.length, cuenta = new Map();
+    if (SRP.permisos.alcanceVista(u) === 'todos') this.filtrados.forEach(r => { const o = this.orgDe(r) || SRP.CONFIG.ORGANIZACION_SEDEMA; cuenta.set(o, (cuenta.get(o) || 0) + 1); });
+    caja.hidden = cuenta.size < 2;
+    if (caja.hidden) { caja.innerHTML = ''; return; }
+    const esc = SRP.util.escapar, lista = [...cuenta].sort((a, b) => b[1] - a[1]), pct = SRP.reportes.porcentajes(lista.map(x => x[1]), n);
+    let x = 0;
+    const tramos = lista.map(([o, c]) => { const w = c * 1000 / n, t = '<rect data-clase="' + SRP.ref.claseInstitucion(o) + '" x="' + x.toFixed(2) + '" width="' + w.toFixed(2) + '" height="10"/>'; x += w; return t; });
+    caja.innerHTML = '<svg class="inst-barra" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">' + tramos.join('') + '</svg>' +
+      '<ul class="inst-leyenda">' + lista.map(([o, c], i) => '<li data-clase="' + SRP.ref.claseInstitucion(o) + '">' + esc(SRP.ref.cortoInstitucion(o)) + ' <b>' + c.toLocaleString('es-MX') + '</b> (' + pct[i] + ' %)</li>').join('') + '</ul>';
   },
 
   htmlFecha(r, variosAutores) {

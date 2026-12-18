@@ -152,8 +152,8 @@ function textoUsosCuenta(u: UsosCuenta | undefined): string {
 }
 
 function cuentasVisiblesSql(u: Usuario, p: Parametros): string {
-  const alcance = capacidadesDe(u).alcance;
-  if (alcance === "todos") return "true";
+  const { alcance, consulta } = capacidadesDe(u);
+  if (alcance === "todos" || consulta === "todos") return "true";
   if (alcance === "ninguno") return `x.id = ${p.agregar(u.id)}::uuid`;
   // Cada valor entra como parámetro sólo si se usa: uno sin usar no tiene tipo y la consulta no corre
   const propias = alcance === "institucion" ? `x.organizacion_id = ${p.agregar(u.organizacion_id)}` : `x.id = ${p.agregar(u.id)}::uuid`;

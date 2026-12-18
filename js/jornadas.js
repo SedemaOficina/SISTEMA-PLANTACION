@@ -30,7 +30,7 @@ SRP.jornadas = {
      ven todas. */
   filtro: { texto: '', revision: '', dia: '', desde: '', hasta: '', cabo: '', compartida: '', programa: '', alcaldia: '', organizacion: '' },
   // «Pendientes»: lo que le falta a cada jornada. El reporte es de una jornada cerrada con árboles
-  REVISION: { pendiente: 'Con algo por atender', revisar: 'Con puntos por revisar', cuadra: 'No cuadran con lo previsto', sinreporte: 'Sin reporte todavía', lista: 'Sin pendientes' },
+  REVISION: { pendiente: 'Con algo por atender', revisar: 'Con puntos por revisar', cuadra: 'No cuadran con lo previsto', lista: 'Sin pendientes' },
   diaAbierto: false,
   periodoAbierto: false,
   lista: [],            // jornadas de lo filtrado
@@ -207,12 +207,12 @@ SRP.jornadas = {
      día y cabo. */
   async jornadasAlcance() {
     const u = SRP.sesion.usuario;
-    const todas = (await SRP.almacen.todos('jornadas')).filter(j => SRP.permisos.alcanza(u, j, SRP.ref.usuarioPorId));
+    const todas = (await SRP.almacen.todos('jornadas')).filter(j => SRP.permisos.ve(u, j, SRP.ref.usuarioPorId));
     const activos = await SRP.almacen.porIndice('plantaciones', 'estatus', 'activo');
     /* Los árboles del alcance y, en las jornadas en que quien entró está en un relevo, todos los de la
        jornada: quien sigue la jornada de otro cabo necesita ver lo que ya se plantó (no por eso los edita) */
     const deRelevo = new Set(todas.filter(j => j.cabo_id !== u.id && SRP.permisos.personasDe(j).includes(u.id)).map(j => j.id));
-    const regs = activos.filter(r => SRP.permisos.alcanza(u, r, SRP.ref.usuarioPorId) || deRelevo.has(r.jornada_id));
+    const regs = activos.filter(r => SRP.permisos.ve(u, r, SRP.ref.usuarioPorId) || deRelevo.has(r.jornada_id));
     const porJornada = {};
     regs.forEach(r => { (porJornada[r.jornada_id] = porJornada[r.jornada_id] || []).push(r); });
     const salida = todas.map(d => ({
@@ -339,16 +339,16 @@ SRP.jornadas = {
     return { tono: 'err', texto: (reg < meta ? 'Faltan ' + (meta - reg) : 'Sobran ' + (reg - meta)) + ' · ' + reg + ' de ' + meta };
   },
 
-  /* PASOS DE LA JORNADA. El flujo es lineal —registrar, cerrar, revisar, reporte— y aquí se
+  /* PASOS DE LA JORNADA. El flujo es lineal —registrar, cerrar, revisar— y aquí se
      calcula en qué paso va una jornada y qué sigue. Lo usan la tira del panel de Nuevo registro y
      la de la ficha, para que ambas digan lo mismo. `j` trae sus registros (la vista de la lista o
      { registros }); `guardada` es la jornada tal como está en la base. Un paso está hecho cuando:
        registrar: hay árboles y, abierta, ya se alcanzó la meta (cerrada, se dejó de registrar);
        cerrar: la jornada está cerrada;
-       revisar: cerrada y sin puntos por revisar;
-       reporte: cerrada y con reporte generado.
+       revisar: cerrada y sin puntos por revisar.
+     El reporte no es un paso: se genera sólo cuando alguien lo pide.
      El paso actual es el primero que falta; sin ninguno, la jornada está completa. */
-  PASOS: [['registrar', 'Registrar'], ['cerrar', 'Cerrar'], ['revisar', 'Revisar'], ['reporte', 'Reporte']],
+  PASOS: [['registrar', 'Registrar'], ['cerrar', 'Cerrar'], ['revisar', 'Revisar']],
 
   pasos(j, guardada) {
     const c = guardada || j.dato || j;
@@ -359,8 +359,7 @@ SRP.jornadas = {
     const hecho = {
       registrar: n > 0 && (!abierta || meta === null || n >= meta),
       cerrar: !abierta,
-      revisar: !abierta && pend === 0,
-      reporte: !abierta && !!c.reporte_en
+      revisar: !abierta && pend === 0
     };
     const actual = (this.PASOS.find(([k]) => !hecho[k]) || ['completa'])[0];
     return { hecho, actual, n, meta, pend, abierta, reporte_en: c.reporte_en || null };
@@ -396,11 +395,10 @@ SRP.jornadas = {
       }
     } else if (p.actual === 'cerrar') { que = 'cerrar la jornada'; cola = ' (' + (p.meta !== null ? p.n + ' de ' + p.meta + ' árboles' : arboles(p.n)) + ')'; }
     else if (p.actual === 'revisar') { que = 'revisar ' + (p.pend === 1 ? '1 punto marcado' : p.pend + ' puntos marcados'); tono = 'rev'; }
-    else if (p.actual === 'reporte') que = 'generar el reporte';
     else {
       // «Todo listo», no «Jornada completa»: eso es la ventana de cuando se llega a lo previsto, y aquí
       // puede faltar algún árbol (4 de 5) con todos los pasos hechos
-      const t = 'Todo listo: reporte generado ' + SRP.envio.cuando(p.reporte_en) + '.';
+      const t = p.reporte_en ? 'Todo listo: reporte generado ' + SRP.envio.cuando(p.reporte_en) + '.' : 'Todo listo. El reporte es opcional.';
       return { html: SRP.ICONOS.svg('palomita', 'chico') + '<span>' + SRP.util.escapar(t) + '</span>', texto: t, tono: 'ok' };
     }
     const texto = 'Siguiente: ' + que + cola + '.';
@@ -527,9 +525,7 @@ SRP.jornadas = {
     const meta = this.previstosDe(g || j);
     const cerrada = (g || j).estatus === 'cerrada';
     const cuadra = cerrada && meta !== null && Number.isInteger(meta) && j.registros.length !== meta;
-    // Sin reporte: cerrada, con árboles y sin su reporte generado
-    const sinreporte = cerrada && j.registros.length > 0 && !(g || {}).reporte_en;
-    return { revisar, cuadra, sinreporte };
+    return { revisar, cuadra };
   },
 
   cumpleRevision(j, r) {
@@ -537,9 +533,8 @@ SRP.jornadas = {
     const p = this.pendientesDe(j);
     if (r === 'revisar') return p.revisar;
     if (r === 'cuadra') return p.cuadra;
-    if (r === 'sinreporte') return p.sinreporte;
-    if (r === 'pendiente') return p.revisar || p.cuadra || p.sinreporte;
-    if (r === 'lista') return !p.revisar && !p.cuadra && !p.sinreporte;
+    if (r === 'pendiente') return p.revisar || p.cuadra;
+    if (r === 'lista') return !p.revisar && !p.cuadra;
     return true;
   },
 
@@ -549,7 +544,7 @@ SRP.jornadas = {
 
   /* Alcaldía, para todos; institución, sólo para quien ve más de una. Las listas traen sólo lo que hay en las jornadas que se ven. */
   llenarListas() {
-    const f = this.filtro, ver = SRP.permisos.de(SRP.sesion.usuario).alcance === 'todos';
+    const f = this.filtro, ver = SRP.permisos.alcanceVista(SRP.sesion.usuario) === 'todos';
     const valores = { cabo: j => j.personas || [j.cabo_id], compartida: j => this.siCompartida(j.dato), programa: j => j.dato && j.dato.programa_id, alcaldia: j => this.alcaldiasFiltro(j), organizacion: j => this.orgDe(j) };
     if (!ver) { delete valores.organizacion; f.organizacion = ''; }
     const fac = SRP.util.facetas(this._todas, (j, ex) => this.cumpleListas(j, ex), valores);
@@ -617,6 +612,7 @@ SRP.jornadas = {
     SRP.util.pintarOrden(this.el('jornadas-orden'), 'jornadas', async () => { this.pagina = 1; await this.pintarLista(); });
     const u = SRP.sesion.usuario;
     const variosAutores = SRP.permisos.de(u).alcance !== 'propios';
+    const verInstituciones = SRP.permisos.alcanceVista(u) === 'todos';
     const esc = SRP.util.escapar;
     const html = [];
     const arbolesTotal = this.lista.reduce((s, j) => s + j.registros.length, 0);
@@ -660,13 +656,13 @@ SRP.jornadas = {
       if (porRevisar) marcas.push(marca('rev', 'info', porRevisar + ' por revisar'));
       if (!abierta && meta !== null && n !== meta) marcas.push(marca('err', 'cerrar', n < meta ? (meta - n === 1 ? 'Faltó 1' : 'Faltaron ' + (meta - n)) + ' de lo previsto' : (n - meta) + ' más de lo previsto'));
       if (sustituciones) marcas.push(marca('sust', 'intercambio', sustituciones + (sustituciones === 1 ? ' sustitución' : ' sustituciones')));
-      if (!abierta && n && !generado) marcas.push(marca('rev', 'reportes', 'Sin reporte todavía', 'insignia-reporte'));
       // Orden de la tarjeta: nombre → cuándo → cuánto → estado → dónde → programa y quién → lo que falta atender
       html.push('<li class="jornada" data-clave="' + esc(j.clave) + '"' + (asignada ? ' data-asignada="' + asignada.tipo + '"' : '') + '><button type="button" class="jornada-boton" aria-label="' +
         (asignada ? esc(asignada.texto) + '. ' : '') + 'Revisar la jornada ' +
-        esc(this.nombreSitio(j)) + ' del ' + esc(SRP.util.formatearFecha(j.fecha)) + ', ' + (abierta ? 'abierta' : esc(this.textoCierre(guardada, true))) + ', ' + n + (n === 1 ? ' árbol' : ' árboles') + (sustituciones ? ', ' + sustituciones + (sustituciones === 1 ? ' sustitución' : ' sustituciones') : '') + ', ' + esc(est.texto) + '">' +
+        esc(this.nombreSitio(j)) + ' del ' + esc(SRP.util.formatearFecha(j.fecha)) + (verInstituciones ? ', ' + esc(SRP.ref.nombreOrganizacion(this.orgDe(j))) : '') + ', ' + (abierta ? 'abierta' : esc(this.textoCierre(guardada, true))) + ', ' + n + (n === 1 ? ' árbol' : ' árboles') + (sustituciones ? ', ' + sustituciones + (sustituciones === 1 ? ' sustitución' : ' sustituciones') : '') + ', ' + esc(est.texto) + '">' +
         (asignada ? '<span class="insignia-asignada">' + SRP.ICONOS.svg(asignada.icono, 'chico') + '<span>' + esc(asignada.texto) + '</span></span>' : '') +
         '<span class="jornada-cab"><span class="jornada-titulo-caja"><span class="jornada-sitio">' + esc(this.nombreSitio(j)) + '</span>' +
+        (verInstituciones ? SRP.ref.insigniaInstitucion(this.orgDe(j)) : '') +
         '<span class="jornada-dia">' + (cuando ? '<b>' + cuando + '</b> · ' : '') + '<span class="jornada-fecha">' + esc(fecha) + '</span>' +
         (j.total > 1 ? ' <span class="jornada-ndn">Jornada ' + j.n + ' de ' + j.total + '</span>' : '') + '</span></span>' + this.miniatura(j, avisos, (guardada && guardada.puntos_revisados) || []) + '</span>' +
         '<span class="jornada-avance"><span class="jornada-avance-cifra"><b>' + n + '</b>' + (meta === null ? (n === 1 ? ' árbol' : ' árboles') + ' · sin cantidad prevista' : ' de ' + meta + (meta === 1 ? ' árbol' : ' árboles')) +
@@ -698,7 +694,7 @@ SRP.jornadas = {
     vacio.hidden = n > 0;
     // Estado vacío con salida
     const filtrado = f.texto || f.revision || f.dia || f.desde || f.hasta || f.cabo || f.compartida || f.programa || f.alcaldia || f.organizacion;
-    const REVISION = { pendiente: 'con algo por atender', revisar: 'con puntos por revisar', cuadra: 'que no cuadren con lo previsto', sinreporte: 'sin reporte', lista: 'sin pendientes' };
+    const REVISION = { pendiente: 'con algo por atender', revisar: 'con puntos por revisar', cuadra: 'que no cuadren con lo previsto', lista: 'sin pendientes' };
     const puedeRegistrar = SRP.permisos.de(u).registrar;
     if (!n) vacio.innerHTML = filtrado
       ? SRP.util.htmlVacio('jornadas', f.texto ? 'Ninguna jornada coincide con «' + f.texto + '»' + (f.dia || f.desde || f.hasta || f.cabo || f.revision ? ' con estos filtros.' : '.')
@@ -886,8 +882,8 @@ SRP.jornadas = {
        hay por revisar, que una jornada cerrada está vacía, que todo está listo, o que lo que sigue lo hace
        otra persona. Quien puede hacerlo ya tiene el paso marcado y su botón */
     const puede = p.actual === 'registrar' ? propia : puedeJornada;
-    const repite = puede && (p.actual === 'cerrar' || p.actual === 'reporte' || (p.actual === 'registrar' && p.abierta));
-    const ajeno = !puede && ['cerrar', 'revisar', 'reporte'].includes(p.actual);
+    const repite = puede && (p.actual === 'cerrar' || (p.actual === 'registrar' && p.abierta));
+    const ajeno = !puede && ['cerrar', 'revisar'].includes(p.actual);
     linea.hidden = repite;
     linea.innerHTML = ajeno ? s.html.replace(/\.<\/span>$/, ' (lo hace el cabo).</span>') : s.html;
     const I = n => SRP.ICONOS.svg(n, 'medio');
@@ -898,14 +894,15 @@ SRP.jornadas = {
     falt.className = 'btn ' + (p.actual === 'registrar' ? 'btn-primario' : 'btn-secundario');
     // Etiquetas cortas: la barra lleva dos botones y no debe partirlos en dos renglones desde 360 px
     falt.innerHTML = I('mas') + '<span>Registrar árbol</span>';
-    // El reporte es de una jornada cerrada con árboles; mientras haya puntos por revisar, cede
-    // su lugar a «Revisar puntos». Un solo estado: siempre «Generar reporte», aunque ya se haya
-    // generado; si ya hay reporte, lo dice el paso «Reporte» con su palomita
+    // El reporte es de una jornada cerrada con árboles y se genera sólo cuando alguien lo pide; mientras
+    // haya puntos por revisar, cede su lugar a «Revisar puntos». Un solo estado: siempre «Generar reporte»,
+    // aunque ya se haya generado; si ya hay reporte, lo dice la línea «Todo listo»
     const rep = this.el('btn-jornada-reporte');
     // Quien no puede modificar la jornada no genera el reporte: descarga el que ya existe
     const generado = !!(guardada || j.dato || {}).reporte_en;
     rep.hidden = p.abierta || !p.n || (puedeJornada ? p.actual === 'revisar' : !generado);
-    rep.className = 'btn btn-primario';
+    // El reporte es opcional: no es el paso que sigue, así que no lleva el botón principal
+    rep.className = 'btn btn-secundario';
     rep.innerHTML = puedeJornada ? I('reportes') + '<span>Generar reporte</span>' : I('descargar') + '<span>Descargar reporte</span>';
     const sig = this.el('btn-jornada-siguiente');
     const cerrar = p.actual === 'cerrar' && puedeJornada;

@@ -111,6 +111,32 @@ SRP.ref = {
   organizacionDe(usuario) { return usuario ? this.catalogoPorId[usuario.organizacion_id] || null : null; },
   esSedema(organizacionId) { return organizacionId === SRP.CONFIG.ORGANIZACION_SEDEMA; },
   // Las alcaldías se guardan sin la palabra, que la da su tipo: «Alcaldía Iztapalapa» en todo lo demás
+  /* Para el color de su etiqueta y para agruparlas: la Secretaría, el resto del Gobierno (con las alcaldías), las
+     empresas y las organizaciones civiles. El nombre va siempre escrito: el color no va solo */
+  claseInstitucion(id) {
+    if (this.esSedema(id)) return 'sedema';
+    const tipo = (this.catalogoPorId[id] || {}).tipo_organizacion;
+    return tipo === 'Empresa privada' ? 'empresa' : tipo === 'Organización civil' ? 'civil' : tipo === 'Gobierno de la CDMX' || tipo === 'Alcaldía' ? 'gobierno' : 'otra';
+  },
+  // Corto para una etiqueta: las siglas si el nombre las trae entre paréntesis
+  cortoInstitucion(id) { const n = this.nombreOrganizacion(id), m = /\(([^()]+)\)\s*$/.exec(n); return m ? m[1] : n; },
+  insigniaInstitucion(id) {
+    return id ? '<span class="insignia-inst" data-clase="' + this.claseInstitucion(id) + '">' + SRP.util.escapar(this.cortoInstitucion(id)) + '</span>' : '';
+  },
+
+  /* Para el color de su etiqueta y para agruparlas: la Secretaría, el resto del Gobierno (con las alcaldías), las
+     empresas y las organizaciones civiles. El nombre va siempre escrito: el color no va solo */
+  claseInstitucion(id) {
+    if (this.esSedema(id)) return 'sedema';
+    const tipo = (this.catalogoPorId[id] || {}).tipo_organizacion;
+    return tipo === 'Empresa privada' ? 'empresa' : tipo === 'Organización civil' ? 'civil' : tipo === 'Gobierno de la CDMX' || tipo === 'Alcaldía' ? 'gobierno' : 'otra';
+  },
+  // Corto para una etiqueta: las siglas si el nombre las trae entre paréntesis
+  cortoInstitucion(id) { const n = this.nombreOrganizacion(id), m = /\(([^()]+)\)\s*$/.exec(n); return m ? m[1] : n; },
+  insigniaInstitucion(id) {
+    return id ? '<span class="insignia-inst" data-clase="' + this.claseInstitucion(id) + '">' + SRP.util.escapar(this.cortoInstitucion(id)) + '</span>' : '';
+  },
+
   nombreOrganizacion(id) {
     const o = this.catalogoPorId[id];
     if (!o) return 'Sin institución';

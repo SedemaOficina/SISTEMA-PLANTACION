@@ -9,7 +9,7 @@
    - «Quién registró» es quien capturó cada árbol: en una jornada con relevo, cada cabo cuenta los
      suyos. Las jornadas, la meta y los pendientes son del titular.
    - Semana de lunes a domingo; mes y año de calendario; o un rango de fechas.
-   - Cada quien ve su alcance: el cabo lo suyo, la coordinación lo de su institución, la
+   - Cada quien ve su alcance: el cabo lo suyo, la coordinación lo de su institución (la de la Secretaría consulta todo), la
      administración todo. Se calcula sobre lo que hay en este dispositivo.
    - Lo que plantan las alcaldías, PAOT, SOBSE y las empresas suma a las cifras de la Ciudad, y se
      desglosa por institución; el filtro de institución deja sólo la elegida.
@@ -74,7 +74,7 @@ SRP.indicadores = {
      que la bitácora dice de ediciones. Una sola lectura: el cálculo de después es puro. */
   async cargar() {
     const u = SRP.sesion.usuario;
-    const alcanza = r => SRP.permisos.alcanza(u, r, SRP.ref.usuarioPorId);
+    const alcanza = r => SRP.permisos.ve(u, r, SRP.ref.usuarioPorId);
     const jornadas = await SRP.jornadas.jornadasAlcance();
     const eliminados = (await SRP.almacen.porIndice('plantaciones', 'estatus', 'eliminado')).filter(alcanza);
     // Los árboles del alcance ya están en las jornadas y en los eliminados: no se vuelven a leer
@@ -90,7 +90,7 @@ SRP.indicadores = {
 
   // Los cabos de quien entra: el propio cabo; los de su institución; todos los activos para quien ve la Ciudad
   cabosAsignados(u) {
-    const alcance = SRP.permisos.de(u).alcance;
+    const alcance = SRP.permisos.alcanceVista(u);
     if (alcance === 'propios') return [u.id];
     const cabos = SRP.ref.usuarios.filter(x => x.activo && x.perfil === 'CABO');
     return (alcance === 'institucion' ? cabos.filter(x => x.organizacion_id === u.organizacion_id) : cabos).map(x => x.id);
@@ -222,8 +222,6 @@ SRP.indicadores = {
     const eliminados = datos.eliminados.filter(r => this.contiene(periodo, this.dia(r.fecha_ultima_edicion)) && pasaArbol(r));
     const ediciones = datos.ediciones.filter(e => this.contiene(periodo, this.dia(e.fecha)) && pasaArbol(e.arbol));
 
-    // Una jornada de carga masiva no tiene reporte de campo que generar: no se pide
-    const faltaReporte = j => !(j.dato && (j.dato.reporte_en || j.dato.carga_id));
     // Por cabo: todos los de su alcance, también los que no trabajaron (así se ve quién falta)
     // Con institución elegida, sólo sus cabos
     const orgCabo = id => (SRP.ref.usuarioPorId[id] || {}).organizacion_id || SRP.CONFIG.ORGANIZACION_SEDEMA;
@@ -231,6 +229,8 @@ SRP.indicadores = {
     const cabosOrg = datos.cabos.filter(deLaOrg);
     const idsCabos = [...new Set(cabosOrg.concat(delPeriodo.map(quien)))].filter(id => !filtros.cabo || id === filtros.cabo);
     const abiertasViejas = datos.jornadas.filter(j => j.estatus === 'abierta' && j.fecha < hoy && pasa(j));
+    // Lo que se le pide hacer a quien mira: la Coordinación que consulta lo de otras instituciones no puede atenderlo
+    const leToca = j => !datos.usuario || SRP.permisos.de(datos.usuario).consulta !== 'todos' || SRP.permisos.alcanza(datos.usuario, j.dato || j, SRP.ref.usuarioPorId);
     const porCabo = idsCabos.map(id => {
       const js = cerradas.filter(j => quien(j) === id);
       const jm = js.filter(j => SRP.jornadas.previstosDe(j) !== null);
@@ -246,22 +246,19 @@ SRP.indicadores = {
         ultima: js.concat([...donde]).map(j => j.fecha).sort().pop() || null,
         abiertasViejas: abiertasViejas.filter(j => quien(j) === id).length,
         sinRevisar: js.reduce((s, j) => s + pendientes(j), 0),
-        sinReporte: js.filter(faltaReporte).length,
         eliminados: eliminados.filter(r => quien(r) === id).length,
         editados: ediciones.filter(e => quien(e.arbol) === id).length
       };
     }).sort((a, b) => b.arboles - a.arboles || a.nombre.localeCompare(b.nombre, 'es'));
 
     // Qué atender: lo que alguien tiene que hacer, con las jornadas a las que lleva
-    const sinRevisar = cerradas.filter(j => pendientes(j) > 0);
-    const sinReporte = cerradas.filter(faltaReporte);
+    const sinRevisar = cerradas.filter(j => pendientes(j) > 0 && leToca(j));
+    const porAbrir = abiertasViejas.filter(leToca);
     const atender = [
-      { tipo: 'abiertas', n: abiertasViejas.length, ids: abiertasViejas.map(j => j.id),
-        texto: abiertasViejas.length === 1 ? '1 jornada de un día anterior sigue abierta' : abiertasViejas.length + ' jornadas de días anteriores siguen abiertas' },
+      { tipo: 'abiertas', n: porAbrir.length, ids: porAbrir.map(j => j.id),
+        texto: porAbrir.length === 1 ? '1 jornada de un día anterior sigue abierta' : porAbrir.length + ' jornadas de días anteriores siguen abiertas' },
       { tipo: 'revisar', n: sinRevisar.length, ids: sinRevisar.map(j => j.id),
-        texto: sinRevisar.length === 1 ? '1 jornada cerrada tiene puntos sin revisar' : sinRevisar.length + ' jornadas cerradas tienen puntos sin revisar' },
-      { tipo: 'reporte', n: sinReporte.length, ids: sinReporte.map(j => j.id),
-        texto: sinReporte.length === 1 ? '1 jornada cerrada no tiene reporte' : sinReporte.length + ' jornadas cerradas no tienen reporte' }
+        texto: sinRevisar.length === 1 ? '1 jornada cerrada tiene puntos sin revisar' : sinRevisar.length + ' jornadas cerradas tienen puntos sin revisar' }
     ].filter(a => a.n > 0);
 
     return {
@@ -304,7 +301,7 @@ SRP.indicadores = {
           calle: r.calle_estado === 'ok' ? r.calle : SRP.calles.textoCelda(r), entreCalles: r.calle_estado === 'ok' ? SRP.calles.entre(r) : '', redVial: SRP.calles.textoRedCorta(r),
           atiende: r.calle_estado === 'ok' ? r.calle_atiende || 'Por confirmar' : '', uga: r.uga || '', lat: r.lat, lng: r.lng, origen: SRP.mapa.textoOrigen(r.punto_origen),
           precision: r.punto_origen === 'gps' && r.gps_precision_m != null ? Math.round(r.gps_precision_m) : '', foto: r.foto_id || r.foto_base64 ? 'Sí' : 'No',
-          reporte: j.dato && j.dato.reporte_en ? 'Generado' : 'Pendiente', sustituto: r.sustituye_id ? 'Sí' : 'No', motivo: SRP.ref.motivoSustitucion(r),
+          reporte: j.dato && j.dato.reporte_en ? 'Generado' : 'Sin generar', sustituto: r.sustituye_id ? 'Sí' : 'No', motivo: SRP.ref.motivoSustitucion(r),
           solicitante: SRP.solicitud.es(j.dato) ? SRP.solicitud.solicitanteCompleto(j.dato) : '', solicitudDescripcion: SRP.solicitud.es(j.dato) ? j.dato.solicitud_descripcion || '' : '' };
       })
     };

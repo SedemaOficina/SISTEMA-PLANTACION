@@ -579,6 +579,7 @@
     <!-- Con datos reales: a qué hora se trajo lo que hicieron los demás, y «Actualizar» (js/remoto.js) -->
     <div id="registros-al-dia" class="al-dia" hidden><p class="al-dia-texto"></p><button type="button" class="btn btn-secundario btn-chico al-dia-boton"></button></div>
     <div class="lista-barra"><p id="registros-total" class="total" aria-live="polite"></p><div id="registros-orden" class="lista-orden"></div></div>
+    <div id="registros-instituciones" class="instituciones" hidden></div>
     <ul id="lista-registros" class="lista-registros rejilla-tarjetas"></ul>
     <!-- Estado vacío con el botón que resuelve -->
     <div id="registros-vacio" class="vacio" aria-live="polite" hidden></div>
@@ -609,7 +610,7 @@
             <!-- Pendientes: lo que le falta a cada jornada, para ir directo a lo que hay que atender -->
             <div class="campo"><label for="jornada-revision">Pendientes</label><select id="jornada-revision">
               <option value="">Todas</option><option value="pendiente">Con algo por atender</option><option value="revisar">Con puntos por revisar</option>
-              <option value="cuadra">No cuadran con lo previsto</option><option value="sinreporte">Sin reporte todavía</option><option value="lista">Sin pendientes</option></select></div>
+              <option value="cuadra">No cuadran con lo previsto</option><option value="lista">Sin pendientes</option></select></div>
           </div>
           <div id="jornada-atajos" class="chips chips-periodo" role="group" aria-label="Periodo">
             <button type="button" class="chip" data-atajo="todas">Todas</button>

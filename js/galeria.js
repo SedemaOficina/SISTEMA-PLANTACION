@@ -76,7 +76,7 @@ SRP.galeria = {
   async conFoto() {
     const u = SRP.sesion.usuario;
     return (await SRP.almacen.porIndice('plantaciones', 'estatus', 'activo'))
-      .filter(r => SRP.foto.fuente(r) && SRP.permisos.alcanza(u, r, SRP.ref.usuarioPorId))   // sólo imágenes válidas, o del servidor
+      .filter(r => SRP.foto.fuente(r) && SRP.permisos.ve(u, r, SRP.ref.usuarioPorId))   // sólo imágenes válidas, o del servidor
       .sort((a, b) => b.fecha_plantacion.localeCompare(a.fecha_plantacion) || b.fecha_registro.localeCompare(a.fecha_registro));
   },
 

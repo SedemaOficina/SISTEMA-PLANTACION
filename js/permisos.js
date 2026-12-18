@@ -38,12 +38,22 @@ SRP.permisos = {
     if (p && usuario.perfil === 'DIRECTIVO' && !SRP.ref.esSedema(usuario.organizacion_id)) {
       return SRP.permisos._directivoExterno || (SRP.permisos._directivoExterno = Object.assign({}, p, { alcance: 'institucion' }));
     }
+    /* La Coordinación de la Secretaría consulta lo de todas las instituciones; edita, elimina y cierra sólo lo de la
+       suya, que es lo que sigue diciendo su alcance */
+    if (p && usuario.perfil === 'COORDINADOR' && SRP.ref.esSedema(usuario.organizacion_id)) {
+      return SRP.permisos._coordinacionSedema || (SRP.permisos._coordinacionSedema = Object.assign({}, p, { consulta: 'todos' }));
+    }
     if (p) return p;
     SRP.permisos.perfilesDesconocidos.add(usuario.perfil);
     return SRP.SIN_PERMISOS;
   },
 
   perfilesDesconocidos: new Set(),
+
+  /* Lo que se CONSULTA: listas, cifras, informes y fotografías. Para casi todos es su alcance; `alcanza` sigue
+     siendo lo que cada quien puede modificar */
+  alcanceVista(usuario) { const p = this.de(usuario); return p.consulta || p.alcance; },
+  ve(usuario, registro, usuariosPorId) { return this.de(usuario).consulta === 'todos' || this.alcanza(usuario, registro, usuariosPorId); },
 
   // ¿El registro está dentro del alcance del usuario?
   alcanza(usuario, registro, usuariosPorId) {

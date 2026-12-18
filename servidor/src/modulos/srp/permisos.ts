@@ -16,6 +16,8 @@ export type Alcance = "propios" | "institucion" | "todos" | "ninguno";
 export interface Capacidades {
   etiqueta: string;
   alcance: Alcance;
+  /** Lo que consulta, cuando es más de lo que puede modificar. */
+  consulta?: "todos";
   registrar: boolean;
   editar: boolean;
   eliminar: boolean;
@@ -63,6 +65,8 @@ export interface Objeto {
 export function capacidadesDe(u: Pick<Usuario, "perfil" | "organizacion_id">): Capacidades {
   const p = Object.hasOwn(PERFILES, u.perfil) ? PERFILES[u.perfil] : undefined;
   if (!p) return SIN_PERMISOS;
+  // La Coordinación de la Secretaría consulta lo de todas las instituciones; modifica sólo lo de la suya
+  if (u.perfil === "COORDINADOR" && u.organizacion_id === SEDEMA) return { ...p, consulta: "todos" };
   return u.perfil === "DIRECTIVO" && u.organizacion_id !== SEDEMA ? { ...p, alcance: "institucion" } : p;
 }
 
@@ -98,6 +102,9 @@ export function alcanza(u: Cuenta, x: Objeto, autores: Autores): boolean {
   return personas.includes(u.id);
 }
 
+/** Lo que se consulta: el alcance, salvo para quien consulta más de lo que modifica. */
+export const ve = (u: Cuenta, x: Objeto, autores: Autores): boolean => capacidadesDe(u).consulta === "todos" || alcanza(u, x, autores);
+
 /** Un árbol de una carga masiva es de la institución de su jornada, no de la de quien subió el archivo (D360):
  *  quien responde de él cuenta con esa institución. Es lo que hace `institucionDeCarga` en la aplicación. */
 export const autoresDeCarga = (x: Objeto, organizacion_id: string): Autores =>
@@ -106,7 +113,7 @@ export const autoresDeCarga = (x: Objeto, organizacion_id: string): Autores =>
 /** Qué árboles se ven: los de su alcance y, en una jornada donde estuvo de relevo o de apoyo sin ser su
  *  titular, todos los de esa jornada. */
 export function veArbol(u: Cuenta, arbol: Objeto, jornada: Objeto | null, autores: Autores): boolean {
-  if (alcanza(u, arbol, autores)) return true;
+  if (ve(u, arbol, autores)) return true;
   return !!jornada && jornada.cabo_id !== u.id && personasDe(jornada).includes(u.id) && alcanza(u, jornada, autores);
 }
 
@@ -186,11 +193,12 @@ function esPersona(tabla: Tabla, x: string, id: string): string {
   return `(${x}.cabo_id = ${id} OR ${x}.relevo_id = ${id} OR ${enLista("relevos")} OR ${enLista("cabos_apoyo")})`;
 }
 
-/** Condición de SQL equivalente a `alcanza` para los renglones `x` de la tabla. */
+/** Condición de SQL equivalente a `ve` para los renglones `x` de la tabla. Sólo para consultar: lo que se modifica
+ *  lo decide `puede`, con `alcanza`. */
 export function alcanceSql(u: Cuenta, tabla: Tabla, x: string, p: Parametros): string {
   const alcance = capacidadesDe(u).alcance;
   if (alcance === "ninguno") return "false";
-  if (alcance === "todos") return "true";
+  if (alcance === "todos" || capacidadesDe(u).consulta === "todos") return "true";
   if (alcance === "institucion") {
     const org = p.agregar(u.organizacion_id);
     const deAutor = `EXISTS (SELECT 1 FROM srp.usuarios a WHERE a.organizacion_id = ${org} AND ${esPersona(tabla, x, "a.id")})`;
@@ -206,7 +214,7 @@ export function alcanceSql(u: Cuenta, tabla: Tabla, x: string, p: Parametros): s
 /** Condición de SQL equivalente a `veArbol` para los árboles `x`. */
 export function veArbolSql(u: Cuenta, x: string, p: Parametros): string {
   const alcance = capacidadesDe(u).alcance;
-  if (alcance === "ninguno" || alcance === "todos") return alcanceSql(u, "plantaciones", x, p);
+  if (alcance === "ninguno" || alcance === "todos" || capacidadesDe(u).consulta === "todos") return alcanceSql(u, "plantaciones", x, p);
   const yo = p.agregar(u.id) + "::uuid";
   return `(${alcanceSql(u, "plantaciones", x, p)} OR EXISTS (SELECT 1 FROM srp.jornadas j WHERE j.id = ${x}.jornada_id
     AND j.cabo_id <> ${yo} AND ${esPersona("jornadas", "j", yo)} AND ${alcanceSql(u, "jornadas", "j", p)}))`;

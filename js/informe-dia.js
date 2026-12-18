@@ -8,7 +8,7 @@
    LO QUE DECIDIÓ LIBER (08-12-2026):
      1 las jornadas abiertas van en el mapa y en la lista como «en curso», sin hojas y fuera de las cifras;
      2 una cerrada sin reporte generado (o cuyo reporte dejó de estar vigente) entra con su hoja, armada con lo
-       que la jornada tiene, y la franja dorada «Reporte de la jornada pendiente» (una de carga masiva no tiene
+       que la jornada tiene, y la franja dorada «Reporte de la jornada sin generar» (una de carga masiva no tiene
        reporte de campo que generar: entra con su hoja, sin franja, como «Carga masiva»);
      3 en el mapa, un marcador numerado por jornada sobre la imagen de satélite, como el croquis; los árboles se
        ven en el croquis de cada jornada;
@@ -25,7 +25,7 @@ window.SRP = window.SRP || {};
 SRP.informeDia = {
   TITULO: 'Informe del día de plantación',
   AVISO_JORNADAS: 15,
-  PENDIENTE: 'Reporte de la jornada pendiente. Esta hoja se armó con lo que la jornada tiene hasta ahora: los datos del cierre pueden faltar o cambiar.',
+  PENDIENTE: 'Reporte de la jornada sin generar. Esta hoja se armó con lo que la jornada tiene hasta ahora: los datos del cierre pueden faltar o cambiar.',
   armando: false,
 
   el(id) { return document.getElementById(id); },
@@ -122,7 +122,7 @@ SRP.informeDia = {
   },
 
   // Qué dice la columna «Reporte» de cada jornada
-  estado(f) { return f.abierta ? 'En curso' : !f.j.registros.length ? 'Sin árboles' : f.cargada ? 'Carga masiva' : f.pendiente ? 'Pendiente' : 'Generado'; },
+  estado(f) { return f.abierta ? 'En curso' : !f.j.registros.length ? 'Sin árboles' : f.cargada ? 'Carga masiva' : f.pendiente ? 'Sin generar' : 'Generado'; },
 
   // Los filtros de Jornadas que valen además del día, como los dicen sus fichas
   textoFiltros() { return SRP.jornadas.fichas().filter(([k]) => k !== 'periodo').map(([, t]) => t).join(' · '); },
@@ -270,7 +270,7 @@ SRP.informeDia = {
 
     // Las notas, juntas: si no caben en lo que queda de la hoja, pasan todas a la siguiente
     const notas = ['Cuentan sólo las jornadas cerradas.' + (filas.some(f => f.abierta) ? ' Las que siguen abiertas van en el mapa y en la lista como «en curso», sin hojas: todavía pueden cambiar.' : ''),
-      filas.some(f => f.pendiente) ? 'Una jornada con su reporte pendiente lleva su hoja con una franja dorada: se armó con lo que la jornada tiene hasta ahora.' : '',
+      filas.some(f => f.pendiente) ? 'Una jornada sin su reporte generado lleva su hoja con una franja dorada: se armó con lo que la jornada tiene hasta ahora.' : '',
       filas.some(f => f.cargada) ? 'Las jornadas de carga masiva no tienen reporte de campo: su hoja lleva lo que se cargó.' : '',
       filas.some(f => !f.j.registros.length) ? 'Las jornadas sin árboles no tienen marcador en el mapa ni hoja.' : '',
       'Cifra de ejemplares registrados en el sistema. No equivale necesariamente al total plantado.',

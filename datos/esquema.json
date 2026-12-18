@@ -1735,7 +1735,7 @@
           "nulo": true,
           "origen": "Sistema",
           "dominio": "ISO 8601; nulo si no se ha generado o si dejó de estar vigente",
-          "pantalla": "Jornadas: tarjeta «Reporte: fecha y hora» o «Sin reporte todavía», y filtro «Reporte»",
+          "pantalla": "Jornadas: tarjeta «Reporte: fecha y hora» cuando se generó",
           "regla": "Se fija cuando el PDF se entrega (se descarga o se comparte), no al abrir la vista previa. Vuelve a nulo, con constancia en la bitácora, si la jornada se reabre o si uno de sus árboles se elimina, restaura, edita, mueve o sustituye: el reporte se genera de nuevo"
         },
         {

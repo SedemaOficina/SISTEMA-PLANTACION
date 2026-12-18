@@ -84,7 +84,7 @@ function reglasDeLaAplicacion(usuarios, cargas = {}) {
 // de una jornada de su alcance donde estuvo de relevo sin ser el titular (js/jornadas.js)
 function veArbolEnLaAplicacion(SRP, u, arbol, jornada) {
   const P = SRP.permisos, porId = SRP.ref.usuarioPorId;
-  if (P.alcanza(u, arbol, porId)) return true;
+  if (P.ve(u, arbol, porId)) return true;
   return !!jornada && P.alcanza(u, jornada, porId) && jornada.cabo_id !== u.id && P.personasDe(jornada).includes(u.id);
 }
 
@@ -180,6 +180,7 @@ test('cada perfil puede lo mismo en el servidor que en la aplicación, acción p
     assert.deepEqual(sinTexto(S.capacidadesDe(u)), sinTexto(SRP.permisos.de(u)), 'capacidades de ' + u.perfil + ' en ' + u.organizacion_id);
     for (const x of objetos) {
       assert.equal(S.alcanza(u, x, autores), SRP.permisos.alcanza(u, x, SRP.ref.usuarioPorId), 'alcance de ' + u.perfil);
+      assert.equal(S.ve(u, x, autores), SRP.permisos.ve(u, x, SRP.ref.usuarioPorId), 'consulta de ' + u.perfil);
       for (const accion of acciones) {
         assert.equal(S.puede(accion, u, x, autores), SRP.permisos.puede(accion, x), accion + ' de ' + u.perfil + ' sobre ' + JSON.stringify(x));
         comparaciones++;
@@ -222,7 +223,7 @@ test('la consulta en la base trae a cada cuenta lo mismo que le enseña la aplic
     const q = new S.Parametros();
     const condT = S.veArbolSql(u, 'x', q);
     const enBaseT = conjunto((await admin.query(`SELECT x.id FROM srp.plantaciones x WHERE ${condT}`, q.valores)).rows);
-    const enAppJ = conjunto(todasJ.filter((j) => SRP.permisos.alcanza(u, j, SRP.ref.usuarioPorId)));
+    const enAppJ = conjunto(todasJ.filter((j) => SRP.permisos.ve(u, j, SRP.ref.usuarioPorId)));
     const enAppT = conjunto(todosT.filter((t) => veArbolEnLaAplicacion(SRP, u, t, jornadaPorId.get(t.jornada_id))));
     assert.deepEqual([diferencia(enBaseJ, enAppJ), diferencia(enAppJ, enBaseJ)], [[], []], 'jornadas de ' + u.perfil + ' ' + u.id);
     assert.deepEqual([diferencia(enBaseT, enAppT), diferencia(enAppT, enBaseT)], [[], []], 'árboles de ' + u.perfil + ' ' + u.id);
@@ -263,14 +264,15 @@ test('cada cuenta consulta sólo lo suyo: el cabo, sus jornadas, las de sus rele
   // De la compartida J9, el cabo de apoyo vigente y el que ya terminó ven todos los árboles
   assert.deepEqual(await ver('CABO_S2'), { jornadas: ['J2', 'J8', 'J9'], arboles: ['T11', 'T12', 'T13', 'T2', 'T3'] });
   assert.deepEqual(await ver('CABO_S3'), { jornadas: ['J3', 'J9'], arboles: ['T11', 'T12', 'T13', 'T4'] });
-  // La coordinación, todo lo de su institución: también J7, que dice la Secretaría. De la carga, J11 y su árbol; el de
-  // J10 no, aunque lo subió la Administración, de la Secretaría: es de la institución A
-  assert.deepEqual(await ver('COORD_S'), { jornadas: ['J1', 'J11', 'J2', 'J3', 'J6', 'J7', 'J8', 'J9'], arboles: ['T1', 'T11', 'T12', 'T13', 'T15', 'T2', 'T3', 'T4', 'T5', 'T8'] });
+  // La coordinación de la Secretaría CONSULTA lo de todas las instituciones, también la carga J10 y lo de A y B; lo
+  // que modifica es sólo lo de la suya (más abajo, la prueba de sus permisos)
+  const todo = { jornadas: Object.keys(J).sort(), arboles: Object.keys(T).sort() };
+  assert.deepEqual(await ver('COORD_S'), todo);
   // La jornada J7 dice la Secretaría, aunque su árbol lo capturó un cabo de la institución A. La carga J10 es de A, con su árbol
   assert.deepEqual(await ver('DIR_A'), { jornadas: ['J10', 'J4'], arboles: ['T10', 'T14', 'T6', 'T9'] });
   assert.deepEqual(await ver('COORD_A'), { jornadas: ['J10', 'J4'], arboles: ['T10', 'T14', 'T6', 'T9'] });
   assert.deepEqual(await ver('CABO_B1'), { jornadas: ['J5'], arboles: ['T7'] });
-  const todas = { jornadas: Object.keys(J).sort(), arboles: Object.keys(T).sort() };
+  const todas = todo;
   assert.deepEqual(await ver('DIR_SEDEMA'), todas);
   assert.deepEqual(await ver('ADMIN'), todas);
 });
@@ -288,8 +290,10 @@ test('cada cuenta ve los nombres de quien aparece en lo suyo; sólo la Administr
   assert.deepEqual(nuestras(s1), ['CABO_S1', 'CABO_S2', 'CABO_S3']);
   assert.ok(s1.every((f) => JSON.stringify(Object.keys(f).sort()) === JSON.stringify(SIN_CORREO)), 'sin correo ni fechas');
   assert.deepEqual(nuestras(await ver('CABO_B1')), ['CABO_B1']);
-  // La coordinación: su institución y quien estuvo de relevo en sus jornadas, aunque sea de otra
-  assert.deepEqual(nuestras(await ver('COORD_S')), Object.keys(U).filter((k) => U[k].organizacion_id === SEDEMA).concat('CABO_A1').sort());
+  // La coordinación de la Secretaría consulta todas las instituciones: ve los nombres de todas
+  assert.deepEqual(nuestras(await ver('COORD_S')), Object.keys(U).sort());
+  // La de otra institución, la suya y quien estuvo en sus jornadas
+  assert.deepEqual(nuestras(await ver('COORD_A')), ['ADMIN', 'CABO_A1', 'COORD_A', 'DIR_A']);
   // Fuera de la Secretaría: su institución y la Administración, que subió la carga de su jornada J10
   assert.deepEqual(nuestras(await ver('DIR_A')), ['ADMIN', 'CABO_A1', 'COORD_A', 'DIR_A']);
   const dir = await ver('DIR_SEDEMA');
@@ -330,4 +334,19 @@ test('sólo quien administra cuentas las administra: los demás reciben la frase
     const r = await (await sesion(nombre)).pedir('/cuentas/' + U.CABO_S3.id + '/restablecer', 'POST');
     assert.deepEqual(r, { estado: 403, datos: { codigo: 'SIN_PERMISO', mensaje: 'No tiene permiso para administrar las cuentas.' } }, nombre);
   }
+});
+
+test('la coordinación de la Secretaría consulta lo de otras instituciones, pero sólo modifica lo de la suya', () => {
+  const coord = { id: U.COORD_S.id, perfil: 'COORDINADOR', organizacion_id: SEDEMA };
+  const deA = { cabo_id: U.CABO_A1.id, organizacion_id: INST_A, estatus: 'abierta' };
+  const propia = { cabo_id: U.CABO_S1.id, organizacion_id: SEDEMA, estatus: 'abierta' };
+  const autores = autoresDe(Object.values(U));
+  assert.equal(S.ve(coord, deA, autores), true, 've lo de la institución A');
+  assert.equal(S.alcanza(coord, deA, autores), false, 'no es de su alcance');
+  for (const accion of ['registro.editar', 'registro.eliminar', 'registro.restaurar', 'registro.mover', 'jornada.editar', 'jornada.eliminar', 'jornada.relevo'])
+    assert.equal(S.puede(accion, coord, deA, autores), false, accion + ' sobre lo de otra institución');
+  for (const accion of ['registro.editar', 'registro.eliminar', 'jornada.editar', 'jornada.relevo']) assert.equal(S.puede(accion, coord, propia, autores), true, accion + ' sobre lo suyo');
+  // Quien no es de la Secretaría sigue viendo sólo lo suyo
+  const otra = { id: U.COORD_A.id, perfil: 'COORDINADOR', organizacion_id: INST_A };
+  assert.equal(S.ve(otra, propia, autores), false);
 });

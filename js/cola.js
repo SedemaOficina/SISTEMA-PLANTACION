@@ -411,7 +411,7 @@ SRP.cola = {
     }
   },
 
-  /* S-11: sale del teléfono lo ya recibido, salvo la jornada abierta —o cerrada sin su reporte— con sus
+  /* S-11: sale del teléfono lo ya recibido, salvo la jornada abierta —o la cerrada hoy que aún no tiene reporte— con sus
      árboles, y lo que espera envío. Con su historial. Lo que espera se lee del almacén, no de la memoria: así
      nada que haya anotado otra pestaña sale del teléfono. */
   async limpiar() {
@@ -422,7 +422,8 @@ SRP.cola = {
        al terminar su parte o al quitarlo, se suelta: es de quien la coordina */
     const u = SRP.sesion.usuario;
     const suya = j => !u || j.cabo_id === u.id || (j.estatus === 'abierta' && (j.relevo_id === u.id || SRP.permisos.apoyoVigente(j, u.id)));
-    const quedan = new Set(jornadas.filter(j => espera(j.id) || ((j.estatus === 'abierta' || !j.reporte_en) && suya(j))).map(j => j.id));
+    const reciente = j => !j.reporte_en && !!j.fecha_cierre && SRP.indicadores.dia(j.fecha_cierre) === SRP.util.fechaHoy();
+    const quedan = new Set(jornadas.filter(j => espera(j.id) || ((j.estatus === 'abierta' || reciente(j)) && suya(j))).map(j => j.id));
     const fuera = {
       jornadas: jornadas.filter(j => !quedan.has(j.id)).map(j => j.id),
       plantaciones: arboles.filter(r => !espera(r.id) && !quedan.has(r.jornada_id)).map(r => r.id)

@@ -8037,3 +8037,24 @@ Con permiso de Liber se apagó la página de prueba de GitHub: juntar en `main` 
 **Qué falta.** Que el SIA la instale. En el SIA, corregir los nombres y cargos de las cuentas
 que ya están, abriéndolas y guardándolas. En la versión siguiente, encender el correo de las cuentas con el servidor del SIA y
 poner la regla de nombres en `cuentas.ts`. Los folios del inventario, cuando responda su equipo.
+
+## Bloque 286 — Quién plantó y el reporte opcional (17-12-2026)
+
+Rama `version-1.0.11`. Dos cambios que pidió Liber y aprobó con capturas (`docs/propuestas/instituciones/`).
+
+**Qué se construyó.**
+- **La Coordinación de la Secretaría consulta todo y modifica lo suyo** (D369). `consulta: 'todos'` en el perfil de la
+  Coordinación cuando su institución es la Secretaría (`js/permisos.js`, `permisos.ts`); `SRP.permisos.ve`/`alcanceVista` y
+  `ve` del servidor sirven para consultar, y `alcanza`/`puede` siguen decidiendo lo que se modifica. `alcanceSql` lo aplica a
+  jornadas, árboles, fotografías y nombres de cuentas. «Qué atender» sólo le pide lo que puede atender.
+- **Quién plantó** en Supervisión (grupos cerrados de inicio, al tocar una institución queda lo suyo), la barra y la lista
+  con porcentajes en Registros, y la etiqueta de color de cada institución en las tarjetas de Registros y de Jornadas, sólo
+  para quien ve más de una institución. Reemplaza la tabla «Por institución» de Supervisión; los informes PDF y Excel
+  conservan su desglose.
+- **El reporte de la jornada es opcional** (D370): tres pasos (Registrar, Cerrar, Revisar), sin «Sin reporte todavía» en
+  tarjetas, filtros ni «Qué atender», ni por persona en Supervisión; «Generar reporte» sigue en la ficha, como botón secundario.
+  El teléfono suelta la jornada cerrada sin reporte al día siguiente de cerrarla. El informe del día dice «sin generar».
+
+**Pruebas.** Permisos del servidor con la regla nueva y una prueba propia de «consulta sí, modificación no»; la de cargas
+(D360) cambia: la Secretaría ahora consulta lo de otra institución. En la aplicación, los tramos que daban por hecho el
+reporte obligatorio, los cuatro pasos y la tabla «Por institución» se ajustaron a lo aprobado.

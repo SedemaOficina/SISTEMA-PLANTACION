@@ -5270,3 +5270,19 @@
   · **Si el servidor no contesta como se espera.** Sin la ruta, «Esta función todavía no está disponible». Si el alta
     con invitación regresa una contraseña temporal, como hace el servidor de hoy, se enseña como siempre.
   · **Fuera de la primera versión:** un código cada vez que se entra. En campo, con mala señal, dejaría a la gente sin trabajar.
+
+- **D369. La Coordinación de la Secretaría consulta lo de todas las instituciones y modifica sólo lo de la suya (bloque 286).** 17-12-2026.
+  · **Por qué.** Una Coordinación de la Secretaría no veía lo de las empresas que supervisa (1,501 árboles de Green Cover
+    quedaban fuera de sus 4,474), y no hay en el sistema una relación de quién supervisa a quién.
+  · **Qué se decidió.** Consulta todo; edita, elimina y cierra sólo lo de la Secretaría. Si una empresa debe corregir algo, lo
+    hace su gente o la Administración. Las coordinaciones de otras instituciones no cambian. «PAUS» es la PAOT.
+  · **Cómo se programó.** `consulta` aparte de `alcance` en el perfil: `alcance` dice lo que se modifica y `consulta`, lo que
+    se ve. Las pantallas y el servidor leen la consulta; las acciones siguen con `alcanza`.
+  · **Cómo se ve.** «Quién plantó» (Gobierno de la Ciudad, empresas privadas, organizaciones civiles; las alcaldías van con el
+    Gobierno), con color por tipo: Secretaría en verde, empresas en café, resto del Gobierno en guinda, organizaciones civiles
+    en gris; siempre con el nombre escrito.
+- **D370. El reporte de la jornada es opcional (bloque 286).** 17-12-2026.
+  · **Por qué.** No tiene efecto en ninguna cifra y las brigadas no lo generan a diario; pedirlo llenaba «Qué atender» de
+    jornadas «pendientes» que no lo estaban.
+  · **Qué cambia.** Tres pasos, sin «Sin reporte todavía» ni su filtro, sin «reporte» en «Qué atender» ni en los pendientes por
+    persona. «Generar reporte» sigue disponible, no es el botón principal, y el informe del día dice «sin generar».

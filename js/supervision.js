@@ -17,7 +17,7 @@ SRP.supervision = {
   el(id) { return document.getElementById(id); },
   esCabo() { return SRP.permisos.de(SRP.sesion.usuario).alcance === 'propios'; },
   // Sólo la Administración ve varias instituciones: el filtro y el desglose son suyos
-  veOrganizaciones() { return SRP.permisos.de(SRP.sesion.usuario).alcance === 'todos'; },
+  veOrganizaciones() { return SRP.permisos.alcanceVista(SRP.sesion.usuario) === 'todos'; },
   titulo() { return this.esCabo() ? 'Mi avance' : 'Supervisión'; },
 
   iniciar() {
@@ -210,13 +210,14 @@ SRP.supervision = {
         cifra(num(c.cabosActivos) + ' de ' + num(c.cabosAsignados), 'cabos trabajaron', c.promedio == null ? '' : String(c.promedio) + ' árboles por jornada') +
         cifra(num(c.enCurso), c.enCurso === 1 ? 'jornada en curso' : 'jornadas en curso', c.enCurso ? 'no se cuentan hasta cerrarse' : '')) +
       '</div>';
+    h += this.htmlQuienPlanto(m);
     h += this.htmlAtender(m);
     // Aquí se colocan las descargas: a la mano, sin recorrer los desgloses
     h += '<div id="sup-ancla-acciones"></div>';
     // La unidad va en el título: son árboles plantados
     h += apartado('sup-t-avance', 'Árboles plantados ' + { dia: 'por día', semana: 'por semana', mes: 'por mes', anio: 'por año' }[m.serie.unidad], this.htmlSerie(m.serie));
     if (!cabo && !m.filtros.cabo) {
-      const pendientes = x => [x.abiertasViejas ? x.abiertasViejas + ' abierta' + (x.abiertasViejas === 1 ? '' : 's') + ' de antes' : '', x.sinRevisar ? x.sinRevisar + ' sin revisar' : '', x.sinReporte ? x.sinReporte + ' sin reporte' : '',
+      const pendientes = x => [x.abiertasViejas ? x.abiertasViejas + ' abierta' + (x.abiertasViejas === 1 ? '' : 's') + ' de antes' : '', x.sinRevisar ? x.sinRevisar + ' sin revisar' : '',
         x.eliminados ? x.eliminados + ' eliminado' + (x.eliminados === 1 ? '' : 's') : '', x.editados ? x.editados + ' editado' + (x.editados === 1 ? '' : 's') : ''].filter(Boolean).join(' · ');
       const enlace = x => ({ html: '<button type="button" class="enlace-fila" data-cabo="' + esc(x.cabo_id) + '">' + esc(x.nombre) + '</button>' });
       const marca = x => { const t = pendientes(x); return t ? { html: '<span class="sup-pendiente">' + esc(t) + '</span>' } : 'Nada pendiente'; };
@@ -229,13 +230,6 @@ SRP.supervision = {
           : '<p class="nota">Nadie cerró jornadas en este periodo.</p>') +
         (sin.length ? '<details class="desplegable sup-sin-jornadas"><summary><span>' + num(sin.length) + ' sin jornadas en el periodo</span></summary>' +
           this.tabla(['Quién registró', 'Pendientes'], sin.map(x => [enlace(x), marca(x)]), [], null, 'sup-tabla-cabos') + '</details>' : ''));
-    }
-    /* Por institución: lo de fuera suma al total de la Ciudad y aquí se ve quién lo plantó. Sólo
-       para la Administración, sin institución elegida y cuando plantó más de una */
-    if (this.veOrganizaciones() && !m.filtros.organizacion && m.porOrganizacion.length > 1) {
-      const orgs = this.conPct(m.porOrganizacion, c.arboles);
-      h += seccion('instituciones', 'sup-t-instituciones', 'Por institución', plural(orgs.length, 'institución', 'instituciones') + ' · ' + primero(orgs),
-        this.tabla(['Institución', 'Árboles', '% del total', 'Tipo', 'Jornadas'], orgs.map(x => [conBarra(x.organizacion, x.arboles, orgs), num(x.arboles), x.pct + ' %', x.tipo, num(x.jornadas)]), [1, 2, 4]));
     }
     const alcs = this.conPct(m.porAlcaldia, c.arboles), cols = this.conPct(m.porColonia, c.arboles);
     h += seccion('alcaldias', 'sup-t-alcaldias', m.filtros.alcaldia ? 'Colonias de ' + esc(m.filtros.alcaldia) : 'Por alcaldía',
@@ -323,14 +317,18 @@ SRP.supervision = {
 
   /* Qué desgloses están abiertos. Con ancho se ven todos; en el teléfono, plegados, salvo «Por cabo»
      para quien supervisa. Lo que la persona abre o cierra se respeta mientras siga en la cuenta. */
-  SECCIONES: ['cabos', 'instituciones', 'alcaldias', 'calles', 'prioridad', 'especies', 'programas', 'solicitudes', 'calidad'],
+  SECCIONES: ['cabos', 'alcaldias', 'calles', 'prioridad', 'especies', 'programas', 'solicitudes', 'calidad'],
   abiertas: null,
+  // Los grupos de «Quién plantó» empiezan cerrados
+  gruposAbiertos: new Set(),
   abierta(clave) {
     if (!this.abiertas) this.abiertas = new Set(window.matchMedia('(min-width: 701px)').matches ? this.SECCIONES : (this.esCabo() ? [] : ['cabos']));
     return this.abiertas.has(clave);
   },
   alPlegar(e) {
-    const d = e.target; if (!d.matches || !d.matches('details[data-seccion]')) return;
+    const d = e.target;
+    if (d.matches && d.matches('details[data-grupo]')) { if (d.open) this.gruposAbiertos.add(d.dataset.grupo); else this.gruposAbiertos.delete(d.dataset.grupo); return; }
+    if (!d.matches || !d.matches('details[data-seccion]')) return;
     this.abierta(d.dataset.seccion);
     if (d.open) this.abiertas.add(d.dataset.seccion); else this.abiertas.delete(d.dataset.seccion);
     // Un mapa no se dibuja mientras su sección está plegada: no tiene tamaño
@@ -345,6 +343,25 @@ SRP.supervision = {
     });
   },
   abrirTodo() { this.abiertas = new Set(this.SECCIONES); this.pintar(); },
+
+  /* QUIÉN PLANTÓ, para quien ve más de una institución: el total por grupo, cerrado de inicio, y dentro cada
+     institución; tocarla deja sólo lo suyo. Lo de fuera suma al total de la Ciudad */
+  GRUPOS: [['gobierno', 'Gobierno de la Ciudad', ['sedema', 'gobierno']], ['empresa', 'Empresas privadas', ['empresa']], ['civil', 'Organizaciones civiles', ['civil']], ['otra', 'Otras instituciones', ['otra']]],
+  htmlQuienPlanto(m) {
+    if (!this.veOrganizaciones() || m.filtros.organizacion || m.porOrganizacion.length < 2) return '';
+    const esc = SRP.util.escapar, num = n => Number(n).toLocaleString('es-MX'), total = m.cifras.arboles;
+    const id = x => x.clave;
+    const grupos = this.GRUPOS.map(([clave, nombre, clases]) => {
+      const lista = m.porOrganizacion.filter(x => clases.includes(SRP.ref.claseInstitucion(id(x))));
+      return { clave, nombre, lista, arboles: lista.reduce((s, x) => s + x.arboles, 0) };
+    }).filter(g => g.lista.length);
+    const pg = SRP.reportes.porcentajes(grupos.map(g => g.arboles), total), po = SRP.reportes.porcentajes(m.porOrganizacion.map(x => x.arboles), total);
+    const pct = x => po[m.porOrganizacion.indexOf(x)];
+    return '<section class="bloque sup-apartado sup-quien" aria-labelledby="sup-t-quien"><h2 id="sup-t-quien" class="titulo-bloque">Quién plantó</h2>' +
+      grupos.map((g, i) => '<details class="sup-grupo" data-grupo="' + g.clave + '"' + (this.gruposAbiertos.has(g.clave) ? ' open' : '') + '><summary><span>' + g.nombre + '</span><b>' + num(g.arboles) + '</b><b>' + pg[i] + ' %</b></summary><ul>' +
+        g.lista.map(x => '<li><button type="button" class="sup-inst" data-org="' + esc(id(x)) + '"><span>' + esc(x.organizacion) + '</span><span>' + num(x.arboles) + '</span><span>' + pct(x) + ' %</span></button></li>').join('') +
+        '</ul></details>').join('') + '</section>';
+  },
 
   // Lo que alguien tiene que hacer, con las jornadas a las que lleva
   htmlAtender(m) {
@@ -466,6 +483,8 @@ SRP.supervision = {
     const mas = e.target.closest('button[data-mas]');
     if (mas) { this.alternarMas(mas); return; }
     if (e.target.closest('button[data-ver-jornadas]')) { this.verJornadas(); return; }
+    const inst = e.target.closest('button[data-org]');
+    if (inst) { this.filtros.organizacion = inst.dataset.org; this.pintar(); return; }
     const b = e.target.closest('button[data-jornada], button[data-cabo]'); if (!b) return;
     if (b.dataset.jornada) {
       // Jornadas abre esa ficha al prepararse, y ajusta su filtro si la dejaba fuera

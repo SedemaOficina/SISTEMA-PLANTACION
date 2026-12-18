@@ -47,7 +47,7 @@ SRP.informes = {
   alcance() {
     const u = SRP.sesion.usuario, a = SRP.permisos.de(u).alcance;
     if (a === 'propios') return 'Cabo: ' + SRP.util.nombreCompleto(u);
-    if (u.perfil === 'COORDINADOR') return 'Coordinación: ' + SRP.util.nombreCompleto(u) + ' · ' + ((SRP.ref.organizacionDe(u) || {}).nombre || 'su institución');
+    if (u.perfil === 'COORDINADOR') return (SRP.permisos.alcanceVista(u) === 'todos' ? 'Toda la Ciudad · ' : '') + 'Coordinación: ' + SRP.util.nombreCompleto(u) + ' · ' + ((SRP.ref.organizacionDe(u) || {}).nombre || 'su institución');
     if (a === 'institucion') return ((SRP.ref.organizacionDe(u) || {}).nombre || 'Su institución') + ' (dirección)';
     return 'Toda la Ciudad (' + (u.perfil === 'DIRECTIVO' ? 'dirección' : 'administración') + ')';
   },
@@ -148,7 +148,7 @@ SRP.informes = {
       titulo('Por quién registró');
       tabla(['Quién registró', 'Jornadas', 'Árboles', 'De lo previsto', 'Última', 'Pendientes'], m.porCabo.map(x => [x.nombre, num(x.jornadas), num(x.arboles),
         x.avance == null ? '—' : x.avance + ' %', x.ultima ? SRP.util.formatearFecha(x.ultima) : '—',
-        [x.abiertasViejas ? pl(x.abiertasViejas, 'abierta de antes', 'abiertas de antes') : '', x.sinRevisar ? x.sinRevisar + ' sin revisar' : '', x.sinReporte ? x.sinReporte + ' sin reporte' : '',
+        [x.abiertasViejas ? pl(x.abiertasViejas, 'abierta de antes', 'abiertas de antes') : '', x.sinRevisar ? x.sinRevisar + ' sin revisar' : '', 
           x.eliminados ? pl(x.eliminados, 'eliminado', 'eliminados') : '', x.editados ? pl(x.editados, 'editado', 'editados') : ''].filter(Boolean).join(', ') || '—']), { derecha: [1, 2, 3] });
     }
     if (m.filtros.alcaldia) {

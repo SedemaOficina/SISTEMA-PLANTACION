@@ -150,8 +150,8 @@ test('los árboles de la carga los ve y los cambia la institución de su jornada
   const inst = await sesion(COORD_I), sedema = await sesion(COORD_S);
   const suyos = await deLaCarga(inst);
   assert.equal(suyos.length, ARBOLES1.length, 'la coordinación de la institución del archivo ve todos sus árboles');
-  assert.equal((await deLaCarga(sedema)).length, 0, 'la de la Secretaría no los ve, aunque los subió la Administración');
-  assert.deepEqual([await seVe(inst, J1.id), await seVe(sedema, J1.id)], [true, false], 'y lo mismo con su jornada');
+  assert.equal((await deLaCarga(sedema)).length, ARBOLES1.length, 'la de la Secretaría los consulta, como los de toda institución, pero no son suyos');
+  assert.deepEqual([await seVe(inst, J1.id), await seVe(sedema, J1.id)], [true, true], 'y lo mismo con su jornada');
   const editar = (s, a) => s('POST', '/envios', { operaciones: [{ tipo: 'registro.editar', datos: { id: a.id, version: a.fecha_registro, cambios: { comentarios: 'Revisado por su institución' } } }] });
   const r = await editar(inst, suyos[0]);
   assert.equal(r.datos.resultados[0].estado, 'recibido', JSON.stringify(r.datos));
