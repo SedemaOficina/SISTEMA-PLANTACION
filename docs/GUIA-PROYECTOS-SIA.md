@@ -116,9 +116,10 @@ Si el proyecto tiene cuentas propias:
   base64url), nunca en claro. Así, si un día se mudan a `acceso`, se copian renglones sin pedir contraseñas
   nuevas. Un hash más lento parece más seguro, pero con diez accesos simultáneos agota la memoria
   compartida y, en un lote de altas, pasa del minuto.
-- **No hay servidor de correo.** Una contraseña no se recupera: se restablece. La administración da una
-  temporal de un solo uso, que vence y se cambia en el primer acceso; mientras tanto no se puede hacer otra
-  cosa.
+- **Una contraseña no se recupera: se restablece.** La administración puede dar una temporal de un solo uso,
+  que vence y se cambia en el primer acceso; mientras tanto no se puede hacer otra cosa. Desde el 17-12-2026 el
+  SIA también tiene correo para cuentas (ver «Correo de las cuentas», abajo); mientras el SIA no lo encienda
+  para el proyecto, rige la temporal.
 - **Entrada:** el mismo 401, con el mismo mensaje y el mismo tiempo, si el correo no existe, la cuenta está
   inactiva o bloqueada, o la contraseña es mala. Si se distinguen, se averigua qué correos tienen cuenta.
 - **Bloqueo por cuenta** tras varios intentos fallidos, con el intento anotado en la base, en un solo paso,
@@ -135,6 +136,38 @@ Si el proyecto tiene cuentas propias:
   duración se decide por el uso: quien trabaja en campo necesita más que quien entra a una oficina.
 - **La primera cuenta** de administración se da con un guion que sólo imprime el SQL, para que quien
   administra lo revise y lo corra.
+
+### Correo de las cuentas (invitación y «olvidé mi contraseña»; criterios del SIA, 16 y 17-12-2026)
+
+El proyecto no manda correo por su cuenta: llama a las rutas del backend del SIA, y el servidor envía las
+plantillas del proyecto desde una dirección institucional de notificaciones, distinta de la de soporte.
+
+- **Quién hace qué.** El SIA escribe y opera el servidor del correo; el proyecto pone la aplicación (pantallas),
+  las plantillas y los textos. Si un cambio toca el backend, se parte de `sia-backend` `main` (no de la versión
+  anterior del proyecto, o se pierde el correo) y se avisa al SIA antes, para revisar juntos qué se toca.
+- **Apagado primero.** El correo se instala apagado (la ruta de «olvidé» responde 404); el proyecto sale con sus
+  pantallas ocultas y las enciende la versión siguiente. Durante la prueba sólo llega a direcciones de prueba;
+  el SIA lo abre a todas las cuentas al final.
+- **Código.** 6 números, sin espacios en el correo; la casilla los quita al escribirlos. Vence a los 15 minutos
+  (olvidé) o a las 72 horas (invitación). Cada código admite 5 intentos; se puede pedir otro cada minuto, máximo
+  5 por hora. Un código nuevo anula los anteriores.
+- **«Olvidé mi contraseña»** responde siempre lo mismo, exista o no la cuenta. Poner contraseña con el código quita
+  el bloqueo por intentos fallidos y cierra las sesiones.
+- **Pantallas.** Enlaces «¿Olvidó su contraseña?» y «Tengo un código» (el mismo nombre que en el correo); la
+  dirección `/<sitio>/#codigo` abre directo la pantalla del código, a donde lleva el botón del correo.
+- **Errores fuera del contrato básico.** 429 `DEMASIADOS_INTENTOS`; en el alta con invitación, 409
+  `CORREO_BLOQUEADO` (la cuenta no se crea); al invitar, `CORREO_BLOQUEADO` y `CUENTA_INACTIVA`. Se muestra el
+  texto que manda el servidor, sin frases añadidas por la aplicación. Si el alta o el reenvío responden con
+  `temporal`, se muestra como siempre.
+- **Plantilla.** HTML y versión en texto; botón con la dirección escrita debajo; imagen con texto alternativo;
+  código sin espacios; `{reglas}` (reglas de contraseña) lo llena el servidor; sin rastreo de aperturas ni de
+  enlaces. Textos de usted y sin siglas; remitente «SEDEMA · <nombre del sistema>».
+- **Encabezado.** PNG de hasta 1200 px y menos de 100 KB, que publica el SIA en un lugar alcanzable desde fuera
+  del país (si no, Gmail no lo muestra). Si cambia, se manda con otro nombre de archivo. Revisarlo en modo oscuro.
+- **Prueba.** Con el SIA, en bandeja principal (no spam) de Gmail y de Outlook: SPF, DKIM y DMARC deben pasar;
+  recorrer invitación, «Tengo un código» y «¿Olvidó su contraseña?», y comprobar que ninguna contraseña cambió
+  sin querer. La prueba de la aplicación corre contra un servidor simulado con el contrato.
+- **Correos de las personas:** los hay institucionales y personales; la aplicación no distingue.
 
 ## 6. El fragmento del servidor web
 
