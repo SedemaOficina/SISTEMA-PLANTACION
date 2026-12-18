@@ -8058,3 +8058,9 @@ Rama `version-1.0.11`. Dos cambios que pidió Liber y aprobó con capturas (`doc
 **Pruebas.** Permisos del servidor con la regla nueva y una prueba propia de «consulta sí, modificación no»; la de cargas
 (D360) cambia: la Secretaría ahora consulta lo de otra institución. En la aplicación, los tramos que daban por hecho el
 reporte obligatorio, los cuatro pasos y la tabla «Por institución» se ajustaron a lo aprobado.
+
+**Versión 1.0.11 (18-12-2026).** `VERSION`, las marcas de `index.html`, la etapa de `js/config.js`, el README y los dos manuales,
+rehechos con la aplicación nueva. Paquete armado en `servidor/local/srp-sia` (91 archivos en el manifiesto): `app/`, `manual/` y
+`backend/srp-1.0.10-a-1.0.11.diff` con `permisos.ts` y `cuentas.ts` completos; el diff se aplicó sobre el módulo de la 1.0.10 y
+dejó los dos archivos idénticos. A diferencia de la 1.0.10, **esta versión sí toca el backend**: antes de entregar hay que
+avisar a Marcos y, si el `git apply --check` falla en su `sia-backend`, pedirle esos dos archivos. Sin subir a `srp-sia` todavía.
