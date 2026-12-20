@@ -1,0 +1,54 @@
+# Bosques urbanos en el SRP — plan del bloque
+
+Rama `bosques-urbanos`, parte de la 1.0.11 (entrega-2026-12-18). Decidido con Liber el 19-12-2026 (D371). Lo que sigue es el
+plan; se marca lo hecho.
+
+## Para qué
+
+El SRP nació para reforestación en calles y excluía los bosques urbanos. Los bosques (San Juan de Aragón, Chapultepec y
+los demás del Decreto) también plantan, y lo que plantan no se contaba. Liber necesita **cifras por bosque** y una cuenta
+**por persona** que diga a qué bosque pertenece.
+
+## Qué se decidió
+
+1. **Un bosque es un ÁREA de la Secretaría**, no una institución. Así cuenta en los totales de SEDEMA, la Coordinación lo
+   ve como suyo y la jornada lleva personal, chófer y vehículo. (Se descartó crear instituciones: se vería como gente de
+   fuera. Las dos que se dieron de alta por error en producción las borra Marcos con SQL.)
+2. **Los polígonos viven en el esquema del SRP** (`srp.bosques`), no en `territorio`. Son los 13 del Decreto (Áreas de Valor
+   Ambiental, grupo «Bosque Urbano»), 1,311.8 ha; el original está en `originales/bosques_urbanos_shp.zip`
+   (sha256 `1a1e8f2c…d10342`) y los datos salen de `herramientas/generar_bosques.py`. Chapultepec va como UN bosque (sus
+   cuatro secciones juntas).
+3. **El bosque de un árbol se deduce del punto**, como alcaldía y colonia: nadie lo escribe. Dentro de un polígono el árbol
+   no recibe calle (`calle_estado = 'bosque'`), que es lo que evita contar como arbolado de banqueta lo que está dentro.
+4. **El área se queda en la jornada** al abrirla (`jornadas.area_id`), como ya se queda la institución: quien cambie de área
+   no se lleva sus árboles viejos.
+5. **Programa:** las cuentas de un bosque usan solo Reforestación Urbana (regla por área).
+6. **Especies:** las que falten las revisa Liber; se suman como la del 04-12 (libro en `originales/`, claves ESP que no se
+   repiten, guion para el SIA). No entra nada sin su lista.
+
+## Piezas
+
+| # | Pieza | Estado |
+|---|---|---|
+| 1 | Datos: los 13 polígonos validados → `servidor/db/srp/11-srp-bosques-datos.sql` | **hecho** |
+| 2 | Tabla `srp.bosques`, `areas.bosque_id`, `jornadas.area_id`, `plantaciones.bosque_id`, disparador que deduce el bosque y apaga la calle, `capas` acepta `bosques` | por hacer |
+| 3 | Guion de migración para la base ya instalada (el SIA tiene la 1.0.11): crea todo lo anterior sin vaciar nada, y estampa `area_id` en las jornadas que ya existen desde la cuenta de quien las abrió | por hacer |
+| 4 | Servidor: catálogo de áreas editable («Agregar área», con su bosque), `area_id` en la jornada, consultas y reportes «Por bosque» | por hacer |
+| 5 | Aplicación: «Agregar área» en Catálogos, el área en la jornada, «Por bosque» en Supervisión, informe, CSV e indicadores | por hacer |
+| 6 | Versión de prueba: `assets/capas/capa-bosques.js` (copia ligera), derivación del bosque en `js/derivacion.js`, calle apagada en `js/calles.js` | por hacer |
+| 7 | Pruebas: SQL y JS dan lo mismo en los 13 polígonos (puntos dentro, en el borde y a 5 m afuera), permisos, migración sobre una copia de la 1.0.11 | por hacer |
+| 8 | Documentos: DECISIONES, DICCIONARIO, manuales, ALINEACION-SIA; paquete y diff para `sia-backend` (parte del main, `6130b38`, y se avisa antes a Marcos) | por hacer |
+
+## Lo que se vigila
+
+- **Migración, no reinstalación.** Es el primer cambio de esquema desde la 1.0.0: la base del SIA ya tiene datos. El
+  `instalar.sql` se actualiza para instalaciones nuevas y un guion aparte lleva la base instalada a lo mismo, en una sola
+  transacción y con comprobación previa.
+- **Tres franjas largas** (Canal Nacional, Gran Canal, Parque Lineal Vicente Guerrero): un árbol dentro queda sin calle
+  aunque la vialidad esté junto. Es lo decidido.
+- **Un punto en el borde** cuenta como dentro; si cae en dos polígonos gana la clave menor (no hay traslapes hoy).
+- **GPS bajo el dosel** mide 23–30 m de error: un árbol cerca del borde puede caer del lado equivocado. El aviso «por
+  revisar» es para eso.
+- **Dos implementaciones** (SQL del SIA y servidor simulado de la versión de prueba) que deben dar lo mismo; una prueba
+  las compara.
+- No se mezcla con la versión que enciende las pantallas del correo (sólo aplicación, otra conversación).

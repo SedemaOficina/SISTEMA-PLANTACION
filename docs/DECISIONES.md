@@ -5286,3 +5286,15 @@
     jornadas «pendientes» que no lo estaban.
   · **Qué cambia.** Tres pasos, sin «Sin reporte todavía» ni su filtro, sin «reporte» en «Qué atender» ni en los pendientes por
     persona. «Generar reporte» sigue disponible, no es el botón principal, y el informe del día dice «sin generar».
+- **D371. Los bosques urbanos son áreas de la Secretaría y sus 13 polígonos viven en el esquema del SRP (bloque en curso, rama `bosques-urbanos`).** 19-12-2026.
+  · **Por qué.** El SRP excluía los bosques urbanos y el Bosque de San Juan de Aragón ya planta dentro del bosque sin que se
+    cuente. Liber necesita cifras por bosque, una cuenta por persona y que los bosques cuenten en los totales de la Secretaría.
+  · **Qué se decidió.** 1) Cada bosque es un área de la Secretaría (no una institución: como institución se trataría como gente
+    de fuera, sin área, sin coordinación y fuera de los totales de SEDEMA). 2) Los 13 polígonos del Decreto (Áreas de Valor
+    Ambiental, grupo «Bosque Urbano»; 1,311.8 ha) van en `srp.bosques`, no en `territorio`. 3) El bosque de un árbol se
+    deduce de su punto y, dentro de uno, el árbol no recibe calle. 4) El área se guarda en la jornada al abrirla. 5) Un
+    solo programa, Reforestación Urbana. 6) Las especies nuevas las revisa Liber. Sin puesto formal: algunos bosques no
+    tienen estructura, sólo a la persona.
+  · **Qué se descartó.** Dar de alta los bosques como instituciones (se hizo dos veces en producción por error; el servidor no
+    permite borrarlas y las quita Marcos con SQL). Un «sitio» sin polígono: con los polígonos en mano ya no hace falta.
+  · **Plan y piezas:** `docs/PLAN-BOSQUES-URBANOS.md`.
