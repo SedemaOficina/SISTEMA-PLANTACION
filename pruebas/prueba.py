@@ -7908,10 +7908,10 @@ with sync_playwright() as p:
       const d = await SRP.indicadores.cargar(), m = SRP.indicadores.calcular(d, SRP.indicadores.periodo('anio'), {});
       const csv = SRP.informes.texto(m).split('\\r\\n'), cab = csv[0].replace('\\ufeff', '').split('","').map(x => x.replace(/"/g, ''));
       return { sin: a.filter(x => x.lat != null && !x.calle_estado).length, redes: m.calles.porRed.map(x => x.red), primaria: m.calles.porRed[0].atiende[0],
-        versiones: m.calles.versiones, cab: cab.slice(cab.indexOf('Colonia'), cab.indexOf('Colonia') + 5), suma: m.calles.porRed.reduce((s, x) => s + x.arboles, 0) + m.calles.lejos + m.calles.porAsignar === m.cifras.arboles }; }""")
+        versiones: m.calles.versiones, cab: cab.slice(cab.indexOf('Colonia'), cab.indexOf('Colonia') + 5), suma: m.calles.porRed.reduce((s, x) => s + x.arboles, 0) + m.calles.lejos + m.calles.bosque + m.calles.porAsignar === m.cifras.arboles }; }""")
     ok(q100['sin'] == 0 and q100['redes'] == ['primaria', 'secundaria', 'carretera o camino'] and q100['primaria'] == 'Gobierno de CDMX' and q100['versiones'] == ['1.0.0'] and q100['suma'],
        'los datos de demostración llegan con su calle; por red vial, primarias del Gobierno de CDMX, y todo árbol cuenta en una red, sin calle cercana o por asignar: %s' % {k: q100[k] for k in ('sin', 'redes', 'primaria', 'suma')})
-    ok(q100['cab'] == ['Colonia', 'Calle', 'Entre calles', 'Red vial', 'Quién atiende la calle'], 'la tabla para Excel suma la calle, entre qué calles, la red vial y quién la atiende: %s' % q100['cab'])
+    ok(q100['cab'] == ['Colonia', 'Bosque urbano', 'Calle', 'Entre calles', 'Red vial'], 'la tabla para Excel suma el bosque, la calle, entre qué calles, la red vial y quién la atiende: %s' % q100['cab'])
     pg100.evaluate("SRP.app.mostrarVista('supervision')"); pg100.wait_for_timeout(1500)
     pg100.click('#sup-tipos .chip[data-tipo=anio]'); pg100.wait_for_timeout(1200)
     s100 = pg100.evaluate("""() => { const d = document.querySelector('details[data-seccion=calles]'); if (!d) return null;
@@ -8753,6 +8753,26 @@ with sync_playwright() as p:
     pg109.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
     ok(not err109, 'sin errores en la página: %s' % err109[:2])
     ctx109.close()
+
+    # ---------- ctx111: «Mi cuenta», sólo lectura, primera opción del menú de la cuenta; el área de un bosque urbano dice su bosque (21-12-2026)
+    ctx111 = b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='America/Mexico_City'); pg111 = ctx111.new_page(); err111 = []
+    pg111.on('pageerror', lambda e: err111.append(str(e))); pg111.on('console', lambda m: m.type == 'error' and 'net::' not in m.text and 'Failed to load' not in m.text and err111.append(m.text))
+    pg111.goto(BASE); pg111.wait_for_selector('html[data-listo]'); pg111.wait_for_timeout(500)
+    pg111.select_option('#sel-usuario-prueba', 'u-cabo-1'); pg111.click('#btn-entrar-prueba'); pg111.wait_for_timeout(700)
+    pg111.click('#btn-cuenta')
+    ok(pg111.evaluate("document.querySelector('#menu-cuenta .menu-opcion').id") == 'btn-mi-cuenta', '«Mi cuenta» es la primera opción del menú de la cuenta')
+    pg111.click('#btn-mi-cuenta'); pg111.wait_for_timeout(300)
+    f111 = pg111.evaluate("[...document.querySelectorAll('#mi-cuenta-datos .mi-cuenta-fila')].map(f => [f.querySelector('dt').textContent, f.querySelector('dd').textContent])")
+    ok([k for k, v in f111] == ['Nombre', 'Correo con el que entra', 'Cargo', 'Institución', 'Área', 'Perfil'] and f111[1][1] == 'cabo@ejemplo.local' and f111[5][1] == 'Cabo',
+       'abre con nombre, correo, cargo, institución, área y perfil de la cuenta, y sin renglones vacíos: %s' % f111)
+    ok(pg111.evaluate("document.querySelectorAll('#dlg-mi-cuenta input, #dlg-mi-cuenta select, #dlg-mi-cuenta textarea').length") == 0, 'no tiene nada que escribir: es sólo lectura')
+    pg111.click('#btn-mi-cuenta-cerrar')
+    # Un área que es bosque urbano agrega su renglón
+    g111 = pg111.evaluate("""() => { const u = SRP.sesion.usuario; const a = { id: 'a-bq-111', tipo: 'area', clave: 'BQ111', nombre: 'Área del bosque', activo: true, bosque_id: 'bq-san-juan-de-aragon' };
+      SRP.ref.catalogoPorId[a.id] = a; return SRP.miCuenta.filas(Object.assign({}, u, { area_id: a.id })).map(f => f[0] + ': ' + f[1]).filter(x => /^(Área|Bosque)/.test(x)); }""")
+    ok(g111 == ['Área: Área del bosque', 'Bosque urbano: San Juan de Aragón'], 'el área de un bosque urbano agrega el renglón de su bosque: %s' % g111)
+    ok(not err111, 'sin errores en la página: %s' % err111[:2])
+    ctx111.close()
 
     b.close()
 

@@ -74,6 +74,7 @@ SRP.app = {
     SRP.carga.iniciar();
     SRP.especiesRevision.iniciar();
     SRP.ayuda.iniciar();           // el manual en PDF y el correo, desde el menú de la cuenta
+    SRP.miCuenta.iniciar();        // los datos de la cuenta, sólo lectura, desde el mismo menú
     this.cuidarCampoEnVentana();
     SRP.conexion.iniciar();
     SRP.sesion.avisarVaciado();

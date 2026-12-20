@@ -51,6 +51,8 @@
           <p id="usuario-nombre" class="encabezado-nombre"></p>
           <p><span id="usuario-perfil" class="insignia"></span></p>
           <div class="menu-cuenta-acciones">
+            <!-- Los datos de la cuenta, sólo para leer (js/mi-cuenta.js) -->
+            <button type="button" id="btn-mi-cuenta" class="menu-opcion" aria-haspopup="dialog" aria-controls="dlg-mi-cuenta"><span>Mi cuenta</span></button>
             <!-- Opciones de texto, como en cualquier menú de cuenta; no botones -->
             <!-- Modo sol: más contraste para leer a pleno sol. Arranca encendido (también aquí, para que la página
                  no se vea un instante sin él); si se apaga, se recuerda en este teléfono -->
@@ -1336,6 +1338,25 @@
 <!-- AYUDA: el manual en PDF de esta versión y el correo para fallas o mantenimiento (js/ayuda.js). Se abre desde el
      menú de la cuenta, para todas las cuentas, y desde Configuración. El manual de la Administración y el correo se
      muestran sólo si van: el manual, a la Administración global; el correo, si está en la configuración -->
+<!-- MI CUENTA: los datos de la cuenta, sólo lectura (js/mi-cuenta.js). Los cambia la Administración -->
+<dialog id="dlg-mi-cuenta" aria-labelledby="dlg-mi-cuenta-titulo">
+  <div class="dialogo-cabecera">
+    <div class="dialogo-titulo">
+      <h2 id="dlg-mi-cuenta-titulo" tabindex="-1" autofocus>Mi cuenta</h2>
+      <button type="button" id="btn-mi-cuenta-cerrar" class="btn btn-icono-solo btn-texto dialogo-cerrar" aria-label="Cerrar"></button>
+    </div>
+  </div>
+  <dl id="mi-cuenta-datos" class="mi-cuenta-datos"></dl>
+  <section class="ayuda-seccion" aria-labelledby="mi-cuenta-dato-mal">
+    <h3 id="mi-cuenta-dato-mal">¿Algún dato está mal?</h3>
+    <p>Los cambia la Administración del sistema, en la Secretaría. Pídaselo a su coordinación<span id="mi-cuenta-contacto"> o escriba a <a id="mi-cuenta-correo" href="#"></a></span>.</p>
+  </section>
+  <section class="ayuda-seccion" aria-labelledby="mi-cuenta-clave">
+    <h3 id="mi-cuenta-clave">¿Olvidó su contraseña?</h3>
+    <p>Pida a la Administración que se la restablezca: le darán una contraseña temporal para entrar.</p>
+  </section>
+</dialog>
+
 <dialog id="dlg-ayuda" aria-labelledby="dlg-ayuda-titulo">
   <div class="dialogo-cabecera">
     <div class="dialogo-titulo">
@@ -1533,6 +1554,7 @@
 <script src="js/configuracion.js?v=1.0.11"></script>
 <script src="js/especies-revision.js?v=1.0.11"></script>
 <script src="js/ayuda.js?v=1.0.11"></script>
+<script src="js/mi-cuenta.js?v=1.0.11"></script>
 <script src="js/correo-cuentas.js?v=1.0.11"></script>
 <script src="js/app.js?v=1.0.11"></script>
 </body>

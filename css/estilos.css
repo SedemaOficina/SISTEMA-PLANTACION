@@ -1745,3 +1745,9 @@ dialog::backdrop { background: var(--velo-oscuro); }
 .sup-grupo ul { list-style: none; margin: 0; padding: 0; }
 .sup-inst { display: grid; grid-template-columns: 1fr minmax(64px, auto) 56px; gap: var(--e-2); width: 100%; min-height: 44px; align-items: center; padding: var(--e-1) var(--e-2) var(--e-1) var(--e-6); border: 0; border-bottom: 1px solid var(--borde-suave); background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
 .sup-inst span + span { text-align: right; }
+
+/* Mi cuenta: los datos de la cuenta, un renglón por dato (js/mi-cuenta.js) */
+.mi-cuenta-datos { margin: 0; }
+.mi-cuenta-fila { padding: var(--e-3) 0; border-bottom: 1px solid var(--borde-suave); }
+.mi-cuenta-fila dt { font-weight: 700; margin: 0; }
+.mi-cuenta-fila dd { margin: var(--e-1) 0 0; overflow-wrap: anywhere; }
