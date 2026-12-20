@@ -44,6 +44,7 @@ SRP.usuarios = {
       // Tocar la tarjeta (fuera de la tuerca) abre la edición
       if (!e.target.closest('.c-acciones, thead')) {
         const tr = e.target.closest('tr[data-id]');
+        if (tr && SRP.util.esSeleccion(e, tr)) return;   // subrayar el correo para copiarlo no abre nada
         if (tr) { this.abrirFormulario(SRP.ref.usuarioPorId[tr.dataset.id]); return; }
       }
       const b = e.target.closest('button[data-accion]'); if (!b) return;

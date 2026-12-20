@@ -98,7 +98,7 @@ SRP.jornadas = {
       this.quitarFiltros(false);
     });
     this.el('lista-jornadas').addEventListener('click', (e) => {
-      const li = e.target.closest('[data-clave]'); if (li) this.abrir(li.dataset.clave);
+      const li = e.target.closest('[data-clave]'); if (li && !SRP.util.esSeleccion(e, li)) this.abrir(li.dataset.clave);
     });
     this.el('btn-jornada-volver').addEventListener('click', () => this.cerrar());
     this.el('jornada-lista').addEventListener('click', (e) => this.alTocarLista(e));
@@ -1079,7 +1079,7 @@ SRP.jornadas = {
     const li = e.target.closest('.punto-jornada');
     if (!li) return;
     const r = this.jornada.registros.find(x => x.id === li.dataset.id);
-    if (!b) { this.seleccionar(li.dataset.id, 'lista'); return; }
+    if (!b) { if (!SRP.util.esSeleccion(e, li)) this.seleccionar(li.dataset.id, 'lista'); return; }
     if (b.dataset.accion === 'ver') { this.volverAlDetalle = true; SRP.registros.verDetalle(r); }
     if (b.dataset.accion === 'editar') { this.volverAlDetalle = true; SRP.formulario.editar(r); }
     if (b.dataset.accion === 'bien') await this.marcarRevisado(r);

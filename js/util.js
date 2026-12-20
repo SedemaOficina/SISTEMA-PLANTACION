@@ -14,6 +14,23 @@ SRP.util = {
 
   ahoraISO() { return new Date().toISOString(); },
 
+  /* ¿Ese toque sobre una fila o tarjeta fue para seleccionar texto, y no para abrirla? Por ejemplo, al
+     subrayar con el mouse el correo de una cuenta para copiarlo. Cuenta si quedó texto seleccionado dentro
+     de la fila, o si el mouse se arrastró entre que se oprimió y se soltó. Con el dedo no se mide el
+     arrastre (el navegador ya no da el toque si el dedo se movió); su selección, con el dedo sostenido, sí
+     cuenta. El clic que sigue sobre lo subrayado sólo lo quita (el navegador lo borra después del clic):
+     el siguiente ya abre. El teclado (Intro o espacio sobre un botón) nunca es selección: abre siempre. */
+  esSeleccion(e, fila) {
+    if (!e || e.detail === 0) return false;
+    const p = this._puntero;
+    if (p && p.tipo !== 'touch' && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) return true;
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (!sel || sel.isCollapsed || !sel.toString().trim()) return false;
+    const dentro = fila || e.currentTarget;
+    for (let i = 0; i < sel.rangeCount; i++) if (sel.getRangeAt(i).intersectsNode(dentro)) return true;
+    return false;
+  },
+
   // Un aviso informativo en su caja, con el icono al frente; sin texto, la caja se esconde
   avisoEn(caja, texto) {
     if (!caja) return;
@@ -756,3 +773,6 @@ SRP.util = {
     filas.forEach(f => cuerpo.appendChild(f));
   }
 };
+
+// Dónde se oprimió el puntero por última vez: SRP.util.esSeleccion lo compara con dónde se soltó
+document.addEventListener('pointerdown', (e) => { SRP.util._puntero = { x: e.clientX, y: e.clientY, tipo: e.pointerType }; }, true);

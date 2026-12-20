@@ -77,7 +77,7 @@ SRP.registros = {
       if (!e.target.closest('.registro-acciones')) {
         const li = e.target.closest('.registro[data-id]');
         const rr = li && this.visibles.find(x => x.id === li.dataset.id);
-        if (rr) this.verDetalle(rr);
+        if (rr && !SRP.util.esSeleccion(e, li)) this.verDetalle(rr);   // seleccionar texto para copiarlo no abre nada
         return;
       }
       const b = e.target.closest('button[data-accion]'); if (!b) return;
