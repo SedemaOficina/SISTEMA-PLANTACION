@@ -795,7 +795,9 @@ fieldset.campo { margin-inline: 0; }
 .btn-reiniciar { background: none; color: var(--gris); font-weight: 500; font-size: var(--t-s); padding: 0 var(--e-1); min-height: 40px; position: relative; }
 .btn-reiniciar::after { content: ''; position: absolute; inset: -2px 0; }
 .filtros { border-bottom: 1px solid var(--borde-suave); padding-bottom: var(--e-3); }
-.filtros-listas { flex: 2 1 22rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--e-3); }
+/* Las listas de «Más filtros»: 8rem por campo, para que en computadora las seis de Registros quepan en un renglón */
+.filtros-listas { flex: 2 1 22rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--e-3); }
+.filtros-listas > .campo-corto { min-width: 0; }
 /* Etiqueta chica encima del control, como en la maqueta aprobada */
 .campo-corto { margin-bottom: 0; min-width: 9rem; }
 .filtros-periodo { display: grid; grid-template-columns: repeat(2, minmax(0, 12rem)) max-content; justify-content: start; align-items: end; gap: var(--e-3); margin-top: var(--e-3); }
@@ -1396,7 +1398,8 @@ dialog::backdrop { background: var(--velo-oscuro); }
    2. En computadora (1024 px o más) cada vista usa el ancho completo (78rem) y lo reparte en
       columnas: lugar | datos en los formularios, mapa | lista en la ficha, tarjetas en rejilla
       de dos en las listas. Los textos de ayuda conservan su línea corta (62 caracteres).
-   3. Los filtros plegados no se estiran de orilla a orilla: miden lo que un formulario. */
+   3. «Más filtros» va a todo el ancho de la vista (78rem como tope), para que sus listas quepan
+      en uno o dos renglones (decisión de Liber, 18-12-2026). */
   /* Panel de la jornada activa: rótulo arriba, nombre y datos a la izquierda, botones a la derecha
      sin partirse en dos renglones; los pasos debajo del nombre y el último guardado a todo lo ancho */
   .franja-jornada { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e-5); row-gap: var(--e-2); align-items: center; }
@@ -1420,7 +1423,14 @@ dialog::backdrop { background: var(--velo-oscuro); }
   .vista.vista-registrar { max-width: var(--ancho-formulario); }
   .registrar-ubicacion .mapa { height: clamp(300px, 46vh, 460px); }
   .form-plantacion .combo { margin-top: 0; }
-  .acordeon-filtros { max-width: var(--ancho-max); }
+  .acordeon-filtros { max-width: var(--ancho-max-tabla); }
+  /* Jornadas: el buscador, «Pendientes» y los cuatro periodos en un solo renglón. Cuando no caben
+     (por debajo de unos 1100 px) los periodos bajan a su propio renglón, sin otro corte de ancho */
+  .filtros-con-buscador { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-4); }
+  .filtros-con-buscador > * { flex: 1 1 100%; margin-top: 0; margin-bottom: 0; }
+  .filtros-con-buscador .campo-doble > .campo { margin-bottom: 0; }
+  .filtros-con-buscador > .campo-doble { flex: 1 1 36rem; }
+  .filtros-con-buscador > .chips { flex: 0 0 30rem; }
   .panel-iniciar { padding: var(--e-5) var(--e-6); }
   .panel-iniciar .fila-botones { margin-top: var(--e-4); }
   /* Nuevo árbol: «Guardar» ocupa la columna de orilla a orilla */

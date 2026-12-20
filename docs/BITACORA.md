@@ -8064,3 +8064,26 @@ rehechos con la aplicación nueva. Paquete armado en `servidor/local/srp-sia` (9
 `backend/srp-1.0.10-a-1.0.11.diff` con `permisos.ts` y `cuentas.ts` completos; el diff se aplicó sobre el módulo de la 1.0.10 y
 dejó los dos archivos idénticos. A diferencia de la 1.0.10, **esta versión sí toca el backend**: antes de entregar hay que
 avisar a Marcos y, si el `git apply --check` falla en su `sia-backend`, pedirle esos dos archivos. Sin subir a `srp-sia` todavía.
+
+## Bloque 287 — «Más filtros» a todo el ancho (19-12-2026)
+
+Rama `claude/filtros-ancho-1af485`. **Aprobado por Liber con capturas el 20-12-2026.** Lo decidió el 18-12-2026: en computadora, «Más filtros» de Supervisión, Jornadas y
+Registros se veía a poco más de media pantalla (44rem, el ancho de un formulario) y sus listas se partían en dos o tres renglones.
+
+**Qué cambió** (sólo `css/estilos.css` y una clase en `index.html`; nada en `js/`).
+- **El panel va a todo el ancho de la vista** desde 1024 px, con el tope de las pantallas de tabla (78rem, 1248 px). La regla 3
+  del sistema de ancho dice ahora eso en lugar de «los filtros miden lo que un formulario».
+- **Cada lista pide 8rem en lugar de 9rem** (`.filtros-listas`), y su `min-width` de `.campo-corto` ya no estorba dentro de la
+  rejilla. Así las seis listas de Registros caben en un renglón desde 1024 px; las cinco de Supervisión y Jornadas también.
+  Desde y Hasta conservan su mínimo de 9rem.
+- **Jornadas, opción C**: el buscador, «Pendientes» y los cuatro periodos en un solo renglón (`.filtros-con-buscador`, una fila
+  flexible que se parte sola). Cuando no caben, por debajo de unos 1100 px, los periodos bajan a su renglón (opción B), sin
+  agregar otro corte de ancho a la hoja. Los renglones de «Un día» y «Un periodo» van debajo, con el mismo espacio de 16 px.
+- **Supervisión y Registros**: sólo el ancho; su primer renglón ya estaba bien. **En el teléfono no cambia nada.**
+
+**Revisado** en el navegador a 1024, 1090, 1110, 1280 y 1920 px y a 375 px, con capturas de antes y después para Liber.
+`pruebas/auditoria_css.py`: 0 hallazgos.
+
+**Prueba nueva** (ctx110, tramo 93 si se une con la de selección de texto): el panel mide lo mismo que su zona de filtros y
+entre 900 y 1248 px a 1024, 1280 y 1920 px, con sus listas en un renglón; en Jornadas, el primer renglón junto a 1110 px o más y
+los periodos debajo a 1090 y 1024 px; «Un periodo» abre debajo; en el teléfono, listas de dos en dos y nada se sale de lado.
