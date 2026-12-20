@@ -2,7 +2,7 @@
 #
 # Los bosques viven en el esquema del SRP (srp.bosques), no en territorio: son el catálogo propio del SRP, decisión de
 # Liber del 19-12-2026 (D371). El guion que crea la tabla es servidor/db/srp/11-srp-bosques.sql; éste escribe sólo los
-# datos, servidor/db/srp/11-srp-bosques-datos.sql, y la copia ligera para la versión de prueba,
+# datos, servidor/db/srp/12-srp-bosques-datos.sql, y la copia ligera para la versión de prueba,
 # assets/capas/capa-bosques.js.
 #
 # Fuente: bosques_urbanos_shp.zip (originales/, que no viaja con el repositorio), recibido de Liber el 19-12-2026.
@@ -104,7 +104,7 @@ def main():
     def q(s):
         return "'" + s.replace("'", "''") + "'"
     sql = ['-- LOS DATOS DE LOS BOSQUES URBANOS: los 13 polígonos del Decreto (Áreas de Valor Ambiental, grupo «Bosque Urbano»).',
-           '-- Lo genera herramientas/generar_bosques.py; no se edita a mano. Va después de 11-srp-bosques.sql, dentro de instalar.sql.',
+           '-- Lo genera herramientas/generar_bosques.py; no se edita a mano. Va después de 11-srp-bosques.sql (las tablas), dentro de instalar.sql.',
            '-- Fuente: bosques_urbanos_shp.zip, recibido el 19-12-2026 (sha256 %s).' % SUMA,
            '-- Versión de la capa: %s. Son %d áreas y %.1f hectáreas.' % (VERSION_CAPA, len(salida), ha), '',
            'INSERT INTO srp.bosques (id, clave, nombre, grupo, fuente, activo, geom) VALUES']
@@ -115,7 +115,7 @@ def main():
     sql += ['', "INSERT INTO srp.capas (nombre, version, fecha_corte, origen, elementos)",
             "VALUES ('bosques', %s, %s, %s, %d);" % (q(VERSION_CAPA), q('2026-12-19'),
                                                       q('Decreto de Áreas de Valor Ambiental, grupo Bosque Urbano (bosques_urbanos_shp.zip)'), len(salida))]
-    destino = os.path.join(RAIZ, 'servidor', 'db', 'srp', '11-srp-bosques-datos.sql')
+    destino = os.path.join(RAIZ, 'servidor', 'db', 'srp', '12-srp-bosques-datos.sql')
     with open(destino, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(sql) + '\n')
     print('escrito', os.path.normpath(destino), '·', len(salida), 'bosques ·', round(ha, 1), 'ha')

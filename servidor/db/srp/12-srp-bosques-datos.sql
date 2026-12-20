@@ -1,5 +1,5 @@
 -- LOS DATOS DE LOS BOSQUES URBANOS: los 13 polígonos del Decreto (Áreas de Valor Ambiental, grupo «Bosque Urbano»).
--- Lo genera herramientas/generar_bosques.py; no se edita a mano. Va después de 11-srp-bosques.sql, dentro de instalar.sql.
+-- Lo genera herramientas/generar_bosques.py; no se edita a mano. Va después de 11-srp-bosques.sql (las tablas), dentro de instalar.sql.
 -- Fuente: bosques_urbanos_shp.zip, recibido el 19-12-2026 (sha256 1a1e8f2c4f9c5f2a8f9eea13395fc734ee9b41da1c73b769e3c9736eb9d10342).
 -- Versión de la capa: 2026-12-19. Son 13 áreas y 1311.8 hectáreas.
 

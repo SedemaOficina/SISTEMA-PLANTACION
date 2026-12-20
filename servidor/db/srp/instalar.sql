@@ -21,4 +21,7 @@ BEGIN;
 \ir 08-srp-cargas.sql
 \ir 09-srp-calles.sql
 \ir 10-srp-rol-y-grants.sql
+\ir 11-srp-bosques.sql
+\ir 12-srp-bosques-datos.sql
+\ir 13-srp-bosques-ajuste.sql
 COMMIT;

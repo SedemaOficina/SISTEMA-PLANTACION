@@ -30,14 +30,24 @@ los demás del Decreto) también plantan, y lo que plantan no se contaba. Liber 
 
 | # | Pieza | Estado |
 |---|---|---|
-| 1 | Datos: los 13 polígonos validados → `servidor/db/srp/11-srp-bosques-datos.sql` | **hecho** |
-| 2 | Tabla `srp.bosques`, `areas.bosque_id`, `jornadas.area_id`, `plantaciones.bosque_id`, disparador que deduce el bosque y apaga la calle, `capas` acepta `bosques` | por hacer |
-| 3 | Guion de migración para la base ya instalada (el SIA tiene la 1.0.11): crea todo lo anterior sin vaciar nada, y estampa `area_id` en las jornadas que ya existen desde la cuenta de quien las abrió | por hacer |
+| 1 | Datos: los 13 polígonos validados → `servidor/db/srp/12-srp-bosques-datos.sql` | **hecho** |
+| 2 | Tabla `srp.bosques`, `areas.bosque_id`, `jornadas.area_id`, `plantaciones.bosque_id`, disparador que deduce el bosque y apaga la calle, `capas` acepta `bosques` → `11-srp-bosques.sql`, y el ajuste de lo existente y la versión 2 en `13-srp-bosques-ajuste.sql`; ya en `instalar.sql` y en el instalador por stdin | **hecho** (probado en `srp_local`: instalación nueva y migración de la base con datos, ambas dentro de una transacción que se deshizo) |
+| 3 | Guion de migración para la base ya instalada (el SIA tiene la 1.0.11): `migracion-2-bosques.sql` = 11 + 12 + 13 en una sola transacción, armado por herramienta como el instalador por stdin (sin `\ir`). Los pasos ya existen (13 estampa `area_id` en las jornadas y el bosque en los árboles); falta empaquetarlo, que el paquete y la auditoría lo comprueben y probarlo con `ensayo_instalacion.py --anterior` | en curso |
 | 4 | Servidor: catálogo de áreas editable («Agregar área», con su bosque), `area_id` en la jornada, consultas y reportes «Por bosque» | por hacer |
 | 5 | Aplicación: «Agregar área» en Catálogos, el área en la jornada, «Por bosque» en Supervisión, informe, CSV e indicadores | por hacer |
 | 6 | Versión de prueba: `assets/capas/capa-bosques.js` (copia ligera), derivación del bosque en `js/derivacion.js`, calle apagada en `js/calles.js` | por hacer |
 | 7 | Pruebas: SQL y JS dan lo mismo en los 13 polígonos (puntos dentro, en el borde y a 5 m afuera), permisos, migración sobre una copia de la 1.0.11 | por hacer |
 | 8 | Documentos: DECISIONES, DICCIONARIO, manuales, ALINEACION-SIA; paquete y diff para `sia-backend` (parte del main, `6130b38`, y se avisa antes a Marcos) | por hacer |
+
+## Cómo quedó la pieza 2
+
+- **Un solo juego de guiones para instalar y migrar.** 11 (tablas, funciones, disparadores, permisos), 12 (los 13 polígonos) y 13
+  (ajuste y versión 2). 11 se detiene si no está la versión 1 o si ya está la 2.
+- **`02-srp-tablas.sql` no se tocó**: lo genera `generar_sql.py` desde `datos/esquema.json`. Las columnas nuevas entran por
+  `ALTER`. Cuando se haga la pieza 4/5, `esquema.json` debe reflejarlas para que la aplicación las conozca.
+- **`srp.calle` ahora decide primero el bosque**: la función de 09 se renombró `calle_via`, intacta, y `srp.calle` contesta
+  `bosque` (sin calle) si el punto cae dentro de uno. Así el disparador y `recalcular_calles` no cambian.
+- **En la copia de pruebas** (18,359 árboles): 72 caen dentro de un bosque y pasan a `bosque`; 648 de 1,372 jornadas reciben área.
 
 ## Lo que se vigila
 
