@@ -8647,6 +8647,57 @@ with sync_playwright() as p:
     ok(not err108, 'sin errores en la página: %s' % err108[:2])
     ctx108.close()
 
+    # ---------- ctx110: «Más filtros» a todo el ancho en computadora; en Jornadas, el buscador y los periodos en un renglón (18-12-2026) ----------
+    ctx110 = b.new_context(viewport={'width':1280,'height':900}, timezone_id='America/Mexico_City'); pg110 = ctx110.new_page(); err110 = []
+    pg110.on('pageerror', lambda e: err110.append(str(e)))
+    pg110.goto(BASE); pg110.wait_for_timeout(1300)
+    entrar_como(pg110, 'u-admin-1'); pg110.wait_for_timeout(700)
+    pg110.evaluate("async () => { await SRP.demo.cargar(); }"); pg110.wait_for_timeout(500)
+    # El ancho del panel frente al de su zona de filtros, cuántos renglones hacen sus listas y si algo se sale de lado
+    M110 = """(det) => { const d = document.getElementById(det); d.open = true; const z = d.closest('.zona-filtros');
+      const tops = [...d.querySelectorAll('.campo')].filter(c => !c.hidden).map(c => Math.round(c.getBoundingClientRect().top));
+      return { panel: Math.round(d.getBoundingClientRect().width), zona: Math.round(z.getBoundingClientRect().width), campos: tops.length,
+               renglones: new Set(tops).size, desborda: document.documentElement.scrollWidth > innerWidth }; }"""
+    V110 = (('supervision', 'sup-filtros'), ('jornadas', 'jornada-mas-filtros'), ('registros', 'filtro-mas-filtros'))
+    for ancho110 in (1920, 1280, 1024):
+        pg110.set_viewport_size({'width': ancho110, 'height': 900}); m110 = {}
+        for vista110, det110 in V110:
+            pg110.evaluate("SRP.app.mostrarVista('%s')" % vista110); pg110.wait_for_timeout(1200)
+            m110[vista110] = pg110.evaluate(M110, det110)
+        ok(all(m['panel'] == m['zona'] and 900 <= m['panel'] <= 1248 and m['renglones'] == 1 and not m['desborda'] for m in m110.values()) and m110['registros']['campos'] == 6,
+           'a %d px, «Más filtros» de Supervisión, Jornadas y Registros va a todo el ancho (tope de 1248 px) y sus listas, aun las seis de Registros, caben en un renglón: %s' % (ancho110, m110))
+    # Jornadas: desde unos 1100 px, el buscador, «Pendientes» y los cuatro periodos en un renglón; más angosto, los periodos debajo
+    pg110.evaluate("SRP.app.mostrarVista('jornadas')"); pg110.wait_for_timeout(1200)
+    R110 = """() => { const q = s => document.querySelector(s).getBoundingClientRect();
+      return { buscar: Math.round(q('#jornada-buscar').bottom), pendientes: Math.round(q('#jornada-revision').bottom), periodos_arriba: Math.round(q('#jornada-atajos').top),
+               periodos_abajo: Math.round(q('#jornada-atajos').bottom), mas: Math.round(q('#jornada-mas-filtros').top), chip: Math.max(...[...document.querySelectorAll('#jornada-atajos .chip')].map(c => Math.round(c.getBoundingClientRect().height))) }; }"""
+    r110 = {}
+    for ancho110 in (1920, 1280, 1110, 1090, 1024):
+        pg110.set_viewport_size({'width': ancho110, 'height': 900}); pg110.wait_for_timeout(300); r110[ancho110] = pg110.evaluate(R110)
+    ok(all(abs(r110[a]['buscar'] - r110[a]['periodos_abajo']) <= 2 and r110[a]['pendientes'] == r110[a]['buscar'] and r110[a]['mas'] > r110[a]['buscar'] and r110[a]['chip'] <= 46 for a in (1920, 1280, 1110))
+       and all(r110[a]['periodos_arriba'] > r110[a]['buscar'] and r110[a]['mas'] > r110[a]['periodos_abajo'] for a in (1090, 1024)),
+       'en Jornadas, el buscador, «Pendientes» y los periodos van en un renglón desde 1110 px; a 1090 y 1024 px los periodos bajan a su renglón: %s' % r110)
+    # «Un periodo» abre su renglón debajo, a todo el ancho, sin mover el primero
+    pg110.set_viewport_size({'width': 1280, 'height': 900}); pg110.wait_for_timeout(800)
+    pg110.click('#jornada-atajos .chip[data-atajo=periodo]')
+    esperar(pg110, "!document.getElementById('jornada-periodo').hidden", 4000); pg110.wait_for_timeout(200)
+    p110 = pg110.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect();
+      return [Math.round(q('#jornada-buscar').bottom), Math.round(q('#jornada-atajos').bottom), Math.round(q('#jornada-periodo').top), Math.round(q('#jornada-periodo').left), Math.round(q('#jornada-buscar').left)]; }""")
+    ok(abs(p110[0] - p110[1]) <= 2 and p110[2] > p110[1] and p110[3] == p110[4], '«Un periodo» abre Desde y Hasta en su propio renglón, debajo del primero: %s' % p110)
+    pg110.click('#jornada-atajos .chip[data-atajo=todas]'); pg110.wait_for_timeout(400)
+    # En el teléfono no cambia nada: listas de dos en dos y el panel dentro de la pantalla
+    pg110.set_viewport_size({'width': 390, 'height': 844}); t110 = {}
+    for vista110, det110 in V110:
+        pg110.evaluate("SRP.app.mostrarVista('%s')" % vista110); pg110.wait_for_timeout(1200)
+        for boton110, panel110 in (('jornada-btn-filtros', 'jornada-panel-filtros'), ('btn-filtros', 'panel-filtros')):
+            if pg110.evaluate("(() => { const x = document.getElementById('%s'); return !!x && x.offsetParent !== null; })()" % boton110) and pg110.evaluate("document.getElementById('%s').dataset.abierto" % panel110) != 'true':
+                pg110.click('#' + boton110); pg110.wait_for_timeout(300)
+        t110[vista110] = pg110.evaluate(M110, det110)
+    ok(all(m['panel'] <= 390 and not m['desborda'] and m['renglones'] == 2 + (m['campos'] - 2) // 2 for m in t110.values()),
+       'en el teléfono, «Más filtros» queda dentro de la pantalla con sus listas de dos en dos (la tercera, sola): %s' % t110)
+    ok(not err110, 'sin errores en la página: %s' % err110[:2])
+    ctx110.close()
+
     b.close()
 
 
