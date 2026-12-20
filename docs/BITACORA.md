@@ -8067,7 +8067,7 @@ avisar a Marcos y, si el `git apply --check` falla en su `sia-backend`, pedirle 
 
 ## Bloque 287 — «Más filtros» a todo el ancho (19-12-2026)
 
-Rama `claude/filtros-ancho-1af485`. Lo decidió Liber el 18-12-2026: en computadora, «Más filtros» de Supervisión, Jornadas y
+Rama `claude/filtros-ancho-1af485`. **Aprobado por Liber con capturas el 20-12-2026.** Lo decidió el 18-12-2026: en computadora, «Más filtros» de Supervisión, Jornadas y
 Registros se veía a poco más de media pantalla (44rem, el ancho de un formulario) y sus listas se partían en dos o tres renglones.
 
 **Qué cambió** (sólo `css/estilos.css` y una clase en `index.html`; nada en `js/`).
