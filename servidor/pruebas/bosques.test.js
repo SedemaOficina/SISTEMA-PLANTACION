@@ -63,3 +63,13 @@ test('el bosque y la calle de un punto son los mismos en la base y en la versió
   assert.equal(SRP.derivacion.bosqueDe(Number(centro.lat), Number(centro.lng)).id, 'bq-chapultepec');
   assert.equal(SRP.derivacion.nombreBosque('bq-chapultepec'), 'Bosque de Chapultepec (1a, 2a, 3a y 4a secciones)');
 });
+
+test('la cuenta del servicio sólo lee los bosques: no los crea, cambia ni borra', async () => {
+  const p = async (t, privilegio) => (await c.query('SELECT has_table_privilege($1, $2, $3) AS si', ['srp_api', t, privilegio])).rows[0].si;
+  assert.equal(await p('srp.bosques', 'SELECT'), true);
+  for (const privilegio of ['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) assert.equal(await p('srp.bosques', privilegio), false, privilegio + ' en srp.bosques');
+  for (const f of ['srp.bosque(numeric,numeric)', 'srp.calle(numeric,numeric)']) {
+    const r = await c.query("SELECT has_function_privilege('srp_api', to_regprocedure($1), 'EXECUTE') AS si", [f]);
+    assert.equal(r.rows[0].si, true, f);
+  }
+});
