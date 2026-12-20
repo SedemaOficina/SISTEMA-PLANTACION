@@ -44,6 +44,7 @@ const POR_REGLA: Record<string, string> = {
   especies_pk: "Esa clave ya está en uso.",
   programas_nombre_unico: "Ya existe un valor con ese nombre.",
   areas_nombre_unico: "Ya existe un valor con ese nombre.",
+  areas_bosque_id_unico: "Ese bosque ya es otra área.",
   especies_nombre_unico: "Ya existe un valor con ese nombre.",
   especies_nombre_cientifico_unico: "Ya existe una especie con ese nombre científico.",
   vehiculos_nombre_unico: "Ya existe un vehículo con esa placa.",

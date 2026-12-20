@@ -29,11 +29,13 @@ const largos = (v: Record<string, unknown>): Errores =>
 
 /* Los programas que puede elegir una institución: la Secretaría, todos los activos; las demás, los que tienen
    marcado su tipo de institución (js/referencias.js, programasPara). */
-async function programaPermitido(c: pg.PoolClient, programaId: string, organizacionId: string): Promise<boolean> {
+async function programaPermitido(c: pg.PoolClient, programaId: string, organizacionId: string, areaId: string | null = null): Promise<boolean> {
+  // Un área que es un bosque urbano planta sólo bajo Reforestación Urbana (D371): el programa de arranque p-refor
   const r = await c.query(
     `SELECT 1 FROM srp.programas p WHERE p.id = $1 AND p.activo
-        AND ($2 = $3 OR p.tipos_organizacion @> ARRAY[(SELECT tipo_organizacion FROM srp.instituciones WHERE id = $2)]::varchar[])`,
-    [programaId, organizacionId, SEDEMA],
+        AND ($2 = $3 OR p.tipos_organizacion @> ARRAY[(SELECT tipo_organizacion FROM srp.instituciones WHERE id = $2)]::varchar[])
+        AND (p.id = 'p-refor' OR NOT EXISTS (SELECT 1 FROM srp.areas a WHERE a.id = $4 AND a.bosque_id IS NOT NULL))`,
+    [programaId, organizacionId, SEDEMA, areaId],
   );
   return (r.rowCount ?? 0) > 0;
 }
@@ -91,7 +93,7 @@ export async function crearJornada(c: pg.PoolClient, u: Usuario, d: Record<strin
   else if (!territorio?.dentro) errores.push(["lat", "El punto está fuera de la Ciudad de México. Revise las coordenadas."]);
   const programaId = texto(d.programa_id);
   if (!programaId) errores.push(["programa_id", "Elija el programa de la jornada."]);
-  else if (!(await programaPermitido(c, programaId, u.organizacion_id))) errores.push(["programa_id", await sinPrograma(c, programaId, "su institución")]);
+  else if (!(await programaPermitido(c, programaId, u.organizacion_id, u.area_id))) errores.push(["programa_id", await sinPrograma(c, programaId, "su institución")]);
   const solicitud = solicitudDe(programaId, d);
   if (programaId === PROGRAMA_SOLICITUD) errores.push(...(await erroresSolicitud(c, solicitud)));
   const previstos = d.arboles_previstos;
@@ -106,16 +108,16 @@ export async function crearJornada(c: pg.PoolClient, u: Usuario, d: Record<strin
   // Lo demás lo pone el sistema: quién la inicia, su institución, abierta, sin relevos, sin reporte ni vehículo
   const fila = (await c.query<{ fila: Fila }>(
     `INSERT INTO srp.jornadas (id, nombre, ubicacion, programa_id, lat, lng, punto_origen, gps_precision_m, alcaldia_cve, alcaldia, colonia_cve, colonia,
-        fecha, comentarios, cabo_id, organizacion_id, estatus, fecha_inicio, fecha_cierre, encargado_id, relevo_id, relevos,
+        fecha, comentarios, cabo_id, organizacion_id, area_id, estatus, fecha_inicio, fecha_cierre, encargado_id, relevo_id, relevos,
         solicitante_id, solicitante_otro, solicitud_descripcion, editado_por_id, fecha_ultima_edicion, arboles_previstos, puntos_revisados,
         reporte_en, carga_id, personal, apoyo, observaciones, chofer, vehiculo_modelo, vehiculo_placa, vehiculo_tipo, vehiculo_id, hora)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, 'abierta', $17, NULL, $15, NULL, '[]',
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $22, 'abierta', $17, NULL, $15, NULL, '[]',
         $18, $19, $20, NULL, NULL, $21, '{}', NULL, NULL, '', '', '', '', '', '', '', NULL, '')
      ON CONFLICT (id) DO NOTHING
      RETURNING to_jsonb(jornadas) AS fila`,
     [id, nombre, texto(d.ubicacion), programaId, p.lat, p.lng, p.punto_origen, p.gps_precision_m, t.alcaldia_cve, t.alcaldia, t.colonia_cve, t.colonia,
       fecha, texto(d.comentarios), u.id, u.organizacion_id, instante(d.fecha_inicio), solicitud.solicitante_id, solicitud.solicitante_otro,
-      solicitud.solicitud_descripcion, previstos],
+      solicitud.solicitud_descripcion, previstos, u.area_id],
   )).rows[0]?.fila;
   // Otro envío de la misma jornada ganó por un instante: es la misma
   if (!fila) return repetida((await filaDe(c, "jornadas", id)) as Fila, u);
@@ -181,7 +183,7 @@ export async function editarJornada(c: pg.PoolClient, u: Usuario, d: Record<stri
   errores.push(...largos(nuevo));
   if (!programaId) errores.push(["programa_id", "Elija el programa."]);
   // Los programas de la institución que ejecuta la jornada, más el que ya tiene
-  else if (programaId !== actual.programa_id && !(await programaPermitido(c, programaId, String(actual.organizacion_id)))) {
+  else if (programaId !== actual.programa_id && !(await programaPermitido(c, programaId, String(actual.organizacion_id), (actual.area_id as string | null) ?? null))) {
     errores.push(["programa_id", await sinPrograma(c, programaId, "la institución de la jornada")]);
   }
   if (programaId === PROGRAMA_SOLICITUD) errores.push(...(await erroresSolicitud(c, nuevo as unknown as Solicitud, actual.solicitante_id)));

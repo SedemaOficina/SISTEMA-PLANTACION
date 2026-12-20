@@ -33,7 +33,7 @@ const HOY = diaDe(new Date());
 const dias = (n) => diaDe(new Date(Date.now() + n * 86_400_000));
 const fechaCorta = (iso) => { const [a, m, d] = iso.split('-'); return d + '-' + MESES[Number(m) - 1] + '-' + a; };
 
-let admin, grupo, servidor, base, ESPECIE, creoSolicitud = false;
+let admin, grupo, servidor, base, ESPECIE, creoSolicitud = false, creoReforParaLimpiar = null;
 const config = leerConfig({ SRP_COOKIE_SEGURA: 'no' });
 
 before(async () => {
@@ -81,7 +81,7 @@ after(async () => {
     await admin.query('DELETE FROM srp.bitacora_acceso WHERE usuario_id = ANY($1::uuid[])', [ids]);
     for (const t of ['bitacora', 'bitacora_acceso']) await admin.query(`ALTER TABLE srp.${t} ENABLE TRIGGER bitacora_inmutable`);
     await admin.query('DELETE FROM srp.usuarios WHERE id = ANY($1::uuid[])', [ids]);
-    await admin.query('DELETE FROM srp.programas WHERE id = ANY($1)', [[PROG, PROG2, PROG_EMP, ...(creoSolicitud ? [SOLICITUD] : [])]]);
+    await admin.query('DELETE FROM srp.programas WHERE id = ANY($1)', [[PROG, PROG2, PROG_EMP, ...(creoSolicitud ? [SOLICITUD] : []), ...(creoReforParaLimpiar ? [creoReforParaLimpiar] : [])]]);
     await admin.query('DELETE FROM srp.solicitantes WHERE id = $1', [SOLICITANTE]);
     await admin.query('DELETE FROM srp.vehiculos WHERE id = $1', [VEHICULO.id]);
     await admin.query('DELETE FROM srp.instituciones WHERE id = $1', [INST]);
@@ -836,4 +836,47 @@ test('sólo lo que cambió: con la marca de la consulta anterior llega lo que la
   // Una marca que no lo es se rechaza con su motivo
   const mal = await cabo.pedir('/jornadas?cambios=ayer');
   assert.deepEqual([mal.estado, mal.datos.codigo], [400, 'CONSULTA_INVALIDA']);
+});
+
+/* LOS BOSQUES URBANOS (D371): el bosque de un árbol sale de su punto y dentro de uno no hay calle; la jornada se queda con el
+   área de quien la abre; un área que es bosque planta sólo bajo Reforestación Urbana. */
+test('bosques urbanos: el bosque lo deduce la base del punto, dentro no hay calle, la jornada guarda el área y el bosque sólo planta Reforestación Urbana', async () => {
+  const c0 = (await admin.query("SELECT ST_Y(ST_PointOnSurface(geom))::numeric(9,6) AS lat, ST_X(ST_PointOnSurface(geom))::numeric(9,6) AS lng FROM srp.bosques WHERE id = 'bq-chapultepec'")).rows[0];
+  assert.ok(c0, 'la base local necesita los bosques (11 a 13 de db/srp)');
+  const centro = { lat: Number(c0.lat), lng: Number(c0.lng) };
+  const t = await telefono(CABO);
+  // La jornada abierta por una cuenta de SEDEMA se queda con su área; la de una institución de fuera, sin área
+  const { J, A, version } = await conArbol(t, {}, { ...centro, bosque_id: 'bq-inventado', calle_estado: 'ok', calle: 'Calle inventada' });
+  assert.equal(J.area_id, 'a-sia');
+  assert.equal((await (await telefono(EXTERNO)).una('jornada.crear', jornada({ programa_id: PROG_EMP }))).fila.area_id, null);
+  // Dentro del bosque: el que dice la base, sin calle; lo que mande el teléfono no cuenta
+  assert.deepEqual([A.bosque_id, A.calle_estado, A.calle, A.calle_clave, A.calle_distancia_m], ['bq-chapultepec', 'bosque', null, null, null]);
+  // Corregir el punto a una calle fuera del bosque vuelve a calcular las dos cosas, y de regreso también
+  const fuera = await t.una('registro.editar', { id: A.id, version, cambios: { ...EN_PARROQUIA, punto_origen: 'mapa', gps_precision_m: null } });
+  assert.deepEqual([fuera.fila.bosque_id, fuera.fila.calle_estado, fuera.fila.calle], [null, 'ok', 'Calle Parroquia']);
+  const dentro = await t.una('registro.editar', { id: A.id, version: fuera.version, cambios: { ...centro, punto_origen: 'mapa' } });
+  assert.deepEqual([dentro.fila.bosque_id, dentro.fila.calle_estado, dentro.fila.calle], ['bq-chapultepec', 'bosque', null]);
+  // El punto en el borde cuenta como dentro; y recalcular las calles no le pone calle a un árbol de bosque
+  const borde = (await admin.query("SELECT ST_Y(v)::numeric(9,6) AS lat, ST_X(v)::numeric(9,6) AS lng FROM (SELECT (ST_DumpPoints(ST_Boundary(geom))).geom v FROM srp.bosques WHERE id = 'bq-san-juan-de-aragon') z LIMIT 1")).rows[0];
+  assert.equal((await admin.query('SELECT srp.bosque($1, $2) AS b', [borde.lat, borde.lng])).rows[0].b, 'bq-san-juan-de-aragon');
+  await admin.query("UPDATE srp.plantaciones SET calle_version = '0.9.0' WHERE id = $1", [A.id]);
+  await admin.query('CALL srp.recalcular_calles()');
+  assert.deepEqual((await admin.query('SELECT calle_estado, calle FROM srp.plantaciones WHERE id = $1', [A.id])).rows[0], { calle_estado: 'bosque', calle: null });
+  // La base no admite un árbol «bosque» sin bosque, ni con calle
+  await assert.rejects(admin.query("UPDATE srp.plantaciones SET bosque_id = NULL WHERE id = $1", [A.id]), (e) => e.code === '23514');
+  await assert.rejects(admin.query("UPDATE srp.plantaciones SET calle = 'Una calle' WHERE id = $1", [A.id]), (e) => e.code === '23514');
+  // Un área que es un bosque planta sólo bajo Reforestación Urbana
+  const REFOR = 'p-refor';
+  const creoRefor = (await admin.query(`INSERT INTO srp.programas VALUES ($1, 'REFOR_URBANA', 'Reforestación Urbana', true, NULL, now(), NULL, NULL, '{}') ON CONFLICT DO NOTHING`, [REFOR])).rowCount === 1;
+  await admin.query("UPDATE srp.areas SET bosque_id = 'bq-chapultepec' WHERE id = 'a-sia'");
+  try {
+    const otro = await t.una('jornada.crear', jornada());
+    assert.equal(otro.estado, 'rechazado', 'otro programa no');
+    assert.equal(otro.errores[0][0], 'programa_id');
+    const bien = await t.una('jornada.crear', jornada({ programa_id: REFOR }));
+    assert.equal(bien.estado, 'recibido', JSON.stringify(bien));
+  } finally {
+    await admin.query("UPDATE srp.areas SET bosque_id = NULL WHERE id = 'a-sia'");
+    if (creoRefor) creoReforParaLimpiar = REFOR;
+  }
 });

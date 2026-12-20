@@ -1,6 +1,6 @@
 {
   "_": "ESQUEMA DE DATOS DEL SRP: fuente única. De aquí se genera DICCIONARIO-DATOS.md con herramientas/generar_diccionario.py, y pruebas/auditoria.py lo compara contra lo que el sistema guarda y contra los dominios del código. Si un campo cambia en el código y no aquí, la auditoría falla.",
-  "version_esquema": "2026-10-28",
+  "version_esquema": "2026-12-20",
   "huella_campos": "e68ad5aee16c7cfc",
   "etapa": "Fase 2: el teléfono y el servidor",
   "almacenamiento": {
@@ -242,7 +242,8 @@
     "calle_estado": {
       "valores": [
         "ok",
-        "lejos"
+        "lejos",
+        "bosque"
       ],
       "codigo": "SRP.calles.ESTADOS",
       "fuente": "js/calles.js ESTADOS"
@@ -552,8 +553,8 @@
           "nulo": true,
           "origen": "Servidor",
           "dominio": "calle_estado",
-          "pantalla": "Detalle («Calle»): «Se asigna al enviar» mientras sea nulo; «Sin calle a menos de 40 m» si es `lejos`",
-          "regla": "Lo pone el servidor al recibir el árbol y cada vez que se corrige el punto, con la capa territorio.calles: `ok` si hay un tramo a 40 m o menos, `lejos` si no. Nulo mientras no se calcula: un árbol sin enviar, o un servidor que todavía no tiene la capa. Con datos de prueba lo pone el servidor simulado, con la copia ligera de la capa (assets/calles/)"
+          "pantalla": "Detalle («Calle»): «Se asigna al enviar» mientras sea nulo; «Sin calle a menos de 40 m» si es `lejos`; «Dentro de un bosque urbano» si es `bosque`",
+          "regla": "Lo pone el servidor al recibir el árbol y cada vez que se corrige el punto, con la capa territorio.calles: `ok` si hay un tramo a 40 m o menos, `lejos` si no, `bosque` si el punto está dentro de un bosque urbano (sin calle, aunque haya una vialidad junto). Nulo mientras no se calcula: un árbol sin enviar, o un servidor que todavía no tiene la capa. Con datos de prueba lo pone el servidor simulado, con la copia ligera de la capa (assets/calles/)"
         },
         {
           "campo": "calle_clave",
@@ -653,6 +654,16 @@
           "dominio": "Metros enteros del árbol al tramo, de 0 a 40",
           "pantalla": "No",
           "regla": ""
+        },
+        {
+          "campo": "bosque_id",
+          "tipo": "text",
+          "nulo": true,
+          "origen": "Capa",
+          "dominio": "id de srp.bosques (capa propia del programa, «bq-…»)",
+          "pantalla": "Detalle («Bosque»); «Por bosque» en Supervisión, el informe y el CSV",
+          "regla": "El bosque urbano que contiene el punto del árbol; el borde cuenta como dentro y, si cayera en dos, gana la clave menor. Nulo fuera de ellos. Lo pone la base al recibir el árbol y al corregir su punto; lo que mande el teléfono no cuenta. Con datos de prueba lo pone el servidor simulado, con la copia ligera de la capa (assets/capas/). Es la cifra «por bosque»: cuenta por dónde cae el árbol, no por la cuenta que lo registró",
+          "desde_migracion": 2
         }
       ]
     },
@@ -938,6 +949,16 @@
           "dominio": "ISO 8601",
           "pantalla": "No",
           "regla": ""
+        },
+        {
+          "campo": "bosque_id",
+          "tipo": "text",
+          "nulo": true,
+          "origen": "Persona",
+          "dominio": "id de srp.bosques; a lo más un área por bosque",
+          "pantalla": "Catálogos › Áreas: «Bosque urbano» (opcional)",
+          "regla": "Si el área es un bosque urbano, su polígono; nulo en las demás áreas. Se elige al darla de alta y se puede corregir. Las cuentas de un área que es bosque usan sólo el programa Reforestación Urbana",
+          "desde_migracion": 2
         }
       ]
     },
@@ -1836,6 +1857,16 @@
           "dominio": "[{ cabo_id → usuarios.id, desde ISO 8601, por_id → usuarios.id, hasta ISO 8601 o nulo, fin «terminado», «quitado» o nulo }]; [] en una jornada de un solo cabo",
           "pantalla": "Jornadas › Cabos de apoyo; la ficha, la franja y el reporte dicen quiénes",
           "regla": "Jornada compartida: la abre la Coordinación, que queda como titular, y le agrega cabos activos de su institución, que registran a la vez. Un cabo de apoyo vigente (sin hasta) registra hasta que toca «Terminar mi parte» (fin «terminado») o la Coordinación lo quita (fin «quitado»); volver a marcarlo lo deja vigente otra vez. Cada cabo aparece una vez. Quien fue cabo de apoyo sigue viendo la jornada y todos sus árboles, pero sólo corrige los suyos; no cambia los datos de la jornada ni la cierra"
+        },
+        {
+          "campo": "area_id",
+          "tipo": "text",
+          "nulo": true,
+          "origen": "Sesión",
+          "dominio": "id de areas; nulo en una institución de fuera",
+          "pantalla": "No (la ficha de la jornada dice el área)",
+          "regla": "El área de la cuenta que abrió la jornada, tomada al abrirla (como organizacion_id): quien cambie de área no se lleva sus jornadas. En las jornadas anteriores a la versión 2 del esquema, el área que tenía esa cuenta al migrar. Nulo en las instituciones de fuera, que no tienen área",
+          "desde_migracion": 2
         }
       ]
     }

@@ -44,7 +44,7 @@ export const FRUTO = ["Sí", "No", "Por determinar"];
 // Los campos propios de cada tabla, además de los comunes
 const PROPIOS: Record<Tabla, string[]> = {
   programas: ["tipos_organizacion"],
-  areas: [],
+  areas: ["bosque_id"],
   especies: ["nombre_cientifico", "otros_nombres_comunes", "tipo_distribucion", "formadecrecimiento", "paleta_vegetal", "fruto_comestible", "id_snib", "id_enciclovida"],
   vehiculos: ["modelo", "tipo_vehiculo"],
   instituciones: ["tipo_organizacion"],
@@ -56,7 +56,7 @@ const PROPIOS: Record<Tabla, string[]> = {
 type Origen = "plantaciones" | "jornadas" | "usuarios";
 export const REFERENCIAS: Record<Tabla, [Origen, string][]> = {
   programas: [["plantaciones", "programa_id"], ["jornadas", "programa_id"]],
-  areas: [["usuarios", "area_id"]],
+  areas: [["usuarios", "area_id"], ["jornadas", "area_id"]],
   especies: [["plantaciones", "especie_id"]],
   vehiculos: [["jornadas", "vehiculo_id"]],
   instituciones: [["jornadas", "organizacion_id"], ["usuarios", "organizacion_id"]],
@@ -131,6 +131,7 @@ export function datosDe(tabla: Tabla, b: Record<string, unknown>, editando: Fila
     tipo_vehiculo: tipoVehiculo ? tipoVehiculo.charAt(0).toUpperCase() + tipoVehiculo.slice(1) : "",
     tipo_organizacion: String(b.tipo_organizacion ?? ""),
     tipo_solicitante: String(b.tipo_solicitante ?? ""),
+    bosque_id: limpio(b.bosque_id) || null,
     tipos_organizacion: Array.isArray(b.tipos_organizacion) ? b.tipos_organizacion.map(String) : [],
   };
   const usadas = existentes.map((c) => c.clave);
@@ -216,6 +217,19 @@ function revisarOpciones(tabla: Tabla, d: Datos, editando: Fila | null): [string
   return e;
 }
 
+/* El bosque de un área: tiene que existir y estar activo, y ningún otro área lo lleva ya (a lo más un área por bosque).
+   Se revisa contra la base, por eso no va en validarCatalogo. */
+async function revisarBosque(c: Consultable, tabla: Tabla, d: Datos, editando: Fila | null): Promise<[string, string][]> {
+  if (tabla !== "areas" || !d.bosque_id) return [];
+  const id = String(d.bosque_id);
+  const b = (await c.query<{ activo: boolean }>("SELECT activo FROM srp.bosques WHERE id = $1", [id])).rows[0];
+  if (!b) return [["bosque_id", "Ese bosque no existe."]];
+  // Un bosque que ya tenía el área se conserva aunque se haya desactivado; uno nuevo tiene que estar activo
+  if (!b.activo && editando?.bosque_id !== id) return [["bosque_id", "Ese bosque está desactivado."]];
+  const otra = (await c.query("SELECT 1 FROM srp.areas WHERE bosque_id = $1 AND id IS DISTINCT FROM $2", [id, editando?.id ?? null])).rowCount;
+  return otra ? [["bosque_id", "Ese bosque ya es otra área."]] : [];
+}
+
 // Los campos que se guardan de cada tabla; en instituciones, el tipo se fija al darla de alta
 function valoresDe(tabla: Tabla, d: Datos, editando: Fila | null): Record<string, unknown> {
   const v: Record<string, unknown> = { nombre: d.nombre };
@@ -285,8 +299,10 @@ export function rutasCatalogos(pool: pg.Pool, sesion: RequestHandler): Router {
 
   r.get("/catalogos", sesion, async (req: Request, res: Response) => {
     const todo = await enUtc(async (c) => {
-      const salida: Partial<Record<Tabla, Fila[]>> = {};
+      const salida: Partial<Record<Tabla | "bosques", Fila[]>> = {};
       for (const t of TABLAS) salida[t] = await filasDe(c, t);
+      // Los bosques, sin su polígono: la aplicación sólo necesita saber cuáles hay (el polígono se queda en la base)
+      salida.bosques = (await c.query<{ fila: Fila }>("SELECT to_jsonb(x) - 'geom' AS fila FROM srp.bosques x ORDER BY x.clave")).rows.map((r) => r.fila);
       return salida;
     });
     res.json(todo);
@@ -307,7 +323,7 @@ export function rutasCatalogos(pool: pg.Pool, sesion: RequestHandler): Router {
       await c.query(`LOCK TABLE srp.${tabla} IN SHARE ROW EXCLUSIVE MODE`);
       const existentes = await filasDe(c, tabla);
       const d = datosDe(tabla, b, null, existentes, tabla === "especies" ? await clavesEspecieDadas(c) : []);
-      const errores = [...validarCatalogo(tabla, d, existentes, null), ...revisarOpciones(tabla, d, null)];
+      const errores = [...validarCatalogo(tabla, d, existentes, null), ...revisarOpciones(tabla, d, null), ...(await revisarBosque(c, tabla, d, null))];
       if (errores.length) return { errores };
       // En especies el id es la propia clave ESP-0000: es la llave del catálogo del SIA
       const id = tabla === "especies" ? d.clave : typeof b.id === "string" && UUID.test(b.id) ? b.id : randomUUID();
@@ -336,7 +352,7 @@ export function rutasCatalogos(pool: pg.Pool, sesion: RequestHandler): Router {
       if (!previo) return null;
       if (!(await mismaVersion(c, tabla, id, b.version))) return { vieja: true };
       const d = datosDe(tabla, b, previo, existentes);
-      const errores = [...validarCatalogo(tabla, d, existentes, previo), ...revisarOpciones(tabla, d, previo)];
+      const errores = [...validarCatalogo(tabla, d, existentes, previo), ...revisarOpciones(tabla, d, previo), ...(await revisarBosque(c, tabla, d, previo))];
       if (errores.length) return { errores };
       const valores = valoresDe(tabla, d, previo);
       const cambiados = Object.keys(valores).filter((k) => String(previo[k] ?? "") !== String(valores[k] ?? ""));

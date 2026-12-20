@@ -170,7 +170,9 @@ test('con sesión se leen los seis catálogos; sólo la Administración los camb
   const cabo = await sesion(CABO);
   const r = await cabo('GET', '/catalogos');
   assert.equal(r.estado, 200);
-  assert.deepEqual(Object.keys(r.datos).sort(), [...K.TABLAS].sort());
+  assert.deepEqual(Object.keys(r.datos).sort(), [...K.TABLAS, 'bosques'].sort());
+  assert.equal(r.datos.bosques.length, 13, 'los 13 bosques, sin su polígono');
+  assert.ok(r.datos.bosques.every((b) => !('geom' in b)));
   assert.ok(r.datos.instituciones.some((o) => o.id === ALCALDIA.id), 'también trae lo que hay en la base');
   assert.deepEqual(await cabo('POST', '/catalogos/programas', { nombre: 'X', clave: 'XX' }), { estado: 403, datos: { codigo: 'SIN_PERMISO', mensaje: 'No tiene permiso para administrar los catálogos.' } });
   assert.equal((await cabo('GET', '/catalogos/programas/usos')).estado, 403);
@@ -333,4 +335,26 @@ test('editar un valor trae su versión: si otra Administración lo cambió mient
   // Un texto más largo que su columna, si se escapa de las reglas, es un dato que corregir, no un error interno
   const largo = await a('POST', '/catalogos/vehiculos', { nombre: '9988 ZZ', modelo: 'M'.repeat(41), tipo_vehiculo: 'Pipa' });
   assert.deepEqual([largo.estado, largo.datos.errores], [400, [['modelo', 'El modelo lleva hasta 40 caracteres.']]]);
+});
+
+test('un área puede ser un bosque urbano: el bosque debe existir, estar activo y no ser ya de otra área; se elige al darla de alta y se corrige', async () => {
+  const a = await sesion(ADMIN);
+  const alta = await a('POST', '/catalogos/areas', { nombre: 'Bosque de prueba ' + CORRIDA, clave: 'BQ_' + CORRIDA, bosque_id: 'bq-nativitas' });
+  assert.equal(alta.estado, 201, JSON.stringify(alta.datos));
+  creados.areas.push(alta.datos.id);
+  assert.equal(alta.datos.bosque_id, 'bq-nativitas');
+  // Otro bosque que no existe, y uno que ya es de otra área
+  assert.deepEqual((await a('POST', '/catalogos/areas', { nombre: 'Otra ' + CORRIDA, clave: 'OT_' + CORRIDA, bosque_id: 'bq-no-existe' })).datos.errores, [['bosque_id', 'Ese bosque no existe.']]);
+  assert.deepEqual((await a('POST', '/catalogos/areas', { nombre: 'Otra ' + CORRIDA, clave: 'OT_' + CORRIDA, bosque_id: 'bq-nativitas' })).datos.errores, [['bosque_id', 'Ese bosque ya es otra área.']]);
+  // Un área sin bosque sigue siendo un área normal; se le puede poner uno al corregirla y quitárselo
+  const normal = await a('POST', '/catalogos/areas', { nombre: 'Normal ' + CORRIDA, clave: 'NO_' + CORRIDA });
+  creados.areas.push(normal.datos.id);
+  assert.equal(normal.datos.bosque_id, null);
+  const conBosque = await a('PUT', '/catalogos/areas/' + normal.datos.id, { nombre: 'Normal ' + CORRIDA, bosque_id: 'bq-tepepolco', version: normal.datos.fecha_creacion });
+  assert.equal(conBosque.datos.bosque_id, 'bq-tepepolco', JSON.stringify(conBosque.datos));
+  assert.deepEqual((await bitacoraDe(normal.datos.id)).map((b) => b.detalle), ['area NO_' + CORRIDA, 'Campos: bosque_id']);
+  const sin = await a('PUT', '/catalogos/areas/' + normal.datos.id, { nombre: 'Normal ' + CORRIDA, bosque_id: '', version: conBosque.datos.fecha_ultima_edicion });
+  assert.equal(sin.datos.bosque_id, null);
+  // La base lo respalda: un bosque, a lo más un área
+  await assert.rejects(admin.query("UPDATE srp.areas SET bosque_id = 'bq-nativitas' WHERE id = $1", [normal.datos.id]), (e) => e.code === '23505');
 });

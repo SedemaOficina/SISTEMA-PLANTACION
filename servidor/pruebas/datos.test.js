@@ -32,7 +32,7 @@ test('territorio y la capa propia están completos y en la versión de la aplica
     (SELECT string_agg(capa || '=' || version, ';' ORDER BY capa) FROM territorio.version_capa WHERE vigente) AS territorio,
     (SELECT string_agg(nombre || '=' || version, ';' ORDER BY nombre) FROM srp.capas) AS propias`);
   assert.deepEqual(r, { alcaldias: 16, colonias: 1837, uga: 1624, prioritarias: 2243,
-    territorio: 'alcaldia=sia-2026-01-01;colonias_iecm_2022=iecm-2022;malla_uga_1km=sia-2026-09-22', propias: 'prioritarias=priorizacion-2026-10-01' });
+    territorio: 'alcaldia=sia-2026-01-01;colonias_iecm_2022=iecm-2022;malla_uga_1km=sia-2026-09-22', propias: 'bosques=2026-12-19;prioritarias=priorizacion-2026-10-01' });
 });
 
 test('el catálogo de especies es el de la aplicación, con su paleta vegetal y su fruto comestible', { skip: omitir }, async () => {

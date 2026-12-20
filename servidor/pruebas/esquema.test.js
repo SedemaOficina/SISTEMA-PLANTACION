@@ -14,7 +14,7 @@ import { verificar } from '../dist/independiente.js';
 import { sqlDeArranque } from '../datos-arranque.js';
 
 const ESQUEMA = JSON.parse(fs.readFileSync(path.join(RAIZ, 'datos', 'esquema.json'), 'utf8'));
-const PROPIAS_DEL_SERVIDOR = ['bitacora_acceso', 'capa_prioritarias', 'capas', 'cargas', 'credenciales', 'duplicados', 'folio_secuencias', 'folios', 'fotografias', 'migraciones', 'parametros', 'prioridades', 'sello', 'sesiones'];
+const PROPIAS_DEL_SERVIDOR = ['bitacora_acceso', 'bosques', 'capa_prioritarias', 'capas', 'cargas', 'credenciales', 'duplicados', 'folio_secuencias', 'folios', 'fotografias', 'migraciones', 'parametros', 'prioridades', 'sello', 'sesiones'];
 const PERMISO_DENEGADO = '42501', VIOLA_CHECK = '23514', VIOLA_FORANEA = '23503', VIOLA_UNICO = '23505', LO_IMPIDE_UN_DISPARADOR = 'P0001';
 
 // El tipo del diccionario como lo escribe PostgreSQL (format_type)
@@ -57,9 +57,9 @@ test('cada tabla tiene los campos del diccionario, en su orden, con su tipo y su
   }
 });
 
-test('queda anotada la versión 1 y una segunda instalación falla sin dejar nada a medias', async () => {
+test('quedan anotadas las versiones 1 (instalación) y 2 (bosques) y una segunda instalación falla sin dejar nada a medias', async () => {
   const v = await c.query('SELECT version FROM srp.migraciones');
-  assert.deepEqual(v.rows, [{ version: 1 }]);
+  assert.deepEqual(v.rows, [{ version: 1 }, { version: 2 }]);
   await assert.rejects(instalar(c), /ya está instalado/);
   const n = await c.query("SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'srp'");
   assert.equal(n.rows[0].n, Object.keys(ESQUEMA.tablas).length + PROPIAS_DEL_SERVIDOR.length);

@@ -78,7 +78,9 @@ def main():
     p('')
     foraneas, comentarios = [], []
     for nombre, t in tablas.items():
-        campos = t['campos']
+        # Los campos que llegaron con una migración (`desde_migracion`) no van en la instalación: los agrega esa migración
+        # (11-srp-bosques.sql), con sus llaves y comentarios, y quedan al final de la tabla, como en el diccionario
+        campos = [c for c in t['campos'] if not c.get('desde_migracion')]
         p('CREATE TABLE %s.%s (' % (ESQ, nombre))
         filas = []
         for c in campos:

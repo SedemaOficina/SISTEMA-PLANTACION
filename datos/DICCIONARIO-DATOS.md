@@ -1,6 +1,6 @@
 # Diccionario de datos e inventario de tablas
 
-**Generado de `esquema.json` por `herramientas/generar_diccionario.py`: no se edita a mano.** Versión del esquema: 2026-10-28. Fase 2: el teléfono y el servidor.
+**Generado de `esquema.json` por `herramientas/generar_diccionario.py`: no se edita a mano.** Versión del esquema: 2026-12-20. Fase 2: el teléfono y el servidor.
 
 Qué guarda el sistema, tabla por tabla: cada campo con su tipo, si admite nulo, de dónde sale, qué valores admite y qué regla lo gobierna; qué se deriva sin verse en pantalla; qué se calcula y no se guarda; qué vive sólo en memoria mientras se captura; cómo se relacionan las tablas; y qué reglas aplican hoy en el dispositivo y cuáles esperan al servidor. `pruebas/auditoria.py` compara este esquema contra lo que el sistema guarda de verdad y contra los dominios del código, y avisa si algo sobra, falta o no está regenerado. `MAPEO-CAMPOS.md` sigue siendo la vista por pantalla (etiqueta ↔ campo, con la explicación larga de cada decisión); este documento es la vista por tabla, pensada para construir la base y la API de la Fase 2 sin volver a leer el código.
 
@@ -58,7 +58,7 @@ Qué guarda el sistema, tabla por tabla: cada campo con su tipo, si admite nulo,
 | `uga` | 1,624 claves `AAA-000` de la malla hexagonal | assets/capas/capa-uga.js (SIA, versión sia-2026-09-22; definitiva, con 8 celdas de prefijo distinto a su alcaldía) |
 | `colonia_cve` | Claves `CVEUT` del IECM 2022 (p. ej. `15-040`) | assets/capas/capa-colonias.js (IECM 2022, versión iecm-2022; definitiva) |
 | `id_especie` | `ESP-0000`, consecutivo del SIA; hoy ESP-0001…ESP-0083 y las altas continúan en ESP-0084 | assets/catalogos/catalogo-especies.js (16._Registro_plantaciones_catalogos_15_12_2026.xlsx) |
-| `calle_estado` | `ok` · `lejos` | js/calles.js ESTADOS |
+| `calle_estado` | `ok` · `lejos` · `bosque` | js/calles.js ESTADOS |
 | `vialidad_red` | `primaria` · `secundaria` · `carretera o camino` | js/calles.js REDES |
 
 ## 4. Tablas
@@ -68,7 +68,7 @@ Qué guarda el sistema, tabla por tabla: cada campo con su tipo, si admite nulo,
 Un renglón por ejemplar plantado. Es el registro individual de campo; todo lo demás (partes, tableros, cifra pública) se construye encima.
 
 - **Llave:** `id`. **Índices:** `estatus`, `jornada_id`. **Pantalla:** Nuevo registro (alta y edición), Registros (lista, detalle), reporte de la jornada.
-- **Campos:** 43.
+- **Campos:** 44.
 
 | Campo | Tipo | Nulo | Origen | Dominio / formato | Se ve en pantalla | Regla |
 |---|---|---|---|---|---|---|
@@ -103,7 +103,7 @@ Un renglón por ejemplar plantado. Es el registro individual de campo; todo lo d
 | `fecha_registro` | timestamptz | No | Sistema | ISO 8601 con zona (-06:00) | Detalle | Cuándo se guardó por primera vez. Distinta de fecha_plantacion |
 | `fecha_ultima_edicion` | timestamptz | Sí | Sistema | ISO 8601 | Detalle e historial | Nula hasta la primera edición; también se pone al eliminar |
 | `editado_por_id` | uuid | Sí | Sesión | → usuarios.id | Historial | Quién hizo la última edición (o la eliminación) |
-| `calle_estado` | text | Sí | Servidor | dominio `calle_estado` | Detalle («Calle»): «Se asigna al enviar» mientras sea nulo; «Sin calle a menos de 40 m» si es `lejos` | Lo pone el servidor al recibir el árbol y cada vez que se corrige el punto, con la capa territorio.calles: `ok` si hay un tramo a 40 m o menos, `lejos` si no. Nulo mientras no se calcula: un árbol sin enviar, o un servidor que todavía no tiene la capa. Con datos de prueba lo pone el servidor simulado, con la copia ligera de la capa (assets/calles/) |
+| `calle_estado` | text | Sí | Servidor | dominio `calle_estado` | Detalle («Calle»): «Se asigna al enviar» mientras sea nulo; «Sin calle a menos de 40 m» si es `lejos`; «Dentro de un bosque urbano» si es `bosque` | Lo pone el servidor al recibir el árbol y cada vez que se corrige el punto, con la capa territorio.calles: `ok` si hay un tramo a 40 m o menos, `lejos` si no, `bosque` si el punto está dentro de un bosque urbano (sin calle, aunque haya una vialidad junto). Nulo mientras no se calcula: un árbol sin enviar, o un servidor que todavía no tiene la capa. Con datos de prueba lo pone el servidor simulado, con la copia ligera de la capa (assets/calles/) |
 | `calle_clave` | text | Sí | Servidor | Clave INEGI del tramo, de 19 dígitos, válida para su calle_version | No | El tramo más cercano. Una clave sólo vale para su versión de la capa: con otra versión se pasa por territorio.calles_equivalencia |
 | `calle_version` | text | Sí | Servidor | Versión vigente de territorio.calles con que se calculó, como `1.0.0`: la de territorio.version_capa del SIA o, si no la registró, la del paquete (srp.version_calles) | No | CALL srp.recalcular_calles() vuelve a calcular, por tandas, los árboles sin calle o de otra versión, después de instalar o actualizar la capa |
 | `calle` | text | Sí | Servidor | Nombre del tramo (`nombre` de la capa); «calle sin nombre» si no tiene | Detalle («Calle»), reporte (columna «Calle»), informe y Supervisión («Por red vial»), CSV | Sólo con calle_estado = ok; si no, nulo, como los demás campos de la calle |
@@ -115,6 +115,7 @@ Un renglón por ejemplar plantado. Es el registro individual de campo; todo lo d
 | `calle_atiende` | text | Sí | Servidor | Quién atiende el tramo (`atiende`): «Gobierno de CDMX», «Alcaldía X», «Alcaldías X y Y», «Concesión», «Gobierno Federal» o «Particular» | Detalle, informe y Supervisión («Quién la atiende»), CSV | Todo tramo de la capa lo dice; si faltara, la pantalla dice «quién la atiende, por confirmar», nunca «de la alcaldía» |
 | `calle_llave` | text | Sí | Servidor | Nombre para comparar (`llave`): sin tipo, acentos ni mayúsculas; nulo sin nombre | No | En el informe y en Supervisión, una misma calle es su llave dentro de la alcaldía del árbol |
 | `calle_distancia_m` | integer | Sí | Servidor | Metros enteros del árbol al tramo, de 0 a 40 | No | — |
+| `bosque_id` | text | Sí | Capa | id de srp.bosques (capa propia del programa, «bq-…») | Detalle («Bosque»); «Por bosque» en Supervisión, el informe y el CSV | El bosque urbano que contiene el punto del árbol; el borde cuenta como dentro y, si cayera en dos, gana la clave menor. Nulo fuera de ellos. Lo pone la base al recibir el árbol y al corregir su punto; lo que mande el teléfono no cuenta. Con datos de prueba lo pone el servidor simulado, con la copia ligera de la capa (assets/capas/). Es la cifra «por bosque»: cuenta por dónde cae el árbol, no por la cuenta que lo registró |
 
 ### 4.2 `usuarios`
 
@@ -162,7 +163,7 @@ Los programas de plantación. La jornada elige uno y sus árboles lo toman. Cada
 Las áreas de la Secretaría a las que pertenece una cuenta. Las cuentas de otras instituciones no llevan área.
 
 - **Llave:** `id`. **Índices:** ninguno. **Pantalla:** Catálogos › Áreas (sólo Administración global); se elige en Usuarios.
-- **Campos:** 8.
+- **Campos:** 9.
 
 | Campo | Tipo | Nulo | Origen | Dominio / formato | Se ve en pantalla | Regla |
 |---|---|---|---|---|---|---|
@@ -174,6 +175,7 @@ Las áreas de la Secretaría a las que pertenece una cuenta. Las cuentas de otra
 | `fecha_creacion` | timestamptz | No | Sistema | ISO 8601 | No | — |
 | `editado_por_id` | uuid | Sí | Sesión | → usuarios.id | No | — |
 | `fecha_ultima_edicion` | timestamptz | Sí | Sistema | ISO 8601 | No | — |
+| `bosque_id` | text | Sí | Persona | id de srp.bosques; a lo más un área por bosque | Catálogos › Áreas: «Bosque urbano» (opcional) | Si el área es un bosque urbano, su polígono; nulo en las demás áreas. Se elige al darla de alta y se puede corregir. Las cuentas de un área que es bosque usan sólo el programa Reforestación Urbana |
 
 ### 4.5 `especies`
 
@@ -283,7 +285,7 @@ Quién, cuándo y qué, en cada alta, edición, eliminación, activación y desa
 Una jornada de plantación: se declara antes de registrar el primer árbol. Agrupa los registros, lleva la conciliación y la revisión, y guarda los datos de cierre del reporte.
 
 - **Llave:** `id`. **Índices:** `cabo_id`. **Pantalla:** Nuevo registro → «Iniciar jornada»; Jornadas; ficha de la jornada → «Generar reporte» → «Datos de cierre».
-- **Campos:** 41.
+- **Campos:** 42.
 
 | Campo | Tipo | Nulo | Origen | Dominio / formato | Se ve en pantalla | Regla |
 |---|---|---|---|---|---|---|
@@ -328,6 +330,7 @@ Una jornada de plantación: se declara antes de registrar el primer árbol. Agru
 | `vehiculo_id` | text | Sí | Persona | → vehiculos.id | Vehículo (lista de placas o botones de los más usados) | El vehículo del catálogo; nulo sin vehículo. Con él se cuentan los que más usa cada encargado. Sólo del catálogo: sin «Otro vehículo» |
 | `hora` | varchar(5) | No | Persona | HH:MM, de 00:00 a 23:59; '' si no se elige | Hora de finalización (selector, con «Ahora»), obligatoria para generar el reporte | La aplicación no arma la vista previa del reporte sin ella; '' en las jornadas que todavía no tienen datos de cierre y en las anteriores a esta regla |
 | `cabos_apoyo` | objeto[] | No | Sistema | [{ cabo_id → usuarios.id, desde ISO 8601, por_id → usuarios.id, hasta ISO 8601 o nulo, fin «terminado», «quitado» o nulo }]; [] en una jornada de un solo cabo | Jornadas › Cabos de apoyo; la ficha, la franja y el reporte dicen quiénes | Jornada compartida: la abre la Coordinación, que queda como titular, y le agrega cabos activos de su institución, que registran a la vez. Un cabo de apoyo vigente (sin hasta) registra hasta que toca «Terminar mi parte» (fin «terminado») o la Coordinación lo quita (fin «quitado»); volver a marcarlo lo deja vigente otra vez. Cada cabo aparece una vez. Quien fue cabo de apoyo sigue viendo la jornada y todos sus árboles, pero sólo corrige los suyos; no cambia los datos de la jornada ni la cierra |
+| `area_id` | text | Sí | Sesión | id de areas; nulo en una institución de fuera | No (la ficha de la jornada dice el área) | El área de la cuenta que abrió la jornada, tomada al abrirla (como organizacion_id): quien cambie de área no se lleva sus jornadas. En las jornadas anteriores a la versión 2 del esquema, el área que tenía esa cuenta al migrar. Nulo en las instituciones de fuera, que no tienen área |
 
 ## 5. Relaciones entre tablas
 
@@ -568,6 +571,7 @@ CREATE TABLE plantaciones (
   calle_atiende            text           NULL,
   calle_llave              text           NULL,
   calle_distancia_m        integer        NULL,
+  bosque_id                text           NULL,
   PRIMARY KEY (id)
 );
 CREATE INDEX plantaciones_estatus ON plantaciones (estatus);
@@ -611,6 +615,7 @@ CREATE TABLE areas (
   fecha_creacion           timestamptz    NOT NULL,
   editado_por_id           uuid           NULL,
   fecha_ultima_edicion     timestamptz    NULL,
+  bosque_id                text           NULL,
   PRIMARY KEY (id)
 );
 
@@ -730,6 +735,7 @@ CREATE TABLE jornadas (
   vehiculo_id              text           NULL,
   hora                     varchar(5)     NOT NULL,
   cabos_apoyo              objeto[]       NOT NULL,
+  area_id                  text           NULL,
   PRIMARY KEY (id)
 );
 CREATE INDEX jornadas_cabo_id ON jornadas (cabo_id);

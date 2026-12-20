@@ -5,7 +5,7 @@
 window.SRP = window.SRP || {};
 
 SRP.ESQUEMA = {
- "version_esquema": "2026-10-28",
+ "version_esquema": "2026-12-20",
  "dominios": {
   "estatus_plantacion": [
    "activo",
@@ -98,7 +98,8 @@ SRP.ESQUEMA = {
   ],
   "calle_estado": [
    "ok",
-   "lejos"
+   "lejos",
+   "bosque"
   ],
   "vialidad_red": [
    "primaria",
@@ -362,7 +363,7 @@ SRP.ESQUEMA = {
     true,
     "calle_estado",
     null,
-    "Detalle («Calle»): «Se asigna al enviar» mientras sea nulo; «Sin calle a menos de 40 m» si es `lejos`"
+    "Detalle («Calle»): «Se asigna al enviar» mientras sea nulo; «Sin calle a menos de 40 m» si es `lejos`; «Dentro de un bosque urbano» si es `bosque`"
    ],
    [
     "calle_clave",
@@ -451,6 +452,14 @@ SRP.ESQUEMA = {
     null,
     null,
     null
+   ],
+   [
+    "bosque_id",
+    "text",
+    true,
+    null,
+    null,
+    "Detalle («Bosque»); «Por bosque» en Supervisión, el informe y el CSV"
    ]
   ],
   "usuarios": [
@@ -689,6 +698,14 @@ SRP.ESQUEMA = {
     null,
     null,
     null
+   ],
+   [
+    "bosque_id",
+    "text",
+    true,
+    null,
+    null,
+    "Catálogos › Áreas: «Bosque urbano» (opcional)"
    ]
   ],
   "especies": [
@@ -1453,6 +1470,14 @@ SRP.ESQUEMA = {
     null,
     null,
     "Jornadas › Cabos de apoyo; la ficha, la franja y el reporte dicen quiénes"
+   ],
+   [
+    "area_id",
+    "text",
+    true,
+    null,
+    null,
+    "No (la ficha de la jornada dice el área)"
    ]
   ]
  }
