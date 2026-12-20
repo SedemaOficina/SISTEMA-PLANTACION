@@ -24,7 +24,7 @@ SRP.almacen = {
   TABLAS_CATALOGO: ['programas', 'areas', 'especies', 'vehiculos', 'instituciones', 'solicitantes'],
   CAMPOS_CATALOGO: {
     comunes: ['id', 'clave', 'nombre', 'activo', 'creado_por_id', 'fecha_creacion', 'editado_por_id', 'fecha_ultima_edicion'],
-    programas: ['tipos_organizacion'], areas: [],
+    programas: ['tipos_organizacion'], areas: ['bosque_id'],
     especies: ['nombre_cientifico', 'otros_nombres_comunes', 'tipo_distribucion', 'formadecrecimiento', 'paleta_vegetal', 'fruto_comestible', 'id_snib', 'id_enciclovida'],
     vehiculos: ['modelo', 'tipo_vehiculo'], instituciones: ['tipo_organizacion'], solicitantes: ['tipo_solicitante']
   },

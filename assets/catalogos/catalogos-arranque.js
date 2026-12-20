@@ -24,12 +24,14 @@ window.SRP = window.SRP || {};
     valor('programa', 'p-solicitud', 'SOLICITUD', 'Solicitud especial', { tipos_organizacion: [] })
   ];
 
-  // ÁREAS de la Secretaría: sólo las cuentas de SEDEMA llevan área
+  /* ÁREAS de la Secretaría: sólo las cuentas de SEDEMA llevan área. `bosque_id`: si el área es un bosque urbano, su polígono
+     (assets/capas/capa-bosques.js, srp.bosques); ninguna de las de arranque lo es: las de los bosques las da de alta la
+     Administración en Catálogos › Áreas */
   const areas = [
-    valor('area', 'a-dgsanpava', 'DGSANPAVA', 'DGSANPAVA'),
-    valor('area', 'a-oficina', 'OFICINA_SECRETARIA', 'Oficina de la Secretaría'),
-    valor('area', 'a-sia', 'SIA', 'Sistema de Información Ambiental'),
-    valor('area', 'a-dgeira', 'DGEIRA', 'DGEIRA')
+    valor('area', 'a-dgsanpava', 'DGSANPAVA', 'DGSANPAVA', { bosque_id: null }),
+    valor('area', 'a-oficina', 'OFICINA_SECRETARIA', 'Oficina de la Secretaría', { bosque_id: null }),
+    valor('area', 'a-sia', 'SIA', 'Sistema de Información Ambiental', { bosque_id: null }),
+    valor('area', 'a-dgeira', 'DGEIRA', 'DGEIRA', { bosque_id: null })
   ];
 
   /* INSTITUCIONES: a cuál pertenece cada cuenta y cuál ejecutó cada jornada, de cuatro tipos fijos. Las 16

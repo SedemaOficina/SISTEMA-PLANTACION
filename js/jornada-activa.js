@@ -725,6 +725,8 @@ SRP.activa = {
       nombre, ubicacion, fecha, comentarios, programa_id, cabo_id: u.id, estatus: 'abierta',
       // Quién ejecuta: la institución de quien inicia; se fija aquí y no cambia aunque la cuenta cambie después
       organizacion_id: u.organizacion_id || SRP.CONFIG.ORGANIZACION_SEDEMA,
+      // Y su área, también fija: las instituciones de fuera no tienen (D371)
+      area_id: u.area_id || null,
       // Ubicación detectada: nula si no se tocó el botón
       lat: p ? Number(p.lat.toFixed(6)) : null, lng: p ? Number(p.lng.toFixed(6)) : null, punto_origen: p ? (p.origen || 'gps') : null,   // cómo se obtuvo
       gps_precision_m: p && p.precision != null ? Math.round(p.precision) : null,

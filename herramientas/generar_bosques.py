@@ -120,6 +120,26 @@ def main():
         f.write('\n'.join(sql) + '\n')
     print('escrito', os.path.normpath(destino), '·', len(salida), 'bosques ·', round(ha, 1), 'ha')
 
+    # La copia ligera para la aplicación (la versión de prueba deriva el bosque con ella y las pantallas toman de ella el nombre),
+    # con las mismas coordenadas que el SQL: las dos implementaciones deben dar lo mismo
+    from shapely.geometry import mapping
+    def listas(o):
+        return [listas(x) for x in o] if isinstance(o, (list, tuple)) else o
+    capa = {'meta': {'origen': 'Decreto de Áreas de Valor Ambiental, grupo Bosque Urbano: 13 bosques urbanos de la Ciudad de México (bosques_urbanos_shp.zip, recibido el 19-12-2026)',
+                     'version': VERSION_CAPA, 'fecha_corte': '2026-12-19', 'crs': 'EPSG:4326 (longitud, latitud)', 'features': len(salida),
+                     'generado_por': 'generar_bosques.py a partir de originales/bosques_urbanos_shp.zip'},
+            'geojson': {'type': 'FeatureCollection', 'features': [
+                {'type': 'Feature', 'properties': {'id': pid, 'clave': clave, 'nombre': nombre},
+                 'geometry': {'type': 'MultiPolygon', 'coordinates': listas(mapping(g)['coordinates'])}} for pid, clave, nombre, _gr, _fu, g in salida]}}
+    js = ('/* CAPA BOSQUES — GENERADA, NO EDITAR A MANO.\n   Sale de originales/bosques_urbanos_shp.zip con herramientas/generar_bosques.py: los 13 bosques urbanos del Decreto, con las\n'
+          '   mismas coordenadas (6 decimales) que el servidor (servidor/db/srp/12-srp-bosques-datos.sql). Para cambiarla, cambiar el original y volver a generar. */\n'
+          'window.SRP = window.SRP || {}; SRP.CAPAS = SRP.CAPAS || {};\n'
+          'SRP.CAPAS.bosques = ' + json.dumps(capa, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    dest_js = os.path.join(RAIZ, 'assets', 'capas', 'capa-bosques.js')
+    with open(dest_js, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(js)
+    print('escrito', os.path.normpath(dest_js), '·', len(js) // 1024, 'KB')
+
 
 if __name__ == '__main__':
     main()

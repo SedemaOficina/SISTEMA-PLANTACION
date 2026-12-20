@@ -122,6 +122,22 @@ SRP.derivacion = {
     return mejor;
   },
 
+  /* EL BOSQUE URBANO DE UN PUNTO, con las reglas de srp.bosque (servidor/db/srp/11-srp-bosques.sql): el que lo contiene, con el
+     borde como dentro; si cayera en dos, el de clave menor. Nulo fuera de ellos. Las pantallas lo usan para el nombre y la
+     versión de prueba para poner el bosque y apagar la calle (calles.js); el servidor real lo deduce con su propia capa. */
+  bosqueDe(lat, lng) {
+    if (!SRP.CAPAS || !SRP.CAPAS.bosques || typeof window.turfPIP !== 'function' || typeof lat !== 'number' || typeof lng !== 'number') return null;
+    const punto = { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lng, lat] } };
+    const dentro = this.buscarTodos('bosques', punto, lng, lat, false);
+    return dentro.length ? dentro.reduce((m, f) => f.properties.clave < m.properties.clave ? f : m, dentro[0]).properties : null;
+  },
+
+  // El nombre de un bosque por su id («bq-chapultepec»); el id mismo si la capa no lo conoce
+  nombreBosque(id) {
+    const f = SRP.CAPAS && SRP.CAPAS.bosques && SRP.CAPAS.bosques.geojson.features.find(x => x.properties.id === id);
+    return f ? f.properties.nombre : id || '';
+  },
+
   // ¿Están las tres capas y la biblioteca del cruce? El arranque lo exige
   capasCompletas() {
     return !!(SRP.CAPAS && ['alcaldias', 'uga', 'colonias'].every(k => SRP.CAPAS[k] && SRP.CAPAS[k].geojson && SRP.CAPAS[k].geojson.features.length) &&

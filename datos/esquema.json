@@ -1,7 +1,7 @@
 {
   "_": "ESQUEMA DE DATOS DEL SRP: fuente única. De aquí se genera DICCIONARIO-DATOS.md con herramientas/generar_diccionario.py, y pruebas/auditoria.py lo compara contra lo que el sistema guarda y contra los dominios del código. Si un campo cambia en el código y no aquí, la auditoría falla.",
   "version_esquema": "2026-12-20",
-  "huella_campos": "e68ad5aee16c7cfc",
+  "huella_campos": "c9fe7109c397c379",
   "etapa": "Fase 2: el teléfono y el servidor",
   "almacenamiento": {
     "motor": "IndexedDB del navegador: base `srp_db` en la versión de prueba y `srp_sia` en la real (SRP.CONFIG.DB_NOMBRE, según ES_FICTICIO), versión 11 (SRP.CONFIG.DB_VERSION). Nunca comparten datos",
@@ -2663,6 +2663,13 @@
       "version": "priorizacion-2026-10-01",
       "alimenta": "Nada que se guarde: la prioridad de la jornada (escala al iniciarla, tarjeta, ficha y reporte), el polígono de su colonia en los mapas de campo y el indicador «Por prioridad de la colonia»",
       "estado": "Capa de referencia del modelo de priorización (entregada el 01-10-2026): 2,243 colonias, prioridad 0 (Muy baja) a 4 (Muy alta). Se publican sólo colonia, alcaldía y prioridad. Sus colonias no son las unidades territoriales del IECM; polígonos simplificados (15 vértices en promedio) con 6.5 km² de solapes, donde gana el más pequeño; nueve geometrías ajustadas a la rejilla. Por confirmar con el SIA: versión oficial y geometría completa"
+    },
+    {
+      "capa": "bosques urbanos",
+      "archivo": "assets/capas/capa-bosques.js (fuente originales/bosques_urbanos_shp.zip; lo genera herramientas/generar_bosques.py, que escribe también servidor/db/srp/12-srp-bosques-datos.sql)",
+      "version": "2026-12-19",
+      "alimenta": "bosque_id (y apaga la calle: calle_estado = bosque)",
+      "estado": "13 polígonos entregados por Liber el 19-12-2026, sin solapes, dentro de la CDMX, 1,311.8 ha; el borde cuenta como dentro. Por confirmar con el SIA si territorio ya trae una capa de áreas verdes; se decidió (D371) guardarlos en el esquema srp"
     },
     {
       "capa": "catálogo de especies",

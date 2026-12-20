@@ -49,7 +49,7 @@ SRP.cola = {
   },
   // Lo que pone el servidor en un registro que todavía tiene cambios por enviar
   DEL_SERVIDOR: ['folio', 'alcaldia_cve', 'alcaldia', 'colonia_cve', 'colonia', 'uga', 'uga_borde_m', 'capa_version',
-    'calle_estado', 'calle_clave', 'calle_version', 'calle', 'calle_entre_1', 'calle_entre_2', 'calle_esquina', 'vialidad_red', 'vialidad_tipo', 'calle_atiende', 'calle_llave', 'calle_distancia_m'],
+    'calle_estado', 'calle_clave', 'calle_version', 'calle', 'calle_entre_1', 'calle_entre_2', 'calle_esquina', 'vialidad_red', 'vialidad_tipo', 'calle_atiende', 'calle_llave', 'calle_distancia_m', 'bosque_id'],
   LOTE: 100,
   // Y hasta 80 KB de JSON por envío: el backend del SIA corta el JSON en 100 KB
   LOTE_BYTES: 80000,

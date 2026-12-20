@@ -8,7 +8,7 @@
 window.SRP = window.SRP || {};
 
 SRP.calles = {
-  ESTADOS: ['ok', 'lejos'],
+  ESTADOS: ['ok', 'lejos', 'bosque'],
   REDES: ['primaria', 'secundaria', 'carretera o camino'],
   TITULO: { primaria: 'Vialidades primarias', secundaria: 'Calles secundarias', 'carretera o camino': 'Carreteras y caminos' },
   RADIO_M: 40,
@@ -18,8 +18,9 @@ SRP.calles = {
   CAMPOS: ['calle_estado', 'calle_clave', 'calle_version', 'calle', 'calle_entre_1', 'calle_entre_2', 'calle_esquina', 'vialidad_red', 'vialidad_tipo',
     'calle_atiende', 'calle_llave', 'calle_distancia_m'],
 
-  // Los campos de la calle vacíos: al corregir el punto, hasta que el servidor la vuelva a calcular
-  vacia() { return Object.fromEntries(this.CAMPOS.map(k => [k, null])); },
+  // Los campos de la calle vacíos, y el bosque con ellos (se deduce del mismo punto): al corregir el punto, hasta que el servidor
+  // los vuelva a calcular
+  vacia() { return Object.assign(Object.fromEntries(this.CAMPOS.map(k => [k, null])), { bosque_id: null }); },
 
   // «entre A y B»; con una sola esquina, o con la misma calle en las dos, «a la altura de A»
   entre(r) {
@@ -42,6 +43,7 @@ SRP.calles = {
   // El renglón «Calle» del detalle del árbol
   htmlFicha(r) {
     const esc = SRP.util.escapar;
+    if (r.calle_estado === 'bosque') return 'Dentro de un bosque urbano<span class="revision-sub">' + esc(SRP.derivacion.nombreBosque(r.bosque_id)) + '</span>';
     if (r.calle_estado === 'lejos') return 'Sin calle a menos de ' + this.RADIO_M + ' m<span class="revision-sub">Parque, camellón ancho o interior de un predio</span>';
     if (r.calle_estado !== 'ok') return '<span class="folio-provisional">Se asigna al enviar</span>';
     return esc(r.calle) +
@@ -52,6 +54,7 @@ SRP.calles = {
 
   // La celda «Calle» de la tabla de ejemplares del reporte
   textoCelda(r) {
+    if (r.calle_estado === 'bosque') return 'Dentro de un bosque urbano: ' + SRP.derivacion.nombreBosque(r.bosque_id);
     if (r.calle_estado === 'lejos') return 'Sin calle a menos de ' + this.RADIO_M + ' m';
     if (r.calle_estado !== 'ok') return 'Se asigna al enviar';
     return r.calle + (this.entre(r) ? ', ' + this.entre(r) : '') + (r.vialidad_red === 'primaria' ? ' (vialidad primaria)' : '');
@@ -169,10 +172,13 @@ SRP.calles = {
     return m;
   },
 
-  /* La calle de un punto, con las reglas de srp.calle: el tramo más cercano a 40 m o menos (si empatan, la clave
-     menor); esquina, otro tramo de otra calle a menos de 4 m más; sin nombre, «calle sin nombre» */
+  /* La calle de un punto, con las reglas de srp.calle: dentro de un bosque urbano, «bosque» y sin calle, con su bosque; si no, el
+     tramo más cercano a 40 m o menos (si empatan, la clave menor); esquina, otro tramo de otra calle a menos de 4 m más; sin
+     nombre, «calle sin nombre». El bosque va en el mismo resultado (bosque_id), como lo pone la base al recibir el árbol */
   async calcular(lat, lng) {
     const ind = await this.indice();
+    const bosque = SRP.derivacion.bosqueDe(lat, lng);
+    if (bosque) return Object.assign(this.vacia(), { calle_version: ind.version, calle_estado: 'bosque', bosque_id: bosque.id });
     const tramos = await this.celda(Math.floor(lng / ind.celda_grados), Math.floor(lat / ind.celda_grados));
     const g = (this.RADIO_M + this.ESQUINA_M + 5) / 100000;   // un recuadro holgado, en grados
     const cerca = (tramos || []).filter(t => t.caja[0] - g <= lng && lng <= t.caja[2] + g && t.caja[1] - g <= lat && lat <= t.caja[3] + g)

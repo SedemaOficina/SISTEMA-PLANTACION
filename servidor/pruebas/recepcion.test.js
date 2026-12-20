@@ -849,6 +849,9 @@ test('bosques urbanos: el bosque lo deduce la base del punto, dentro no hay call
   const { J, A, version } = await conArbol(t, {}, { ...centro, bosque_id: 'bq-inventado', calle_estado: 'ok', calle: 'Calle inventada' });
   assert.equal(J.area_id, 'a-sia');
   assert.equal((await (await telefono(EXTERNO)).una('jornada.crear', jornada({ programa_id: PROG_EMP }))).fila.area_id, null);
+  // Una cuenta de una empresa que planta dentro de un bosque: el árbol se guarda y cuenta para el bosque, igual que el de cualquiera
+  const ext = await conArbol(await telefono(EXTERNO), { programa_id: PROG_EMP }, centro);
+  assert.deepEqual([ext.A.bosque_id, ext.A.calle_estado, ext.A.calle], ['bq-chapultepec', 'bosque', null]);
   // Dentro del bosque: el que dice la base, sin calle; lo que mande el teléfono no cuenta
   assert.deepEqual([A.bosque_id, A.calle_estado, A.calle, A.calle_clave, A.calle_distancia_m], ['bq-chapultepec', 'bosque', null, null, null]);
   // Corregir el punto a una calle fuera del bosque vuelve a calcular las dos cosas, y de regreso también
