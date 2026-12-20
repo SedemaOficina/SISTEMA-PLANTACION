@@ -158,13 +158,18 @@ SRP.informes = {
       titulo('Por alcaldía');
       tabla(['Alcaldía', 'Árboles', '% del total', 'Jornadas', 'Colonias'], SRP.supervision.conPct(m.porAlcaldia, c.arboles).map(x => [x.clave, num(x.arboles), pc(x.pct, x.arboles), num(x.jornadas), num(x.colonias)]), { derecha: [1, 2, 3, 4] });
     }
+    if (c.arbolesEnBosques) {
+      titulo('Por bosque');
+      tabla(['Bosque', 'Árboles', '% del total', 'Jornadas'], m.porBosque.map(x => [x.clave, num(x.arboles), SRP.indicadores.textoPct1(x.arboles, c.arboles), num(x.jornadas)]), { derecha: [1, 2, 3] });
+      nota('Cada árbol cuenta en el bosque donde quedó plantado, no por la cuenta que lo registró.');
+    }
     const k = m.calles;
-    if (k.porCalle.length || k.lejos) {
+    if (k.porCalle.length || k.lejos || k.bosque) {
       // Las calles, como en Supervisión: con un decimal, cada una redondeada por sí sola
       const K = SRP.calles, P1 = n => SRP.indicadores.textoPct1(n, c.arboles);
       titulo('Por red vial');
       tabla(['Red vial', 'Quién la atiende', 'Calles', 'Árboles', '% del total'], k.porRed.map(x => [K.TITULO[x.red], K.quienes(x.atiende), num(x.calles), num(x.arboles), P1(x.arboles)])
-        .concat(k.lejos ? [['Sin calle cercana', '—', '—', num(k.lejos), P1(k.lejos)]] : [],
+        .concat(k.lejos ? [['Sin calle cercana', '—', '—', num(k.lejos), P1(k.lejos)]] : [], k.bosque ? [['Dentro de un bosque urbano', '—', '—', num(k.bosque), P1(k.bosque)]] : [],
           k.porAsignar ? [['Calle por asignar', '—', '—', num(k.porAsignar), P1(k.porAsignar)]] : []), { derecha: [2, 3, 4] });
       const tramos = x => x.tramos.length ? x.tramos.slice(0, 3).join('; ') + (x.tramos.length > 3 ? '; y ' + (x.tramos.length - 3) + ' más' : '') : '—';
       k.porRed.forEach(r => {
@@ -240,7 +245,7 @@ SRP.informes = {
      Las cifras —la longitud es negativa— quedan como están. */
   COLUMNAS: [['folio', 'Folio'], ['fecha', 'Fecha de plantación'], ['jornada', 'Jornada'], ['compartida', 'Jornada compartida'], ['organizacion', 'Institución que ejecuta'], ['cabo', 'Quién registró'], ['programa', 'Programa'], ['especie', 'Especie'],
     ['cientifico', 'Nombre científico'], ['distribucion', 'Distribución'], ['sitio', 'Sitio de plantación'], ['alcaldia', 'Alcaldía'], ['colonia', 'Colonia'],
-    ['calle', 'Calle'], ['entreCalles', 'Entre calles'], ['redVial', 'Red vial'], ['atiende', 'Quién atiende la calle'], ['uga', 'Celda UGA'],
+    ['bosque', 'Bosque urbano'], ['calle', 'Calle'], ['entreCalles', 'Entre calles'], ['redVial', 'Red vial'], ['atiende', 'Quién atiende la calle'], ['uga', 'Celda UGA'],
     ['lat', 'Latitud'], ['lng', 'Longitud'], ['origen', 'Origen del punto'], ['precision', 'Precisión GPS (m)'], ['foto', 'Con fotografía'], ['reporte', 'Reporte de la jornada'], ['sustituto', 'Sustituto'], ['motivo', 'Motivo de la sustitución'],
     ['solicitante', 'Quién lo solicita'], ['solicitudDescripcion', 'Descripción de la solicitud']],
 

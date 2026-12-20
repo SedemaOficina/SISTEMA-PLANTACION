@@ -410,6 +410,8 @@ SRP.reportes = {
         ['Árboles en otra colonia', hayPri ? SRP.prioritarias.textoOtras(registros, cierre, true) : ''],
         // La institución que ejecutó, también la Secretaría
         ['Institución que ejecuta', SRP.ref.nombreOrganizacion(orgId)],
+        // El área de la Secretaría que la abrió, tomada al iniciarla (un bosque urbano es un área)
+        ['Área', cierre.area_id ? SRP.ref.nombreCatalogo(cierre.area_id) : ''],
         ['Hora de finalización', hay('hora') ? cierre.hora + ' h' : ''],
         // Dos textos libres de dos momentos: el nombre dice cuál es cuál
         ['Comentarios al iniciar', hay('comentarios') ? cierre.comentarios : '', true],

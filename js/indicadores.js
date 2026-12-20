@@ -185,7 +185,15 @@ SRP.indicadores = {
     porCalle.forEach(e => { e.colonias = [...e.colonias]; e.tramos = e.calle === 'Calles sin nombre' ? [] : SRP.calles.tramos(e.regs); delete e.regs; });
     const porRed = SRP.calles.REDES.map(k => { const suyos = conCalle.filter(a => a.r.vialidad_red === k);
       return { red: k, arboles: suyos.length, calles: porCalle.filter(e => e.red === k).length, atiende: cuenta(suyos, a => a.r.calle_atiende || 'Por confirmar').map(x => x.clave) }; }).filter(x => x.arboles);
-    const calles = { porCalle, porRed, lejos: arboles.filter(a => a.r.calle_estado === 'lejos').length, porAsignar: arboles.filter(a => !a.r.calle_estado).length,
+    /* Por bosque: los 13, con sus árboles contados por el polígono donde cayó el punto (`bosque_id`), no por la cuenta que
+       lo registró; los que no tienen árboles salen en cero. Un árbol de un bosque no cuenta en «Por calle»: su calle está apagada */
+    const delBosque = a => a.r.bosque_id || null;
+    const porBosque = ((SRP.CAPAS && SRP.CAPAS.bosques && SRP.CAPAS.bosques.geojson.features) || []).map(f => f.properties).map(b => {
+      const suyos = arboles.filter(a => delBosque(a) === b.id);
+      return { clave: b.nombre, id: b.id, arboles: suyos.length, jornadas: new Set(suyos.map(a => a.j.id)).size };
+    }).sort((a, b) => b.arboles - a.arboles || a.clave.localeCompare(b.clave, 'es'));
+    const arbolesEnBosques = porBosque.reduce((s, e) => s + e.arboles, 0);
+    const calles = { bosque: arboles.filter(a => a.r.calle_estado === 'bosque').length, porCalle, porRed, lejos: arboles.filter(a => a.r.calle_estado === 'lejos').length, porAsignar: arboles.filter(a => !a.r.calle_estado).length,
       versiones: [...new Set(arboles.map(a => a.r.calle_version).filter(Boolean))].sort() };
     const porPrograma = cuenta(arboles, a => SRP.ref.nombreCatalogo(a.r.programa_id) || 'Sin programa', a => ({ programa: SRP.ref.nombreCatalogo(a.r.programa_id) || 'Sin programa' }));
     // Por institución: quién ejecutó, con su tipo; la Secretaría primero cuando empatan
@@ -254,7 +262,13 @@ SRP.indicadores = {
     // Qué atender: lo que alguien tiene que hacer, con las jornadas a las que lleva
     const sinRevisar = cerradas.filter(j => pendientes(j) > 0 && leToca(j));
     const porAbrir = abiertasViejas.filter(leToca);
+    /* Árboles dentro de un bosque urbano que registró una cuenta que no es de ese bosque (una empresa, una alcaldía u otra
+       área): se guardan y cuentan en el bosque, pero alguien de la Secretaría debe saberlo (D371) */
+    const bosqueDelArea = j => { const a = SRP.ref.catalogoPorId[(j.dato || j).area_id]; return a ? a.bosque_id || null : null; };
+    const deOtroBosque = cerradas.filter(j => leToca(j) && j.registros.some(r => r.estatus !== 'eliminado' && r.bosque_id && r.bosque_id !== bosqueDelArea(j)));
     const atender = [
+      { tipo: 'bosque', n: deOtroBosque.length, ids: deOtroBosque.map(j => j.id),
+        texto: deOtroBosque.length === 1 ? '1 jornada tiene árboles dentro de un bosque urbano, registrados por una cuenta que no es de ese bosque' : deOtroBosque.length + ' jornadas tienen árboles dentro de un bosque urbano, registrados por cuentas que no son de ese bosque' },
       { tipo: 'abiertas', n: porAbrir.length, ids: porAbrir.map(j => j.id),
         texto: porAbrir.length === 1 ? '1 jornada de un día anterior sigue abierta' : porAbrir.length + ' jornadas de días anteriores siguen abiertas' },
       { tipo: 'revisar', n: sinRevisar.length, ids: sinRevisar.map(j => j.id),
@@ -275,11 +289,12 @@ SRP.indicadores = {
         conOtros: !!(datos.soloDe || filtros.cabo) && conMeta.some(j => j.registros.some(r => esDeAlcaldia(r) && quien(r) !== (datos.soloDe || filtros.cabo))),
         instituciones: porOrganizacion.length,
         especies: porEspecie.length, nativas, nativasPct: this.pct(nativas, n),
+        bosques: porBosque.filter(e => e.arboles).length, arbolesEnBosques,
         alcaldias: porAlcaldia.filter(e => e.clave !== 'Sin alcaldía').length, colonias: porColonia.length
       },
       calidad,
       serie: this.serie(periodo, arboles, cerradas),
-      porCabo, porAlcaldia, porColonia, calles, porEspecie, porPrograma, porOrganizacion, prioridad, solicitudes,
+      porCabo, porAlcaldia, porColonia, porBosque, calles, porEspecie, porPrograma, porOrganizacion, prioridad, solicitudes,
       jornadas: cerradas.slice().sort((a, b) => b.fecha.localeCompare(a.fecha)).map(j => ({
         id: j.id, fecha: j.fecha, nombre: j.nombre, cabo: SRP.ref.nombreUsuario(quien(j)), cabo_id: quien(j),
         organizacion: SRP.ref.nombreOrganizacion(this.organizacionDe(j)), externa: !SRP.ref.esSedema(this.organizacionDe(j)),
@@ -297,7 +312,7 @@ SRP.indicadores = {
         return { folio: SRP.folio.valido(r.folio) ? r.folio : 'PROVISIONAL', fecha: r.fecha_plantacion, jornada: j.nombre, compartida: SRP.jornadas.compartida(j.dato) ? 'Sí' : 'No', organizacion: SRP.ref.nombreOrganizacion(this.organizacionDe(j)),
           cabo: SRP.ref.nombreUsuario(quien(r)),
           programa: SRP.ref.nombreCatalogo(r.programa_id) || '', especie: e.comun, cientifico: e.cientifico, distribucion: e.distribucion || '', sitio: SRP.ref.sitio(r),
-          alcaldia: r.alcaldia || '', colonia: r.colonia || '',
+          alcaldia: r.alcaldia || '', colonia: r.colonia || '', bosque: SRP.derivacion.nombreBosque(r.bosque_id) || '',
           calle: r.calle_estado === 'ok' ? r.calle : SRP.calles.textoCelda(r), entreCalles: r.calle_estado === 'ok' ? SRP.calles.entre(r) : '', redVial: SRP.calles.textoRedCorta(r),
           atiende: r.calle_estado === 'ok' ? r.calle_atiende || 'Por confirmar' : '', uga: r.uga || '', lat: r.lat, lng: r.lng, origen: SRP.mapa.textoOrigen(r.punto_origen),
           precision: r.punto_origen === 'gps' && r.gps_precision_m != null ? Math.round(r.gps_precision_m) : '', foto: r.foto_id || r.foto_base64 ? 'Sí' : 'No',

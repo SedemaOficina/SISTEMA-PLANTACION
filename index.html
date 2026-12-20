@@ -1188,6 +1188,10 @@
     <!-- Instituciones: el tipo se elige al agregarla (nunca Alcaldía: son fijas) y después no cambia -->
     <div class="campo solo-organizacion"><label for="cat-tipo-org">Tipo de institución <span class="obligatorio" aria-hidden="true">*</span></label>
       <select id="cat-tipo-org"><option value="">Seleccione el tipo</option><option value="Gobierno de la CDMX">Gobierno de la CDMX</option><option value="Empresa privada">Empresa privada</option><option value="Organización civil">Organización civil</option><option value="Alcaldía">Alcaldía</option></select></div>
+    <!-- Áreas: si el área es un bosque urbano, cuál. Sus cuentas sólo registran en Reforestación Urbana (D371) -->
+    <div class="campo solo-area"><label for="cat-bosque">Bosque urbano</label>
+      <select id="cat-bosque"></select>
+      <p class="ayuda" id="cat-bosque-ayuda">Sólo si el área es un bosque. Un bosque puede ser el área de una sola. Sus cuentas abren jornadas del programa Reforestación Urbana.</p></div>
     <!-- Solicitantes: el tipo agrupa la lista «Quién lo solicita» -->
     <div class="campo solo-solicitante"><label for="cat-tipo-sol">Tipo de solicitante <span class="obligatorio" aria-hidden="true">*</span></label>
       <select id="cat-tipo-sol"></select></div>

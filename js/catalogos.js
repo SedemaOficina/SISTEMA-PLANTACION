@@ -39,7 +39,7 @@ SRP.catalogos = {
   PALETA: ['Sí', 'No'],
   FRUTO: ['Sí', 'No', 'Por determinar'],
   CAMPOS_VEHICULO: ['cat-modelo', 'cat-tipo-vehiculo'],
-  CAMPOS_TIPO: ['cat-tipo-org', 'cat-tipo-sol'],
+  CAMPOS_TIPO: ['cat-tipo-org', 'cat-tipo-sol', 'cat-bosque'],
   // El tipo de una institución o de un solicitante, y el orden de sus tipos
   tipoDe(c) { return c.tipo === 'solicitante' ? c.tipo_solicitante || '' : c.tipo_organizacion || ''; },
   tiposDe(tipo) { return tipo === 'solicitante' ? SRP.ref.TIPOS_SOLICITANTE : SRP.ref.TIPOS_INSTITUCION; },
@@ -174,7 +174,7 @@ SRP.catalogos = {
       // renglón de resumen y la tuerca arriba a la derecha; el resto de celdas se oculta ahí
       // Marcas de la especie: fuera de la paleta vegetal (advertencia) y fruto comestible
       const marcas = esEspecie ? this.marcasEspecie(c) : '';
-      return '<tr data-id="' + SRP.util.escapar(c.id) + '"' + (fija ? ' data-fija="true"' : '') + '><td class="c-titulo" data-etiqueta="Nombre">' + esc(this.nombreDe(c)) + marcas + '</td>' +
+      return '<tr data-id="' + SRP.util.escapar(c.id) + '"' + (fija ? ' data-fija="true"' : '') + '><td class="c-titulo" data-etiqueta="Nombre">' + esc(this.nombreDe(c)) + marcas + (c.bosque_id ? '<small class="tabla-detalle">Bosque urbano: ' + esc(SRP.derivacion.nombreBosque(c.bosque_id)) + '</small>' : '') + '</td>' +
         (esEspecie ? '<td class="c-sub" data-etiqueta="Científico"><i>' + esc(c.nombre_cientifico) + '</i>' +
           (c.otros_nombres_comunes ? '<small class="tabla-detalle">También: ' + esc(c.otros_nombres_comunes) + '</small>' : '') +
           '</td><td class="c-movil-oculta" data-etiqueta="Distribución">' + esc(c.tipo_distribucion || '') + '</td>' : '') +
@@ -319,6 +319,14 @@ SRP.catalogos = {
     document.querySelectorAll('.solo-vehiculo').forEach(n => { n.hidden = !esVehiculo; });
     document.querySelectorAll('.solo-organizacion').forEach(n => { n.hidden = this.tipo !== 'organizacion'; });
     document.querySelectorAll('.solo-solicitante').forEach(n => { n.hidden = this.tipo !== 'solicitante'; });
+    // Áreas: el bosque urbano que es, si lo es. Se ofrecen los que ningún otro área lleva (a lo más una por bosque)
+    document.querySelectorAll('.solo-area').forEach(n => { n.hidden = this.tipo !== 'area'; });
+    if (this.tipo === 'area') {
+      const tomados = new Set(SRP.ref.deTipo('area', false).filter(a => a.bosque_id && (!item || a.id !== item.id)).map(a => a.bosque_id));
+      const todos = ((SRP.CAPAS && SRP.CAPAS.bosques && SRP.CAPAS.bosques.geojson.features) || []).map(f => f.properties).sort((a, b) => a.clave.localeCompare(b.clave));
+      this.el('cat-bosque').innerHTML = SRP.util.opciones('No es un bosque', todos.filter(b => !tomados.has(b.id)).map(b => [b.id, b.nombre]));
+      this.el('cat-bosque').value = item ? item.bosque_id || '' : '';
+    }
     /* Solicitantes: el tipo se elige de la lista y se puede corregir después. «Alcaldía» no se
        ofrece: las dieciséis ya están en el catálogo y no hay más que agregar; sólo lo conserva la
        que ya lo es. */
@@ -382,6 +390,12 @@ SRP.catalogos = {
       else if (datos.tipo_vehiculo.length > L.tipo_vehiculo) errores.push(['cat-tipo-vehiculo', 'El tipo de vehículo lleva hasta ' + L.tipo_vehiculo + ' caracteres.']);
       return errores;
     }
+    // Área: si es un bosque urbano, que exista y que ningún otro área lo lleve ya
+    if (this.tipo === 'area' && datos.bosque_id) {
+      const hay = ((SRP.CAPAS && SRP.CAPAS.bosques && SRP.CAPAS.bosques.geojson.features) || []).some(f => f.properties.id === datos.bosque_id);
+      if (!hay) errores.push(['cat-bosque', 'Ese bosque no existe.']);
+      else if (mismos.some(c => c.bosque_id === datos.bosque_id)) errores.push(['cat-bosque', 'Ese bosque ya es otra área.']);
+    }
     // Institución: tipo al agregarla (nunca Alcaldía), nombre único entre todas; una alcaldía no se renombra
     if (this.tipo === 'organizacion') {
       if (!this.editando && !datos.tipo_organizacion) errores.push(['cat-tipo-org', 'Elija el tipo de institución.']);
@@ -441,7 +455,8 @@ SRP.catalogos = {
       modelo: limpio('cat-modelo'),
       tipo_vehiculo: (t => t ? t.charAt(0).toUpperCase() + t.slice(1) : '')(limpio('cat-tipo-vehiculo')),
       tipo_organizacion: this.el('cat-tipo-org').value,
-      tipo_solicitante: this.el('cat-tipo-sol').value
+      tipo_solicitante: this.el('cat-tipo-sol').value,
+      bosque_id: this.el('cat-bosque').value || null
     };
     // La clave de una institución nueva la pone el sistema a partir del nombre; no se muestra
     if (this.tipo === 'organizacion') datos.clave = this.editando ? this.editando.clave : this.claveLibre(SRP.util.claveDesdeNombre(datos.nombre) || 'INSTITUCION');
@@ -462,6 +477,7 @@ SRP.catalogos = {
     } : this.tipo === 'vehiculo' ? { modelo: datos.modelo, tipo_vehiculo: datos.tipo_vehiculo }
       : this.tipo === 'organizacion' ? { tipo_organizacion: this.editando ? this.editando.tipo_organizacion : datos.tipo_organizacion }
       : this.tipo === 'solicitante' ? { tipo_solicitante: datos.tipo_solicitante }
+      : this.tipo === 'area' ? { bosque_id: datos.bosque_id }
       : this.tipo === 'programa' ? { tipos_organizacion: this.tiposMarcados() } : {};
     if (this.real()) { await this.guardarEnServidor(Object.assign({}, datos, extra)); return; }
     let item, entrada;
@@ -549,7 +565,7 @@ SRP.catalogos = {
   CAMPO_DEL_SERVIDOR: {
     nombre: 'cat-nombre', clave: 'cat-clave', nombre_cientifico: 'cat-cientifico', otros_nombres_comunes: 'cat-otros-nombres', tipo_distribucion: 'cat-distribucion', paleta_vegetal: 'cat-paleta',
     fruto_comestible: 'cat-fruto', id_snib: 'cat-snib', id_enciclovida: 'cat-enciclovida', modelo: 'cat-modelo', tipo_vehiculo: 'cat-tipo-vehiculo',
-    tipo_organizacion: 'cat-tipo-org', tipo_solicitante: 'cat-tipo-sol', tipos_organizacion: 'cat-tipos-org-botones'
+    tipo_organizacion: 'cat-tipo-org', tipo_solicitante: 'cat-tipo-sol', bosque_id: 'cat-bosque', tipos_organizacion: 'cat-tipos-org-botones'
   },
 
   // El alta o la edición va al servidor; si no la acepta, sus motivos van en el formulario, que sigue abierto

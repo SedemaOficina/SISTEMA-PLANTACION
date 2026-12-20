@@ -159,13 +159,16 @@ SRP.ref = {
   /* Los programas activos que puede elegir una institución al iniciar o editar una jornada, Reforestación
      Urbana primero: la Secretaría, todos; las demás, los que tienen marcado su tipo en el catálogo
      (`tipos_organizacion`). `incluir`: el que ya tiene la jornada, aunque esté inactivo o fuera de la
-     lista, para no perderlo al editar. */
-  programasPara(organizacionId, incluir) {
+     lista, para no perderlo al editar. `areaId`: un área que es un bosque urbano planta sólo Reforestación
+     Urbana (D371), sin importar su institución. */
+  programasPara(organizacionId, incluir, areaId) {
     const o = this.catalogoPorId[organizacionId || SRP.CONFIG.ORGANIZACION_SEDEMA];
     const tipo = o && !this.esSedema(o.id) ? o.tipo_organizacion : null;
     const lista = this.deTipo('programa', true).filter(p => !tipo || (p.tipos_organizacion || []).includes(tipo))
       // Reforestación Urbana primero, por ser el más usado; «Solicitud especial» al final, por ser la excepción
       .sort((a, b) => (b.clave === 'REFOR_URBANA') - (a.clave === 'REFOR_URBANA') || (a.id === SRP.CONFIG.PROGRAMA_SOLICITUD) - (b.id === SRP.CONFIG.PROGRAMA_SOLICITUD));
+    const area = areaId && this.catalogoPorId[areaId];
+    if (area && area.bosque_id) { const soloRefor = lista.filter(p => p.id === 'p-refor'); lista.length = 0; lista.push(...soloRefor); }
     if (incluir && !lista.find(p => p.id === incluir) && this.catalogoPorId[incluir]) lista.push(this.catalogoPorId[incluir]);
     return lista;
   },

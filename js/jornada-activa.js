@@ -565,7 +565,7 @@ SRP.activa = {
      Sin preselección cuando hay de dónde elegir; si hay uno solo, ya viene puesto. */
   llenarProgramas() {
     const sel = this.el('ini-programa');
-    const opciones = SRP.ref.programasPara(SRP.sesion.usuario && SRP.sesion.usuario.organizacion_id);
+    const opciones = SRP.ref.programasPara(SRP.sesion.usuario && SRP.sesion.usuario.organizacion_id, null, SRP.sesion.usuario && SRP.sesion.usuario.area_id);
     sel.innerHTML = SRP.util.opciones('Seleccione un programa', opciones.map(o => [o.id, o.nombre]), true);
     sel.value = opciones.length === 1 ? opciones[0].id : '';
     SRP.util.quitarErrorCampo(sel);
@@ -696,7 +696,7 @@ SRP.activa = {
     // La jornada se ubica siempre: con el GPS o con las coordenadas a mano
     if (!this.punto) errores.push(['btn-ini-detectar', 'Ubique la jornada: use «Detectar ubicación de la jornada» o capture las coordenadas a mano.']);
     if (!programa_id) errores.push(['ini-programa', 'Elija el programa de la jornada.']);
-    else if (!SRP.ref.programasPara(SRP.sesion.usuario.organizacion_id).some(p => p.id === programa_id)) errores.push(['ini-programa', 'Ese programa no está disponible para su institución.']);
+    else if (!SRP.ref.programasPara(SRP.sesion.usuario.organizacion_id, null, SRP.sesion.usuario.area_id).some(p => p.id === programa_id)) errores.push(['ini-programa', 'Ese programa no está disponible para su institución.']);
     SRP.solicitud.errores('ini').forEach(e => errores.push(e));
     if (previstos === null || !Number.isInteger(previstos) || previstos < 1 || previstos > 9999) errores.push(['ini-meta', 'Escriba cuántos árboles se van a plantar: un número entero mayor que cero.']);
     if (!fecha) errores.push(['ini-fecha', 'Indique la fecha de la jornada.']);

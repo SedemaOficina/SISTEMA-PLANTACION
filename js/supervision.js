@@ -243,7 +243,15 @@ SRP.supervision = {
     /* Por calle: cuántos árboles en cada red vial, con quién la atiende, y una lista de cada red con entre qué calles
        quedaron (las cuadras seguidas, juntas) y su alcaldía o colonia */
     const k = m.calles;
-    if (k.porCalle.length || k.lejos) {
+    /* Por bosque: los árboles que cayeron dentro de cada bosque urbano (por su polígono, sin importar quién los registró).
+       Sólo aparece si hay alguno en el periodo; los bosques sin árboles salen en cero */
+    if (c.arbolesEnBosques) {
+      const bq = this.conPct(m.porBosque, c.arboles);
+      h += seccion('bosques', 'sup-t-bosques', 'Por bosque', plural(c.bosques, 'bosque', 'bosques') + ' · ' + plural(c.arbolesEnBosques, 'árbol', 'árboles'),
+        this.tabla(['Bosque', 'Árboles', '% del total', 'Jornadas'], bq.map(x => [conBarra(x.clave, x.arboles, bq), num(x.arboles), SRP.indicadores.textoPct1(x.arboles, c.arboles), num(x.jornadas)]), [1, 2, 3], 'bosques') +
+        '<p class="nota">Cada árbol cuenta en el bosque donde quedó plantado, no por la cuenta que lo registró. Un árbol dentro de un bosque no se cuenta en «Por calle».</p>');
+    }
+    if (k.porCalle.length || k.lejos || k.bosque) {
       const K = SRP.calles;
       const bajo = x => [x.tramos.slice(0, 2).join('; ') + (x.tramos.length > 2 ? '; y ' + (x.tramos.length - 2) + ' más' : ''), m.filtros.alcaldia ? K.colonias(x.colonias) : x.alcaldia].filter(Boolean);
       /* Cada calle es una parte chica del total: su porcentaje va con un decimal, redondeado por sí solo, y la red
@@ -256,9 +264,9 @@ SRP.supervision = {
             num(x.arboles), P1(x.arboles, c.arboles), num(x.jornadas)]), [1, 2, 3], 'calles-' + r.red.split(' ')[0]);
       };
       const filas = k.porRed.map(x => [K.TITULO[x.red], K.quienes(x.atiende), num(x.calles), num(x.arboles), P1(x.arboles, c.arboles)])
-        .concat(k.lejos ? [['Sin calle cercana', '—', '—', num(k.lejos), P1(k.lejos, c.arboles)]] : [],
+        .concat(k.lejos ? [['Sin calle cercana', '—', '—', num(k.lejos), P1(k.lejos, c.arboles)]] : [], k.bosque ? [['Dentro de un bosque urbano', '—', '—', num(k.bosque), P1(k.bosque, c.arboles)]] : [],
           k.porAsignar ? [['Calle por asignar', '—', '—', num(k.porAsignar), P1(k.porAsignar, c.arboles)]] : []);
-      h += seccion('calles', 'sup-t-calles', 'Por calle', k.porRed.map(x => plural(x.arboles, 'árbol', 'árboles') + ' en ' + K.TITULO[x.red].toLowerCase()).join(' · ') || plural(k.lejos, 'árbol', 'árboles') + ' sin calle cercana',
+      h += seccion('calles', 'sup-t-calles', 'Por calle', k.porRed.map(x => plural(x.arboles, 'árbol', 'árboles') + ' en ' + K.TITULO[x.red].toLowerCase()).join(' · ') || (k.lejos ? plural(k.lejos, 'árbol', 'árboles') + ' sin calle cercana' : plural(k.bosque, 'árbol', 'árboles') + ' dentro de un bosque'),
         this.tabla(['Red vial', 'Quién la atiende', 'Calles', 'Árboles', '% del total'], filas, [2, 3, 4]) + k.porRed.map(lista).join('') + '<p class="nota">' + esc(K.nota(k.versiones)) + '</p>');
     }
     /* Por prioridad de la colonia: cuántos árboles quedaron en colonias de cada nivel del modelo de priorización,
@@ -317,7 +325,7 @@ SRP.supervision = {
 
   /* Qué desgloses están abiertos. Con ancho se ven todos; en el teléfono, plegados, salvo «Por cabo»
      para quien supervisa. Lo que la persona abre o cierra se respeta mientras siga en la cuenta. */
-  SECCIONES: ['cabos', 'alcaldias', 'calles', 'prioridad', 'especies', 'programas', 'solicitudes', 'calidad'],
+  SECCIONES: ['cabos', 'alcaldias', 'bosques', 'calles', 'prioridad', 'especies', 'programas', 'solicitudes', 'calidad'],
   abiertas: null,
   // Los grupos de «Quién plantó» empiezan cerrados
   gruposAbiertos: new Set(),
