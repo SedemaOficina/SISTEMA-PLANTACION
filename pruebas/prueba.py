@@ -8647,6 +8647,62 @@ with sync_playwright() as p:
     ok(not err108, 'sin errores en la página: %s' % err108[:2])
     ctx108.close()
 
+    # ---------- ctx109: subrayar texto en una lista no abre nada: el correo de una cuenta se puede copiar sin que salte «Editar cuenta»; un toque normal sí abre ----------
+    ctx109 = b.new_context(viewport={'width': 1280, 'height': 900}, timezone_id='America/Mexico_City')
+    pg109 = ctx109.new_page(); err109 = []
+    pg109.on('pageerror', lambda e: err109.append(str(e))); pg109.on('console', lambda m: m.type == 'error' and 'net::' not in m.text and 'Failed to load' not in m.text and err109.append(m.text))
+    pg109.goto(BASE); pg109.wait_for_selector('html[data-listo]')
+    entrar_como(pg109, 'u-admin-1'); pg109.wait_for_function("() => SRP.sesion && SRP.sesion.usuario"); aceptar_avisos(pg109)
+    pg109.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    def subrayar109(sel):
+        """Oprime el mouse al principio del texto, lo arrastra hasta el final y lo suelta, como quien lo subraya para copiarlo."""
+        pg109.evaluate("s => document.querySelector(s).scrollIntoView({ block: 'center' })", sel); pg109.wait_for_timeout(300)
+        caja = pg109.evaluate("""s => { const r = document.createRange(); r.selectNodeContents(document.querySelector(s));
+          const c = r.getBoundingClientRect(); return [c.left, c.right, c.top + c.height / 2]; }""", sel)
+        pg109.evaluate("() => getSelection().removeAllRanges()")
+        pg109.mouse.move(caja[0] + 1, caja[2]); pg109.mouse.down(); pg109.mouse.move((caja[0] + caja[1]) / 2, caja[2], steps=4); pg109.mouse.move(caja[1] - 1, caja[2], steps=4); pg109.mouse.up(); pg109.wait_for_timeout(300)
+        return pg109.evaluate("() => getSelection().toString().trim()")
+    def tocar109(sel):
+        """Un clic normal en medio del texto, sin arrastrar."""
+        c = pg109.evaluate("s => { const r = document.createRange(); r.selectNodeContents(document.querySelector(s)); const b = r.getBoundingClientRect(); return [(b.left + b.right) / 2, b.top + b.height / 2]; }", sel)
+        pg109.mouse.click(c[0], c[1]); pg109.wait_for_timeout(400)
+        return [pg109.evaluate("() => [...document.querySelectorAll('dialog[open]')].map(d => d.id).join()"), pg109.evaluate("() => getSelection().toString().trim()")]
+    abiertos109 = "() => [...document.querySelectorAll('dialog[open]')].map(d => d.id).join()"
+    # Usuarios: subrayar el correo de una cuenta no abre «Editar cuenta»; tocar la misma fila, sí
+    pg109.evaluate("SRP.app.mostrarVista('usuarios')"); pg109.wait_for_selector('#tabla-usuarios tbody tr[data-id]'); pg109.wait_for_timeout(500)
+    celda109 = pg109.evaluate("""() => { const tr = [...document.querySelectorAll('#tabla-usuarios tbody tr[data-id]')].find(f => f.textContent.includes('@'));
+      const td = [...tr.cells].find(c => c.textContent.includes('@')); td.id = 'celda-correo-109'; return td.textContent.trim(); }""")
+    s109 = subrayar109('#celda-correo-109'); d109 = pg109.evaluate(abiertos109)
+    ok('@' in s109 and s109 in celda109 and d109 == '', 'en Usuarios, subrayar el correo de una cuenta lo deja seleccionado y no abre «Editar cuenta»: «%s», abiertos: «%s»' % (s109, d109))
+    t109 = [tocar109('#celda-correo-109'), tocar109('#celda-correo-109')]
+    ok(t109 == [['', ''], ['dlg-usuario', '']], 'el clic que sigue sobre lo subrayado sólo lo quita, y el siguiente, un toque normal, abre «Editar cuenta»: %s' % t109)
+    pg109.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    # Con el teclado se abre igual: Intro en la tuerca y en «Editar»
+    pg109.focus('#tabla-usuarios tbody tr[data-id] .btn-tuerca'); pg109.keyboard.press('Enter'); pg109.wait_for_timeout(200)
+    pg109.focus('#tabla-usuarios tbody tr[data-id] button[data-accion=editar]'); pg109.keyboard.press('Enter'); pg109.wait_for_timeout(300); d109 = pg109.evaluate(abiertos109)
+    ok(d109 == 'dlg-usuario', 'con el teclado, «Editar» en la tuerca abre la cuenta: «%s»' % d109)
+    pg109.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    # Catálogos: subrayar un nombre no abre la edición
+    pg109.evaluate("SRP.app.mostrarVista('catalogos')"); pg109.wait_for_timeout(500)
+    hay109 = pg109.evaluate("""() => { const tr = [...document.querySelectorAll('#tabla-catalogo tbody tr[data-id]')].find(f => !SRP.catalogos.esFija(SRP.ref.catalogoPorId[f.dataset.id]));
+      if (!tr) return false; tr.cells[0].id = 'celda-cat-109'; return true; }""")
+    s109 = subrayar109('#celda-cat-109') if hay109 else ''; d109 = pg109.evaluate(abiertos109)
+    ok(hay109 and s109 and d109 == '', 'en Catálogos, subrayar el nombre no abre la edición: «%s», abiertos: «%s»' % (s109, d109))
+    t109 = [tocar109('#celda-cat-109'), tocar109('#celda-cat-109')]
+    ok(t109 == [['', ''], ['dlg-catalogo', '']], 'el clic que sigue lo quita y un toque normal sí la abre: %s' % t109)
+    pg109.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    # Registros: subrayar la especie de un árbol no abre su detalle (con los datos de demostración, para que haya árboles)
+    pg109.evaluate("async () => { await SRP.demo.cargar(() => {}); await SRP.demo.refrescar(); }")
+    pg109.evaluate("SRP.app.mostrarVista('registros')"); pg109.wait_for_selector('#lista-registros .registro[data-id]')
+    hay109 = pg109.evaluate("() => { const e = document.querySelector('#lista-registros .registro[data-id] .registro-especie'); if (!e) return false; e.id = 'esp-109'; return true; }")
+    s109 = subrayar109('#esp-109') if hay109 else ''; d109 = pg109.evaluate(abiertos109)
+    ok(hay109 and s109 and d109 == '', 'en Registros, subrayar la especie no abre el detalle: «%s», abiertos: «%s»' % (s109, d109))
+    t109 = [tocar109('#esp-109'), tocar109('#esp-109')]
+    ok(t109 == [['', ''], ['dlg-detalle', '']], 'el clic que sigue lo quita y un toque normal sí lo abre: %s' % t109)
+    pg109.evaluate("() => document.querySelectorAll('dialog[open]').forEach(d => d.close())")
+    ok(not err109, 'sin errores en la página: %s' % err109[:2])
+    ctx109.close()
+
     b.close()
 
 
