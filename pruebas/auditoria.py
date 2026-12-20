@@ -94,6 +94,7 @@ import sys as _sys0
 _sys0.path.insert(0, APP + '/herramientas')
 import instalar_por_stdin as _stdin
 mirar(_stdin.al_dia(), 'servidor/db/srp/srp-instalar-por-stdin.sql trae, en su orden, los guiones de instalar.sql (lo arma herramientas/instalar_por_stdin.py)')
+mirar(_stdin.migraciones_al_dia(), 'servidor/db/srp/migracion-2-bosques.sql trae, en su orden, los guiones 11 a 13 (lo arma herramientas/instalar_por_stdin.py)')
 # El pie de «Por calle» y del informe lleva la cita de la capa de calles tal como la trae su índice: las fuentes, su
 # licencia y lo que hizo SEDEMA (condición de uso de la capa)
 import json as _json
