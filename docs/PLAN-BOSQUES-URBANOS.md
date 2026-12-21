@@ -37,7 +37,7 @@ los demás del Decreto) también plantan, y lo que plantan no se contaba. Liber 
 | 5 | Aplicación: «Agregar área» en Catálogos, el área en la jornada, «Por bosque» en Supervisión, informe, CSV e indicadores; aviso en «Qué atender»; reporte de jornada con su área | **hecho** (falta la prueba larga del navegador, `pruebas/prueba.py`) |
 | 6 | Versión de prueba: `assets/capas/capa-bosques.js` (copia ligera), derivación del bosque en `js/derivacion.js`, calle apagada en `js/calles.js`; el servidor simulado y las fichas lo dicen igual; `servidor/pruebas/bosques.test.js` comprueba que SQL y JS dan lo mismo en los 13 | **hecho** |
 | 7 | Pruebas: SQL y JS dan lo mismo en los 13 polígonos (puntos dentro, en el borde y a 5 m afuera), permisos de `srp_api`, migración sobre la 1.0.11 con huella idéntica a la instalación nueva (`pruebas/ensayo_migracion.py`) | **hecho** |
-| 8 | Documentos: DECISIONES, DICCIONARIO, manuales, ALINEACION-SIA; paquete y diff para `sia-backend` (parte del main, `6130b38`, y se avisa antes a Marcos) | por hacer |
+| 8 | Documentos, manuales, versión 1.0.12 y paquete (`servidor/local/srp-sia-1.0.12`, 94 archivos, sin subir a `srp-sia`): el diff para `sia-backend` (base `6130b38`) aplica limpio y pasa typecheck. **Antes de entregar se avisa a Marcos** | **hecho** (falta el aviso a Marcos y la subida, con permiso de Liber) |
 
 ## Cómo quedó la pieza 2
 

@@ -8128,7 +8128,9 @@ revierte limpio y pasa `npm run typecheck` en una copia desechable. **Esta entre
 que avisar a Marcos** (la migración va primero, luego el backend, luego la aplicación).
 
 **Pruebas.** `npm test` del servidor: 13, 8, 107, 3 y 4 pruebas en verde (las seis corridas del script); auditoría de consistencia,
-152 comprobaciones sin hallazgos; auditoría de la hoja de estilos, sin hallazgos.
+152 comprobaciones sin hallazgos; auditoría de la hoja de estilos, sin hallazgos. **Suite larga del navegador (`pruebas/prueba.py`): 1,662
+comprobaciones, 0 fallas** (la primera corrida sobre lo unido dio una, el icono de «Mi cuenta», ya corregida; dos corridas se cortaron por
+el navegador, no por la aplicación).
 
 **Pendiente fuera del código.** Marcos debe borrar con SQL con guarda las dos instituciones que se dieron de alta por error en
 producción («Bosque de Chapultepec» y «Bosque de San Juan de Aragón»; sin cuentas, desactivadas); Liber debe revisar el catálogo de
