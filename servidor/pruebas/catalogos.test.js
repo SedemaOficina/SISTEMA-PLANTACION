@@ -23,7 +23,8 @@ const JORNADA = crypto.randomUUID();
 
 // js/util.js, js/referencias.js y js/catalogos.js tal cual, sin pantalla
 function editorDeLaAplicacion() {
-  const ctx = { console, crypto: globalThis.crypto };
+  // js/util.js escucha el puntero en el documento (para distinguir un clic de una selección de texto): aquí no hay pantalla
+  const ctx = { console, crypto: globalThis.crypto, document: { addEventListener() {} } };
   ctx.window = ctx;
   vm.createContext(ctx);
   const cargar = (f) => vm.runInContext(fs.readFileSync(path.join(RAIZ, f), 'utf8'), ctx, { filename: f });
