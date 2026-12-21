@@ -8087,3 +8087,49 @@ Registros se veía a poco más de media pantalla (44rem, el ancho de un formular
 **Prueba nueva** (ctx110, tramo 93 si se une con la de selección de texto): el panel mide lo mismo que su zona de filtros y
 entre 900 y 1248 px a 1024, 1280 y 1920 px, con sus listas en un renglón; en Jornadas, el primer renglón junto a 1110 px o más y
 los periodos debajo a 1090 y 1024 px; «Un periodo» abre debajo; en el teléfono, listas de dos en dos y nada se sale de lado.
+
+
+## Bloque 288 — Los bosques urbanos, y con ellos los filtros, la selección de texto y «Mi cuenta» (20-12-2026)
+
+Rama `bosques-urbanos` (D371, `docs/PLAN-BOSQUES-URBANOS.md`). **Versión 1.0.12**, sobre la 1.0.11 que el SIA tiene instalada.
+
+**Qué se hizo, en ocho piezas.**
+1. La base: tabla `srp.bosques` con los 13 polígonos, `bosque_id` en árboles y en áreas, `area_id` en jornadas, la función
+   `srp.bosque(lat, lng)` y los disparadores que deducen el bosque del punto. Dentro de un bosque el árbol no recibe calle
+   (`calle_estado = 'bosque'`).
+2. Los datos de los 13 polígonos (`originales/bosques_urbanos_shp.zip`, con `herramientas/generar_bosques.py`).
+3. La migración de la base ya instalada: `servidor/db/srp/migracion-2-bosques.sql` (guiones 11, 12 y 13 en una transacción).
+4. El servidor: el área con su bosque (validado), el área en la jornada, los bosques sin polígono en `GET /catalogos` y el área-bosque
+   que sólo planta Reforestación Urbana.
+5. La aplicación: «Bosque urbano» al agregar un área, el área en la jornada y en su reporte, «Por bosque» en Supervisión, informe y
+   CSV, y el aviso en «Qué atender».
+6. La versión de prueba: la capa ligera de los bosques, la derivación en el navegador y la calle apagada.
+7. Las pruebas: SQL y JavaScript dan el mismo bosque en los 13 polígonos; permisos de `srp_api`; y `pruebas/ensayo_migracion.py`,
+   que instala la 1.0.11 desde su commit, le aplica la migración y compara la huella del esquema con la de una instalación nueva
+   (609 renglones cada una, sin diferencias).
+8. Esta: manuales, versión y paquete.
+
+**Lo que se unió en la misma entrega** (Liber, 20-12-2026: «las tres»): los filtros a todo el ancho (bloque 287), la selección de
+texto en listas (`SRP.util.esSeleccion`) y **«Mi cuenta»**, nueva, aprobada por Liber con captura el 20-12-2026: primera opción del
+menú de la persona, datos sólo para leer, con «¿Algún dato está mal?» y «¿Olvidó su contraseña?». Sólo aplicación: no toca el
+servidor.
+
+**Lo que se corrigió al unir.** La suite larga del navegador dio una falla: la opción nueva del menú de la cuenta no llevaba icono
+(la prueba pide uno por opción); ahora lleva el de la persona. Y la prueba de validación de catálogos del servidor cargaba
+`js/util.js` sin documento: ahora recibe uno vacío, porque `util.js` escucha el puntero para distinguir un clic de una selección.
+
+**Documentos.** Los dos manuales, con «Mi cuenta», «Áreas y bosques urbanos» (Administración) y «Por bosque» (Supervisión), rehechos
+con la 1.0.12; `DICCIONARIO-DATOS.md` y `MAPEO-CAMPOS.md` con los campos nuevos (`desde_migracion: 2`); D371 en `DECISIONES.md`.
+
+**El paquete** (`servidor/local/srp-sia-1.0.12`, 94 archivos en el manifiesto, sin subir a `srp-sia` todavía): `base/` con la
+migración, `app/`, `manual/` y `backend/` con tres archivos del módulo (`catalogos.ts`, `errores.ts` y `recepcion-jornadas.ts`). El
+diff se armó contra `sia-backend` `6130b38` (el `main` de hoy), aplica limpio, deja los tres archivos idénticos a los completos, se
+revierte limpio y pasa `npm run typecheck` en una copia desechable. **Esta entrega toca la base y el backend: antes de entregar hay
+que avisar a Marcos** (la migración va primero, luego el backend, luego la aplicación).
+
+**Pruebas.** `npm test` del servidor: 13, 8, 107, 3 y 4 pruebas en verde (las seis corridas del script); auditoría de consistencia,
+152 comprobaciones sin hallazgos; auditoría de la hoja de estilos, sin hallazgos.
+
+**Pendiente fuera del código.** Marcos debe borrar con SQL con guarda las dos instituciones que se dieron de alta por error en
+producción («Bosque de Chapultepec» y «Bosque de San Juan de Aragón»; sin cuentas, desactivadas); Liber debe revisar el catálogo de
+especies de los bosques; y falta saber si `territorio` ya trae una capa de bosques.
