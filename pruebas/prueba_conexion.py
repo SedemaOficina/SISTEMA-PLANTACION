@@ -1312,7 +1312,7 @@ def main():
             pg.evaluate("SRP.app.mostrarVista('usuarios')"); pg.wait_for_timeout(2000)
             menus = [pg.evaluate(MENU_DE, x['id']) for x in (ADMIN, CABO)]
             nota = pg.inner_text('#usr-nota-eliminar')
-            ok(menus[0] == ['editar'] and menus[1] == ['editar', 'restablecer', 'estado'] and 'o que ya entró al sistema, no se elimina' in nota and 'a su cargo' not in nota,
+            ok(menus[0] == ['editar'] and menus[1] == ['editar', 'invitar', 'restablecer', 'estado'] and 'o que ya entró al sistema, no se elimina' in nota and 'a su cargo' not in nota,
                'en Usuarios, la cuenta propia sólo se edita; otra, ya con uso, ofrece «Restablecer contraseña» y no «Eliminar», y la nota dice que una que ya entró no se elimina: %s' % menus)
             NUEVA = {'nombre': 'Prueba Alta Conexión', 'correo': 'alta.conexion.prueba.%s@ejemplo.local' % CORRIDA}
             alta_usuario(pg, NUEVA['nombre'], NUEVA['correo'])
@@ -1328,11 +1328,12 @@ def main():
             pg.click('#btn-clave-temporal-listo'); pg.wait_for_timeout(800)
             NUEVA['id'] = srv['id']
             ok(copiada == v['valor'] and boton.strip() == 'Copiada' and not pg.evaluate("() => document.getElementById('dlg-clave-temporal').open")
-               and pg.evaluate(MENU_DE, NUEVA['id']) == ['editar', 'restablecer', 'estado', 'eliminar'],
+               and pg.evaluate(MENU_DE, NUEVA['id']) == ['editar', 'invitar', 'restablecer', 'estado', 'eliminar'],
                '«Copiar» la copia y lo dice; «Listo» cierra, y la cuenta nueva, sin uso, se puede eliminar: %s' % boton)
 
-            # La invitación por correo (D368), que sale apagada. Encendida con el servidor de hoy, que no la conoce, el alta enseña la
+            # La invitación por correo (D368), primero apagada. Encendida con el servidor de hoy, que no la conoce, el alta enseña la
             # temporal de siempre y «Enviar invitación» dice que no está disponible; después, con las respuestas del contrato del SIA
+            pg.evaluate("() => { SRP.CONFIG.AUTENTICACION.CORREO_CUENTAS = false; SRP.app.mostrarVista('usuarios'); }"); pg.wait_for_timeout(1500)
             pg.click('#btn-usr-agregar'); pg.wait_for_selector('#dlg-usuario[open]')
             apagada = [pg.is_hidden('#caja-usr-invitar'), 'invitar' not in pg.evaluate(MENU_DE, NUEVA['id'])]
             pg.click('#btn-usr-cerrar'); pg.evaluate("() => { SRP.CONFIG.AUTENTICACION.CORREO_CUENTAS = true; SRP.app.mostrarVista('usuarios'); }"); pg.wait_for_timeout(1500)
@@ -1350,7 +1351,7 @@ def main():
                 return pregunta, pg.evaluate(AVISO)
             pregunta, falta = invitar()
             ok(apagada == [True, True] and mandado[0] == ['/cuentas', True] and hoy['titulo'] == 'Cuenta creada' and len(hoy['valor']) >= 10 and INVITADA['correo'] in pregunta and 'Esta función todavía no está disponible' in falta,
-               'la invitación sale apagada; encendida con el servidor de hoy, el alta da la temporal de siempre y «Enviar invitación» dice que no está disponible: %s · %s' % (apagada, falta))
+               'apagada no se ofrece la invitación; encendida con el servidor de hoy, el alta da la temporal de siempre y «Enviar invitación» dice que no está disponible: %s · %s' % (apagada, falta))
             ENCOLADA = {'invitacion': {'encolada': True, 'vence': '72 horas'}}
             dichos = [invitar(200, ENCOLADA)[1], invitar(409, {'codigo': 'CORREO_BLOQUEADO', 'mensaje': 'Ese correo no recibe mensajes.'})[1],
                       invitar(409, {'codigo': 'CUENTA_INACTIVA', 'mensaje': 'La cuenta está desactivada.'})[1]]
@@ -1360,8 +1361,8 @@ def main():
                 r.fulfill(status=200, content_type='application/json', body=json.dumps(real))
             ctx.route('**/srp/api/cuentas', sin_invitada); dichos.append(invitar(404, {'codigo': 'NO_EXISTE', 'mensaje': 'Esa cuenta no existe.'})[1]); pg.wait_for_timeout(800)
             ya_no = pg.evaluate(MENU_DE, INVITADA['id']); ctx.unroute('**/srp/api/cuentas')
-            ok('Se envió una invitación a ' + INVITADA['correo'] + '. Vence en 72 horas.' in dichos[0] and 'Ese correo no recibe mensajes. Use «Restablecer contraseña»' in dichos[1] and 'La cuenta está desactivada.' in dichos[2] and 'Esa cuenta no existe.' in dichos[3] and ya_no is None,
-               '«Enviar invitación» dice lo que respondió el servidor; si el correo no recibe, sugiere restablecer: %s' % dichos)
+            ok('Se envió una invitación a ' + INVITADA['correo'] + '. Vence en 72 horas.' in dichos[0] and 'Ese correo no recibe mensajes.' in dichos[1] and 'Restablecer' not in dichos[1] and 'La cuenta está desactivada.' in dichos[2] and 'Esa cuenta no existe.' in dichos[3] and ya_no is None,
+               '«Enviar invitación» dice lo que respondió el servidor; si el correo no recibe, muestra su mensaje sin añadidos: %s' % dichos)
             # El alta con invitación no enseña contraseña; sin marcar la casilla, la de siempre. La cuenta de la invitación la pone el servidor de verdad
             def con_invitacion(r):
                 cuerpo = json.loads(r.request.post_data); real = r.fetch().json()

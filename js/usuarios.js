@@ -505,7 +505,8 @@ SRP.usuarios = {
     const r = await SRP.servidor.pedir('POST', '/cuentas/' + encodeURIComponent(u.id) + '/invitar');
     if (r.ok && r.datos.temporal) this.mostrarTemporal(u, r.datos, false);
     else if (r.ok) this.avisarInvitacion(u, r.datos, '');
-    else if (r.codigo === 'CORREO_BLOQUEADO') SRP.util.anunciar(r.mensaje + ' Use «Restablecer contraseña» para darle una temporal.', 'aviso');
+    // El mensaje del servidor ya dice qué hacer
+    else if (r.codigo === 'CORREO_BLOQUEADO') SRP.util.anunciar(r.mensaje, 'aviso');
     else if (r.estado === 404) {
       // El servidor dice NO_EXISTE si falta la cuenta y si falta la ruta: si la cuenta sigue en su lista, es la ruta
       const sigue = (await SRP.remoto.bajarCuentas()).ok && (await SRP.ref.recargar(), !!SRP.ref.usuarioPorId[u.id]);

@@ -8591,9 +8591,9 @@ with sync_playwright() as p:
         return ctx, p
     def config108(encendido):
         def ruta(r):
-            t = r.fetch().text(); assert '  ES_FICTICIO: true,' in t and '    CORREO_CUENTAS: false\n' in t.replace('\r\n', '\n')
+            t = r.fetch().text(); assert '  ES_FICTICIO: true,' in t and '    CORREO_CUENTAS: true\n' in t.replace('\r\n', '\n')
             t = t.replace('  ES_FICTICIO: true,', '  ES_FICTICIO: false,')
-            r.fulfill(body=t.replace('CORREO_CUENTAS: false', 'CORREO_CUENTAS: true') if encendido else t, content_type='application/javascript; charset=utf-8')
+            r.fulfill(body=t if encendido else t.replace('CORREO_CUENTAS: true', 'CORREO_CUENTAS: false'), content_type='application/javascript; charset=utf-8')
         return ruta
     pedidos108, turno108 = [], {}
     def api108(r):

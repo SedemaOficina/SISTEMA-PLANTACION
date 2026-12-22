@@ -8135,3 +8135,13 @@ el navegador, no por la aplicación).
 **Pendiente fuera del código.** Marcos debe borrar con SQL con guarda las dos instituciones que se dieron de alta por error en
 producción («Bosque de Chapultepec» y «Bosque de San Juan de Aragón»; sin cuentas, desactivadas); Liber debe revisar el catálogo de
 especies de los bosques; y falta saber si `territorio` ya trae una capa de bosques.
+
+## Bloque 289 — El correo de las cuentas, encendido (22-12-2026, 1.0.13)
+
+- **Qué.** `CORREO_CUENTAS` en true (D372). Ante CORREO_BLOQUEADO al invitar se muestra sólo el mensaje del servidor. Texto de
+  «Mi cuenta» y del cambio de contraseña temporal, y los dos manuales. Se quitó el bloque repetido de `js/referencias.js`.
+- **Encontrado al encenderlo.** La casilla «Enviar invitación por correo» salía a todo el ancho: `.campo label` y `.campo input`
+  ganaban a la regla de la casilla. Nunca se había mostrado.
+- **Para la próxima rama nueva.** Las pruebas del servidor necesitan `servidor/local/datos-app.json`, que no está en git: sin él
+  `datos.test.js` se omite y caen 7 pruebas de recepción y fotografías.
+- **Entrega.** Sólo la aplicación (9 archivos cambian); paquete en `servidor/local/srp-sia-1.0.13`, sin subir.

@@ -5298,3 +5298,11 @@
   · **Qué se descartó.** Dar de alta los bosques como instituciones (se hizo dos veces en producción por error; el servidor no
     permite borrarlas y las quita Marcos con SQL). Un «sitio» sin polígono: con los polígonos en mano ya no hace falta.
   · **Plan y piezas:** `docs/PLAN-BOSQUES-URBANOS.md`.
+
+- **D372. El correo de las cuentas se enciende en la 1.0.13, sólo en la aplicación.** 22-12-2026.
+  · **Por qué.** El SIA ya tiene las rutas en producción, en modo lista (sólo reciben unas direcciones de prueba); faltaba la
+    aplicación con `CORREO_CUENTAS` en true para probar el recorrido completo.
+  · **Qué se decidió.** Se enciende la bandera; ante CORREO_BLOQUEADO se muestra el mensaje del servidor sin añadidos; los
+    textos y manuales dicen cómo recuperar la contraseña por correo y dejan la contraseña temporal como respaldo.
+  · **Qué se vigila.** Mientras el correo siga en modo lista, «¿Olvidó su contraseña?» la ve todo el mundo pero el código sólo
+    llega a las direcciones de prueba, y un alta con invitación a otra dirección no crea la cuenta: hay que desmarcar la casilla.

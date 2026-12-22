@@ -12,7 +12,7 @@ SRP.CONFIG = {
     const m = src.match(/[?&]v=([^&]+)/);
     return m ? decodeURIComponent(m[1]) : 'sin marca de versión';
   })(),
-  ETAPA: 'Bloque 288',
+  ETAPA: 'Bloque 289',
 
   // Mientras sea true: aviso visible de datos ficticios y herramientas de prueba
   // (cambiar de perfil, restablecer datos). En producción debe ser false.
@@ -77,7 +77,7 @@ SRP.CONFIG = {
     PROVEEDOR: 'simulado',
     /* EL CORREO DE LAS CUENTAS (js/correo-cuentas.js): «¿Olvidó su contraseña?», «Tengo un código» y la invitación al dar de
        alta. Apagado mientras el servidor del SIA no tenga esas rutas: nada de eso se ve. Para encenderlo, true (D368) */
-    CORREO_CUENTAS: false
+    CORREO_CUENTAS: true
   },
 
   /* EL SERVICIO DEL SRP, en el mismo sitio que la aplicación: el servidor web del SIA reenvía /api/ a su

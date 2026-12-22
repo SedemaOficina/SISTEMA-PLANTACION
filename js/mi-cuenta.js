@@ -3,9 +3,8 @@
    con qué cuenta está y qué decirle a la Administración si algo está mal. Se abre desde el menú de la cuenta, primera
    opción, para todas las cuentas.
 
-   No edita nada: los datos los cambia la Administración en Usuarios, y hoy el sistema no tiene «Cambiar contraseña»
-   por dentro; quien la olvidó pide que se la restablezcan. Cuando se encienda el correo de las cuentas, el texto de la
-   contraseña debe mencionar «¿Olvidó su contraseña?» de la entrada. */
+   No edita nada: los datos los cambia la Administración en Usuarios, y el sistema no tiene «Cambiar contraseña»
+   por dentro; quien la olvidó usa «¿Olvidó su contraseña?» de la entrada (js/correo-cuentas.js). */
 window.SRP = window.SRP || {};
 
 SRP.miCuenta = {
