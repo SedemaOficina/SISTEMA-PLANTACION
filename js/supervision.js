@@ -70,6 +70,7 @@ SRP.supervision = {
       SRP.util.anunciarSilencioso('Filtro quitado.');
     });
     this.el('sup-cuerpo').addEventListener('click', (e) => this.alTocar(e));
+    this.el('sup-cuerpo').addEventListener('keydown', (e) => this.alTeclear(e));
     // «toggle» no burbujea: se escucha en la captura
     this.el('sup-cuerpo').addEventListener('toggle', (e) => this.alPlegar(e), true);
     this.el('btn-sup-fotos').addEventListener('click', () => SRP.app.mostrarVista('galeria'));
@@ -92,13 +93,13 @@ SRP.supervision = {
     // Quien entra con otra cuenta empieza en la semana en curso y sin filtros: no hereda el año
     // ni la alcaldía que dejó la cuenta anterior en este mismo dispositivo
     if (this.usuarioId !== u.id) {
-      this.usuarioId = u.id; this.periodo = null; this.abiertas = null; this.filtros = { alcaldia: '', programa: '', cabo: '', compartida: '', organizacion: '' };
+      this.usuarioId = u.id; this.periodo = null; this.pestana = null; this.donde = null; this.todo = false; this.el('sup-acciones').open = false; this.filtros = { alcaldia: '', programa: '', cabo: '', compartida: '', organizacion: '' };
       /* Tampoco ve, mientras se lee lo suyo, las cifras ni las listas de la cuenta anterior: otra
          institución no debe leer ni por un instante los nombres de quien no le corresponde */
       this.datos = null; this.modelo = null;
       ['sup-alcaldia', 'sup-programa', 'sup-cabo', 'sup-compartida', 'sup-organizacion'].forEach(id => { const lista = this.el(id); if (lista) lista.innerHTML = ''; });
-      // Las descargas y los mapas salen del cuerpo antes de vaciarlo, como al repintar
-      this.el('sup-cuerpo').after(this.el('sup-acciones')); this.quitarMapas();
+      // Los mapas se retiran antes de vaciar el cuerpo, como al repintar
+      this.quitarMapas();
       this.el('sup-cuerpo').innerHTML = '';
       this.el('btn-sup-pdf').disabled = true; this.el('btn-sup-csv').disabled = true;
     }
@@ -162,19 +163,14 @@ SRP.supervision = {
       f.programa ? ['programa', 'Programa: ' + SRP.ref.nombreCatalogo(f.programa)] : null, f.alcaldia ? ['alcaldia', 'Alcaldía: ' + f.alcaldia] : null,
       f.organizacion ? ['institucion', 'Institución: ' + SRP.ref.nombreOrganizacion(f.organizacion)] : null].filter(Boolean));
     this.modelo = I.calcular(this.datos, p, f);
-    // Las descargas salen del cuerpo antes de repintarlo y vuelven a su lugar, bajo las cifras
-    const cuerpo = this.el('sup-cuerpo'), acciones = this.el('sup-acciones');
-    cuerpo.after(acciones);
-    // Los mapas se retiran antes de repintar: una sección plegada no vuelve a dibujar el suyo
+    const cuerpo = this.el('sup-cuerpo');
+    // Los mapas se retiran antes de repintar: una pestaña oculta no vuelve a dibujar el suyo
     this.quitarMapas();
     cuerpo.innerHTML = this.html(this.modelo);
-    const ancla = this.el('sup-ancla-acciones');
-    if (ancla) ancla.replaceWith(acciones);
     // Sin jornadas cerradas no hay informe que dar; sin árboles, no hay tabla
     this.el('btn-sup-pdf').disabled = !this.modelo.cifras.jornadas;
     this.el('btn-sup-csv').disabled = !this.modelo.cifras.arboles;
-    if (this.abierta('alcaldias')) this.pintarMapa();
-    if (this.abierta('prioridad')) this.pintarMapaPrioridad();
+    this.mostrar();
   },
 
   /* ---------- El cuerpo ---------- */
@@ -184,10 +180,11 @@ SRP.supervision = {
     const num = n => n == null ? '—' : Number(n).toLocaleString('es-MX');
     const cifra = (valor, texto, sub) => '<div class="sup-cifra"><b>' + valor + '</b><span>' + texto + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
     const apartado = (id, titulo, cuerpo) => '<section class="bloque sup-apartado" aria-labelledby="' + id + '"><h2 id="' + id + '" class="titulo-bloque">' + titulo + '</h2>' + cuerpo + '</section>';
-    /* Cada desglose va plegado y dice su dato principal en el renglón: se abre el que interesa.
-       `clave` recuerda cuáles quedaron abiertos al cambiar de periodo o de filtro */
-    const seccion = (clave, id, titulo, resumen, cuerpo) => '<details class="bloque sup-apartado sup-seccion" data-seccion="' + clave + '"' + (this.abierta(clave) ? ' open' : '') + '>' +
-      '<summary><h2 id="' + id + '" class="titulo-bloque">' + titulo + '</h2><span class="sup-resumen">' + resumen + '</span></summary><div class="sup-seccion-cuerpo">' + cuerpo + '</div></details>';
+    /* Cada desglose dice su dato principal bajo el título. Van repartidos en pestañas: se ve una a la vez */
+    const seccion = (clave, id, titulo, resumen, cuerpo) => '<section class="bloque sup-apartado sup-seccion" data-seccion="' + clave + '" aria-labelledby="' + id + '">' +
+      '<h2 id="' + id + '" class="titulo-bloque">' + titulo + '</h2><p class="sup-resumen">' + resumen + '</p><div class="sup-seccion-cuerpo">' + cuerpo + '</div></section>';
+    // Lo de cada pestaña, en el orden en que se ven
+    const de = { quien: '', donde: {}, que: '', calidad: '' };
     const barra = (n, max) => '<svg class="sup-esp-barra" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="' + Math.max(1, n * 100 / Math.max(1, max)).toFixed(1) + '" height="6"></rect></svg>';
     const conBarra = (texto, n, lista) => ({ html: esc(texto) + barra(n, Math.max(1, ...lista.map(x => x.arboles))) });
     const primero = lista => lista.length ? esc(lista[0].organizacion || lista[0].colonia || lista[0].clave) + ' ' + lista[0].pct + ' %' : '';
@@ -210,21 +207,20 @@ SRP.supervision = {
         cifra(num(c.cabosActivos) + ' de ' + num(c.cabosAsignados), 'cabos trabajaron', c.promedio == null ? '' : String(c.promedio) + ' árboles por jornada') +
         cifra(num(c.enCurso), c.enCurso === 1 ? 'jornada en curso' : 'jornadas en curso', c.enCurso ? 'no se cuentan hasta cerrarse' : '')) +
       '</div>';
-    h += this.htmlQuienPlanto(m);
     h += this.htmlAtender(m);
-    // Aquí se colocan las descargas: a la mano, sin recorrer los desgloses
-    h += '<div id="sup-ancla-acciones"></div>';
+    de.quien = this.htmlQuienPlanto(m);
     // La unidad va en el título: son árboles plantados
     h += apartado('sup-t-avance', 'Árboles plantados ' + { dia: 'por día', semana: 'por semana', mes: 'por mes', anio: 'por año' }[m.serie.unidad], this.htmlSerie(m.serie));
     if (!cabo && !m.filtros.cabo) {
-      const pendientes = x => [x.abiertasViejas ? x.abiertasViejas + ' abierta' + (x.abiertasViejas === 1 ? '' : 's') + ' de antes' : '', x.sinRevisar ? x.sinRevisar + ' sin revisar' : '',
-        x.eliminados ? x.eliminados + ' eliminado' + (x.eliminados === 1 ? '' : 's') : '', x.editados ? x.editados + ' editado' + (x.editados === 1 ? '' : 's') : ''].filter(Boolean).join(' · ');
+      // Pendiente es lo que alguien tiene que hacer; eliminados y ediciones son constancia y van en «Calidad del dato»
+      const pendientes = x => [x.abiertasViejas ? x.abiertasViejas + ' abierta' + (x.abiertasViejas === 1 ? '' : 's') + ' de antes' : '', x.sinRevisar ? x.sinRevisar + ' sin revisar' : ''].filter(Boolean).join(' · ');
       const enlace = x => ({ html: '<button type="button" class="enlace-fila" data-cabo="' + esc(x.cabo_id) + '">' + esc(x.nombre) + '</button>' });
       const marca = x => { const t = pendientes(x); return t ? { html: '<span class="sup-pendiente">' + esc(t) + '</span>' } : 'Nada pendiente'; };
       // Quien no tuvo jornadas en el periodo va aparte, en un renglón que se abre: así la lista dice quién trabajó
-      const activos = m.porCabo.filter(x => x.jornadas || x.arboles), sin = m.porCabo.filter(x => !x.jornadas && !x.arboles);
+      // Primero quien registró más recientemente
+      const activos = m.porCabo.filter(x => x.jornadas || x.arboles).sort((a, b) => String(b.ultima || '').localeCompare(String(a.ultima || '')) || b.arboles - a.arboles), sin = m.porCabo.filter(x => !x.jornadas && !x.arboles);
       const conPend = m.porCabo.filter(x => pendientes(x)).length;
-      h += seccion('cabos', 'sup-t-cabos', 'Por quién registró', num(activos.length) + ' con jornadas en el periodo' + (conPend ? ' · ' + num(conPend) + ' con pendientes' : ''),
+      de.quien += seccion('cabos', 'sup-t-cabos', 'Por quién registró', num(activos.length) + ' con jornadas en el periodo' + (conPend ? ' · ' + num(conPend) + ' con pendientes' : ''),
         (activos.length ? this.tabla(['Quién registró', 'Árboles', 'De lo previsto', 'Jornadas', 'Última', 'Pendientes'],
           activos.map(x => [enlace(x), num(x.arboles), x.avance == null ? '—' : x.avance + ' %', num(x.jornadas), x.ultima ? SRP.util.formatearFecha(x.ultima) : 'Sin jornadas', marca(x)]), [1, 2, 3], 'cabos', 'sup-tabla-cabos')
           : '<p class="nota">Nadie cerró jornadas en este periodo.</p>') +
@@ -232,7 +228,7 @@ SRP.supervision = {
           this.tabla(['Quién registró', 'Pendientes'], sin.map(x => [enlace(x), marca(x)]), [], null, 'sup-tabla-cabos') + '</details>' : ''));
     }
     const alcs = this.conPct(m.porAlcaldia, c.arboles), cols = this.conPct(m.porColonia, c.arboles);
-    h += seccion('alcaldias', 'sup-t-alcaldias', m.filtros.alcaldia ? 'Colonias de ' + esc(m.filtros.alcaldia) : 'Por alcaldía',
+    de.donde.alcaldias = seccion('alcaldias', 'sup-t-alcaldias', m.filtros.alcaldia ? 'Colonias de ' + esc(m.filtros.alcaldia) : 'Por alcaldía',
       m.filtros.alcaldia ? plural(c.colonias, 'colonia', 'colonias') + (cols.length ? ' · ' + primero(cols) : '')
         : (c.alcaldias === 1 && alcs.length ? esc(alcs[0].clave) : plural(c.alcaldias, 'alcaldía', 'alcaldías')) + ' · ' + plural(c.colonias, 'colonia', 'colonias') + (c.alcaldias > 1 ? ' · ' + primero(alcs) : ''),
       '<div class="sup-dos"><div><div id="sup-mapa" class="sup-mapa" role="group" aria-label="Mapa de la Ciudad de México con las alcaldías según los árboles plantados. Las mismas cifras están en la tabla de al lado"></div>' +
@@ -247,7 +243,7 @@ SRP.supervision = {
        Sólo aparece si hay alguno en el periodo; los bosques sin árboles salen en cero */
     if (c.arbolesEnBosques) {
       const bq = this.conPct(m.porBosque, c.arboles);
-      h += seccion('bosques', 'sup-t-bosques', 'Por bosque', plural(c.bosques, 'bosque', 'bosques') + ' · ' + plural(c.arbolesEnBosques, 'árbol', 'árboles'),
+      de.donde.bosques = seccion('bosques', 'sup-t-bosques', 'Por bosque', plural(c.bosques, 'bosque', 'bosques') + ' · ' + plural(c.arbolesEnBosques, 'árbol', 'árboles'),
         this.tabla(['Bosque', 'Árboles', '% del total', 'Jornadas'], bq.map(x => [conBarra(x.clave, x.arboles, bq), num(x.arboles), SRP.indicadores.textoPct1(x.arboles, c.arboles), num(x.jornadas)]), [1, 2, 3], 'bosques') +
         '<p class="nota">Cada árbol cuenta en el bosque donde quedó plantado, no por la cuenta que lo registró. Un árbol dentro de un bosque no se cuenta en «Por calle».</p>');
     }
@@ -266,7 +262,7 @@ SRP.supervision = {
       const filas = k.porRed.map(x => [K.TITULO[x.red], K.quienes(x.atiende), num(x.calles), num(x.arboles), P1(x.arboles, c.arboles)])
         .concat(k.lejos ? [['Sin calle cercana', '—', '—', num(k.lejos), P1(k.lejos, c.arboles)]] : [], k.bosque ? [['Dentro de un bosque urbano', '—', '—', num(k.bosque), P1(k.bosque, c.arboles)]] : [],
           k.porAsignar ? [['Calle por asignar', '—', '—', num(k.porAsignar), P1(k.porAsignar, c.arboles)]] : []);
-      h += seccion('calles', 'sup-t-calles', 'Por calle', k.porRed.map(x => plural(x.arboles, 'árbol', 'árboles') + ' en ' + K.TITULO[x.red].toLowerCase()).join(' · ') || (k.lejos ? plural(k.lejos, 'árbol', 'árboles') + ' sin calle cercana' : plural(k.bosque, 'árbol', 'árboles') + ' dentro de un bosque'),
+      de.donde.calles = seccion('calles', 'sup-t-calles', 'Por calle', k.porRed.map(x => plural(x.arboles, 'árbol', 'árboles') + ' en ' + K.TITULO[x.red].toLowerCase()).join(' · ') || (k.lejos ? plural(k.lejos, 'árbol', 'árboles') + ' sin calle cercana' : plural(k.bosque, 'árbol', 'árboles') + ' dentro de un bosque'),
         this.tabla(['Red vial', 'Quién la atiende', 'Calles', 'Árboles', '% del total'], filas, [2, 3, 4]) + k.porRed.map(lista).join('') + '<p class="nota">' + esc(K.nota(k.versiones)) + '</p>');
     }
     /* Por prioridad de la colonia: cuántos árboles quedaron en colonias de cada nivel del modelo de priorización,
@@ -276,7 +272,7 @@ SRP.supervision = {
       const filas = p.niveles.map(x => [x.texto, num(x.n), (P(x.n, p.total) || 0) + ' %']).concat(p.sin ? [['Sin dato en la capa', num(p.sin), (P(p.sin, p.total) || 0) + ' %']] : []);
       // Cada nivel por separado, sólo los que tienen árboles: «2 en muy alta · 1 en muy baja»
       const porNivel = p.niveles.filter(x => x.n).map(x => num(x.n) + ' en ' + x.texto.toLowerCase()).concat(p.sin ? [num(p.sin) + ' sin dato'] : []);
-      h += seccion('prioridad', 'sup-t-prioridad', 'Por prioridad de la colonia', p.total ? porNivel.join(' · ') : 'Sin árboles en el periodo',
+      de.donde.prioridad = seccion('prioridad', 'sup-t-prioridad', 'Por prioridad de la colonia', p.total ? porNivel.join(' · ') : 'Sin árboles en el periodo',
         '<p class="sup-prioridad-lema">' + (p.total ? '<b>' + num(p.total) + (p.total === 1 ? ' árbol' : ' árboles') + '</b> en ' + (nCol === 1 ? '1 colonia' : num(nCol) + ' colonias') + ': ' + SRP.util.enumerar(porNivel.map((t, i) => i === 0 ? t.replace(' en ', ' en prioridad ') : t)) + '.' : 'Sin árboles en el periodo.') + '</p>' +
         '<div class="sup-dos"><div><div id="sup-mapa-prioridad" class="sup-mapa" role="group" aria-label="Mapa de las colonias con árboles, con el color de su prioridad de reforestación. Las cifras por nivel están en la tabla de al lado"></div>' +
         '<p class="nota pri-leyenda">' + SRP.prioritarias.htmlLeyenda() + '</p>' +
@@ -284,30 +280,28 @@ SRP.supervision = {
         this.tabla(['Prioridad', 'Árboles', '% del total'], filas, [1, 2]) +
         '<p class="nota">Según el modelo de priorización de colonias (capa ' + esc(SRP.prioritarias.version()) + '). Cada árbol cuenta en la prioridad de la colonia donde quedó plantado; los límites de la capa son aproximados.</p></div></div>');
     }
-    // En computadora, en dos columnas
-    h += '<div class="sup-columnas">';
     /* Por especie: tabla y gráfica juntas. La barra compara con la especie más plantada (sin
        carril de fondo, para que no se lea como «lleno»); la cantidad y el % del total van al lado. */
     const esps = this.conPct(m.porEspecie, c.arboles);
-    h += seccion('especies', 'sup-t-especies', 'Por especie', plural(c.especies, 'especie', 'especies') + (c.nativasPct == null ? '' : ' · ' + c.nativasPct + ' % nativas'),
+    de.que += seccion('especies', 'sup-t-especies', 'Por especie', plural(c.especies, 'especie', 'especies') + (c.nativasPct == null ? '' : ' · ' + c.nativasPct + ' % nativas'),
       this.tabla(['Especie', 'Árboles', '% del total', 'Distribución'],
         esps.map(x => [{ html: esc(x.comun) + (x.cientifico ? '<small><i>' + esc(x.cientifico) + '</i></small>' : '') + barra(x.arboles, Math.max(1, ...esps.map(y => y.arboles))) },
           num(x.arboles), x.pct + ' %', x.distribucion || '—']), [1, 2], 'especies'));
     const progs = this.conPct(m.porPrograma, c.arboles);
-    h += seccion('programas', 'sup-t-programas', 'Por programa', progs.length === 1 ? esc(progs[0].clave) + ' · ' + plural(progs[0].arboles, 'árbol', 'árboles') : plural(progs.length, 'programa', 'programas') + (progs.length ? ' · ' + primero(progs) : ''),
+    de.que += seccion('programas', 'sup-t-programas', 'Por programa', progs.length === 1 ? esc(progs[0].clave) + ' · ' + plural(progs[0].arboles, 'árbol', 'árboles') : plural(progs.length, 'programa', 'programas') + (progs.length ? ' · ' + primero(progs) : ''),
       this.tabla(['Programa', 'Árboles', '% del total', 'Jornadas'], progs.map(x => [x.clave, num(x.arboles), x.pct + ' %', num(x.jornadas)]), [1, 2, 3]));
     /* Solicitudes: cuánto de lo plantado fue a solicitud de otra instancia y de quién. Es
        información de quien supervisa, y sólo aparece si hubo alguno en el periodo */
     if (!cabo && m.solicitudes.jornadas) {
       const pe = m.solicitudes;
-      h += seccion('solicitudes', 'sup-t-solicitudes', 'Solicitudes', plural(pe.jornadas, 'jornada', 'jornadas') + ' · ' + (P(pe.arboles, c.arboles) || 0) + ' % de los árboles',
+      de.que += seccion('solicitudes', 'sup-t-solicitudes', 'Solicitudes', plural(pe.jornadas, 'jornada', 'jornadas') + ' · ' + (P(pe.arboles, c.arboles) || 0) + ' % de los árboles',
         '<p class="sup-solicitudes-lema"><b>' + num(pe.jornadas) + ' de ' + num(c.jornadas) + '</b> ' + (c.jornadas === 1 ? 'jornada' : 'jornadas') + ' y <b>' + num(pe.arboles) + ' de ' + num(c.arboles) + '</b> árboles (' + (P(pe.arboles, c.arboles) || 0) + ' %) fueron a solicitud de otra instancia.</p>' +
         this.tabla(['Quién lo solicitó', 'Árboles', '% del total', 'Jornadas'], pe.solicitantes.map(x => [x.solicitante, num(x.arboles), (P(x.arboles, c.arboles) || 0) + ' %', num(x.jornadas)]), [1, 2, 3]));
     }
     /* Calidad del dato. Al cabo le sirve lo que depende de su captura —ubicación y fotografía—;
        eliminados y ediciones son constancia para quien supervisa */
     const q = m.calidad;
-    h += seccion('calidad', 'sup-t-calidad', cabo ? 'Mis registros' : 'Calidad del dato',
+    de.calidad = seccion('calidad', 'sup-t-calidad', cabo ? 'Mis registros' : 'Calidad del dato',
       (q.gpsPct == null ? '' : q.gpsPct + ' % con GPS · ') + (q.conFotoPct == null ? 'Sin árboles' : q.conFotoPct + ' % con fotografía') + (!cabo && m.trazabilidad.eliminados ? ' · ' + plural(m.trazabilidad.eliminados, 'eliminado', 'eliminados') : ''),
       '<dl class="sup-calidad">' +
       '<div><dt>Con fotografía</dt><dd>' + num(q.conFoto) + ' de ' + num(c.arboles) + (q.conFotoPct == null ? '' : ' (' + q.conFotoPct + ' %)') + '</dd></div>' +
@@ -317,31 +311,64 @@ SRP.supervision = {
       (cabo ? '</dl>' : '<div><dt>Eliminados en el periodo</dt><dd>' + num(m.trazabilidad.eliminados) + '</dd></div>' +
         '<div><dt>Ediciones en el periodo</dt><dd>' + num(m.trazabilidad.editados) + '</dd></div></dl>' +
         '<p class="nota">Eliminados y editados no cambian la cifra de árboles: se cuentan aparte, como constancia.</p>'));
-    h += '</div>';
+    h += this.htmlPestanas(de);
     // Las jornadas del periodo se revisan en su pestaña, con el mismo periodo y los mismos filtros
     if (c.jornadas) h += '<button type="button" class="btn btn-texto sup-ver-jornadas" data-ver-jornadas>' + (cabo ? 'Ver mis jornadas del periodo' : 'Ver las jornadas del periodo') + ' en Jornadas</button>';
     return h;
   },
 
-  /* Qué desgloses están abiertos. Con ancho se ven todos; en el teléfono, plegados, salvo «Por cabo»
-     para quien supervisa. Lo que la persona abre o cierra se respeta mientras siga en la cuenta. */
-  SECCIONES: ['cabos', 'alcaldias', 'bosques', 'calles', 'prioridad', 'especies', 'programas', 'solicitudes', 'calidad'],
-  abiertas: null,
+  /* PESTAÑAS: quién, dónde, qué y la calidad del dato. En «Dónde», además, un desglose a la vez, para que haya un solo
+     mapa a la vista. Lo elegido se respeta al cambiar de periodo o de filtro. `todo` las enseña juntas: lo usan las
+     pruebas */
+  PESTANAS: [['quien', 'Quién plantó'], ['donde', 'Dónde'], ['que', 'Qué se plantó'], ['calidad', 'Calidad del dato']],
+  DONDE: [['alcaldias', 'Alcaldía'], ['bosques', 'Bosque'], ['calles', 'Calle'], ['prioridad', 'Prioridad']],
+  pestana: null,
+  donde: null,
+  todo: false,
   // Los grupos de «Quién plantó» empiezan cerrados
   gruposAbiertos: new Set(),
+  htmlPestanas(de) {
+    const donde = this.DONDE.filter(([k]) => de.donde[k]);
+    const titulo = k => k === 'calidad' && this.esCabo() ? 'Mis registros' : this.PESTANAS.find(x => x[0] === k)[1];
+    const hay = this.PESTANAS.map(x => x[0]).filter(k => k === 'donde' ? donde.length : de[k]);
+    if (!hay.includes(this.pestana)) this.pestana = hay[0];
+    if (!donde.some(([k]) => k === this.donde)) this.donde = donde.length ? donde[0][0] : null;
+    const cuerpo = k => k !== 'donde' ? de[k]
+      : '<div class="chips sup-donde" role="group" aria-label="Desglose por lugar">' + donde.map(([d, t]) => '<button type="button" class="chip" data-donde="' + d + '" aria-pressed="' + (d === this.donde) + '">' + t + '</button>').join('') + '</div>' +
+        donde.map(([d]) => de.donde[d]).join('');
+    return '<div class="sup-pestanas" role="tablist" aria-label="Detalle del periodo">' + hay.map(k => '<button type="button" role="tab" id="sup-tab-' + k + '" data-pestana="' + k + '" aria-controls="sup-panel-' + k + '">' + titulo(k) + '</button>').join('') + '</div>' +
+      hay.map(k => '<div role="tabpanel" id="sup-panel-' + k + '" class="sup-panel" data-panel="' + k + '" aria-labelledby="sup-tab-' + k + '">' + cuerpo(k) + '</div>').join('');
+  },
+  // ¿Se ve ese desglose?
   abierta(clave) {
-    if (!this.abiertas) this.abiertas = new Set(window.matchMedia('(min-width: 701px)').matches ? this.SECCIONES : (this.esCabo() ? [] : ['cabos']));
-    return this.abiertas.has(clave);
+    if (this.todo) return true;
+    if (this.DONDE.some(([k]) => k === clave)) return this.pestana === 'donde' && this.donde === clave;
+    return true;
+  },
+  // Enseña la pestaña y el desglose elegidos, y dibuja sólo el mapa que queda a la vista
+  mostrar() {
+    const c = this.el('sup-cuerpo');
+    c.querySelectorAll('[data-pestana]').forEach(b => { const si = b.dataset.pestana === this.pestana; b.setAttribute('aria-selected', String(si)); b.tabIndex = si ? 0 : -1; });
+    c.querySelectorAll('[data-panel]').forEach(p => { p.hidden = !this.todo && p.dataset.panel !== this.pestana; });
+    c.querySelectorAll('[data-donde]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.donde === this.donde)));
+    this.DONDE.forEach(([k]) => { const s = c.querySelector('[data-seccion="' + k + '"]'); if (s) s.hidden = !this.todo && k !== this.donde; });
+    this.quitarMapas();
+    // Un mapa no se dibuja mientras está oculto: no tiene tamaño
+    if (this.abierta('alcaldias')) this.pintarMapa();
+    if (this.abierta('prioridad')) this.pintarMapaPrioridad();
+  },
+  // En las pestañas, las flechas pasan de una a otra
+  alTeclear(e) {
+    const t = e.target.closest('[data-pestana]');
+    if (!t || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const todas = [...t.parentNode.children], i = todas.indexOf(t), n = todas.length;
+    const b = todas[e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n];
+    this.pestana = b.dataset.pestana; this.mostrar(); b.focus();
   },
   alPlegar(e) {
     const d = e.target;
-    if (d.matches && d.matches('details[data-grupo]')) { if (d.open) this.gruposAbiertos.add(d.dataset.grupo); else this.gruposAbiertos.delete(d.dataset.grupo); return; }
-    if (!d.matches || !d.matches('details[data-seccion]')) return;
-    this.abierta(d.dataset.seccion);
-    if (d.open) this.abiertas.add(d.dataset.seccion); else this.abiertas.delete(d.dataset.seccion);
-    // Un mapa no se dibuja mientras su sección está plegada: no tiene tamaño
-    if (d.dataset.seccion === 'alcaldias') { if (d.open) this.pintarMapa(); else this.quitarMapas('mapa'); }
-    if (d.dataset.seccion === 'prioridad') { if (d.open) this.pintarMapaPrioridad(); else this.quitarMapas('mapaPrioridad'); }
+    if (d.matches && d.matches('details[data-grupo]')) { if (d.open) this.gruposAbiertos.add(d.dataset.grupo); else this.gruposAbiertos.delete(d.dataset.grupo); }
   },
   // Retira un mapa (o los dos) y lo suelta de la capa de colonias prioritarias
   quitarMapas(cual) {
@@ -350,7 +377,7 @@ SRP.supervision = {
       SRP.prioritarias.soltar(this[k]); this[k].remove(); this[k] = null;
     });
   },
-  abrirTodo() { this.abiertas = new Set(this.SECCIONES); this.pintar(); },
+  abrirTodo() { this.todo = true; this.pintar(); },
 
   /* QUIÉN PLANTÓ, para quien ve más de una institución: el total por grupo, cerrado de inicio, y dentro cada
      institución; tocarla deja sólo lo suyo. Lo de fuera suma al total de la Ciudad */
@@ -377,7 +404,7 @@ SRP.supervision = {
     const esc = SRP.util.escapar;
     const porId = {}; this.datos.jornadas.forEach(j => { porId[j.id] = j; });
     return '<section class="bloque sup-atender" aria-labelledby="sup-t-atender"><h2 id="sup-t-atender" class="titulo-bloque">' + SRP.ICONOS.svg('info', 'medio') + '<span>Qué atender</span></h2><ul>' +
-      m.atender.map(a => '<li><details class="desplegable"><summary>' + esc(a.texto) + '</summary><ul class="sup-jornadas">' +
+      m.atender.map(a => '<li><details class="desplegable"><summary>' + esc(a.corto) + '</summary><p class="nota">' + esc(a.texto) + '.</p><ul class="sup-jornadas">' +
         a.ids.map(id => porId[id]).filter(Boolean).map(j => '<li><button type="button" class="enlace-fila" data-jornada="' + esc(j.id) + '"><span class="sup-j-nombre">' + esc(j.nombre) + '</span>' +
           '<span class="sup-j-datos">' + esc(SRP.util.formatearFecha(j.fecha)) + (this.esCabo() ? '' : ' · ' + esc(SRP.ref.nombreUsuario(SRP.ref.quienRegistro(j)))) + '</span></button></li>').join('') +
         '</ul></details></li>').join('') + '</ul></section>';
@@ -402,27 +429,28 @@ SRP.supervision = {
     return lista.map((x, i) => Object.assign({}, x, { pct: p[i] }));
   },
 
-  /* LISTAS LARGAS. Con un año de trabajo, las jornadas del periodo son cientos y las
-     colonias de una alcaldía, decenas. Se ven las primeras 10 (las jornadas más recientes, las
-     colonias y especies con más árboles) y «Mostrar 10 más» va sumando de diez en diez sin
-     recalcular; al final, el mismo botón vuelve a dejar sólo las primeras 10. */
-  CORTE: 10,
-  corta(n) { return n > this.CORTE; },
-  extra(clave, i, n) { return this.corta(n) && i >= this.CORTE ? ' data-extra="' + clave + '" data-orden="' + i + '" hidden' : ''; },
+  /* LISTAS LARGAS. Se ven las primeras 5 (en «Por quién registró», las 3 más recientes). Hasta 30 renglones, un botón
+     las enseña completas; con más, como las colonias o las calles de un año, se suman de diez en diez sin recalcular.
+     Al final, el mismo botón vuelve a las primeras. */
+  CORTE: 5,
+  corte(clave) { return clave === 'cabos' ? 3 : this.CORTE; },
+  completa(clave, n) { return clave === 'cabos' || n <= 30; },
+  extra(clave, i, n) { const k = this.corte(clave); return n > k && i >= k ? ' data-extra="' + clave + '" data-orden="' + i + '" hidden' : ''; },
   botonMas(clave, n) {
-    if (!this.corta(n)) return '';
-    return '<button type="button" class="btn btn-texto sup-mas" data-mas="' + clave + '" data-total="' + n + '" data-vistas="' + this.CORTE + '">' + this.textoMas(n, this.CORTE) + '</button>';
+    if (n <= this.corte(clave)) return '';
+    return '<button type="button" class="btn btn-texto sup-mas" data-mas="' + clave + '" data-total="' + n + '" data-vistas="' + this.corte(clave) + '">' + this.textoMas(clave, n, this.corte(clave)) + '</button>';
   },
-  textoMas(n, vistas) {
-    const quedan = n - vistas;
-    return quedan > 0 ? 'Mostrar ' + Math.min(this.CORTE, quedan) + ' más (' + vistas + ' de ' + Number(n).toLocaleString('es-MX') + ')' : 'Mostrar sólo las primeras ' + this.CORTE;
+  textoMas(clave, n, vistas) {
+    const num = v => Number(v).toLocaleString('es-MX');
+    if (vistas >= n) return 'Ver menos';
+    return this.completa(clave, n) ? 'Ver la lista completa (' + num(n) + ')' : 'Mostrar ' + Math.min(10, n - vistas) + ' más (' + vistas + ' de ' + num(n) + ')';
   },
   alternarMas(b) {
-    const n = Number(b.dataset.total), antes = Number(b.dataset.vistas);
-    const vistas = antes >= n ? this.CORTE : Math.min(n, antes + this.CORTE);
-    this.el('sup-cuerpo').querySelectorAll('[data-extra="' + b.dataset.mas + '"]').forEach(x => { x.hidden = Number(x.dataset.orden) >= vistas; });
+    const clave = b.dataset.mas, n = Number(b.dataset.total), antes = Number(b.dataset.vistas);
+    const vistas = antes >= n ? this.corte(clave) : this.completa(clave, n) ? n : Math.min(n, antes + 10);
+    this.el('sup-cuerpo').querySelectorAll('[data-extra="' + clave + '"]').forEach(x => { x.hidden = Number(x.dataset.orden) >= vistas; });
     b.dataset.vistas = String(vistas);
-    b.textContent = this.textoMas(n, vistas);
+    b.textContent = this.textoMas(clave, n, vistas);
   },
 
   /* La gráfica de barras: dibujo SVG con sus colores en la hoja (.sup-barra) y, para el lector de
@@ -488,6 +516,10 @@ SRP.supervision = {
   },
 
   alTocar(e) {
+    const tab = e.target.closest('button[data-pestana]');
+    if (tab) { this.pestana = tab.dataset.pestana; this.mostrar(); return; }
+    const lugar = e.target.closest('button[data-donde]');
+    if (lugar) { this.donde = lugar.dataset.donde; this.mostrar(); return; }
     const mas = e.target.closest('button[data-mas]');
     if (mas) { this.alternarMas(mas); return; }
     if (e.target.closest('button[data-ver-jornadas]')) { this.verJornadas(); return; }

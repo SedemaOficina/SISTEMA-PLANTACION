@@ -220,7 +220,18 @@
 
   <!-- SUPERVISIÓN / MI AVANCE: lo plantado en un periodo, con sus indicadores (js/indicadores.js) -->
   <section id="vista-supervision" class="vista vista-ancha vista-supervision" hidden aria-labelledby="titulo-supervision">
-    <h1 id="titulo-supervision">Supervisión</h1>
+    <div class="sup-cabecera">
+      <h1 id="titulo-supervision">Supervisión</h1>
+      <!-- Informes por periodo: lo que se ve, en PDF con membrete y en CSV para Excel -->
+      <details id="sup-acciones" class="sup-acciones">
+        <summary class="btn btn-secundario"><span>Descargar</span></summary>
+        <div class="sup-acciones-lista">
+          <button type="button" id="btn-sup-pdf" class="btn btn-primario"><span>Informe en PDF</span></button>
+          <button type="button" id="btn-sup-csv" class="btn btn-secundario"><span>Tabla en CSV</span></button>
+          <button type="button" id="btn-sup-fotos" class="btn btn-secundario"><span>Fotografías</span></button>
+        </div>
+      </details>
+    </div>
     <!-- Con datos reales, mientras lo enviado no llega del servidor, en lugar de lo demás (js/remoto.js) -->
     <div id="supervision-remoto" class="vacio vacio-remoto" role="status" hidden><span class="vacio-icono"></span><p class="vacio-titulo"></p><p class="vacio-texto"></p></div>
     <p id="sup-nota" class="nota"></p>
@@ -262,12 +273,6 @@
       </div>
     </section>
     <div id="sup-cuerpo" class="sup-cuerpo" aria-live="polite"></div>
-    <!-- Informes por periodo: lo que se ve, en PDF con membrete y en CSV para Excel -->
-    <div id="sup-acciones" class="sup-acciones">
-      <button type="button" id="btn-sup-pdf" class="btn btn-primario"><span>Informe en PDF</span></button>
-      <button type="button" id="btn-sup-csv" class="btn btn-secundario"><span>Tabla en CSV</span></button>
-      <button type="button" id="btn-sup-fotos" class="btn btn-secundario"><span>Fotografías</span></button>
-    </div>
   </section>
 
   <!-- REGISTRAR -->

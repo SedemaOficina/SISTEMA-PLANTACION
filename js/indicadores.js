@@ -263,15 +263,16 @@ SRP.indicadores = {
     const sinRevisar = cerradas.filter(j => pendientes(j) > 0 && leToca(j));
     const porAbrir = abiertasViejas.filter(leToca);
     /* Árboles dentro de un bosque urbano que registró una cuenta que no es de ese bosque (una empresa, una alcaldía u otra
-       área): se guardan y cuentan en el bosque, pero alguien de la Secretaría debe saberlo (D371) */
+       área): se guardan y cuentan en el bosque, pero alguien de la Secretaría debe saberlo (D371). Las jornadas de una carga
+       masiva no entran: las subió la Administración, ya sabiendo dónde caen, y no llevan área */
     const bosqueDelArea = j => { const a = SRP.ref.catalogoPorId[(j.dato || j).area_id]; return a ? a.bosque_id || null : null; };
-    const deOtroBosque = cerradas.filter(j => leToca(j) && j.registros.some(r => r.estatus !== 'eliminado' && r.bosque_id && r.bosque_id !== bosqueDelArea(j)));
+    const deOtroBosque = cerradas.filter(j => leToca(j) && !SRP.ref.institucionDeCarga(j.id) && j.registros.some(r => r.estatus !== 'eliminado' && r.bosque_id && r.bosque_id !== bosqueDelArea(j)));
     const atender = [
-      { tipo: 'bosque', n: deOtroBosque.length, ids: deOtroBosque.map(j => j.id),
+      { tipo: 'bosque', n: deOtroBosque.length, ids: deOtroBosque.map(j => j.id), corto: deOtroBosque.length + ' en bosque, de otra cuenta',
         texto: deOtroBosque.length === 1 ? '1 jornada tiene árboles dentro de un bosque urbano, registrados por una cuenta que no es de ese bosque' : deOtroBosque.length + ' jornadas tienen árboles dentro de un bosque urbano, registrados por cuentas que no son de ese bosque' },
-      { tipo: 'abiertas', n: porAbrir.length, ids: porAbrir.map(j => j.id),
+      { tipo: 'abiertas', n: porAbrir.length, ids: porAbrir.map(j => j.id), corto: porAbrir.length + ' sin cerrar',
         texto: porAbrir.length === 1 ? '1 jornada de un día anterior sigue abierta' : porAbrir.length + ' jornadas de días anteriores siguen abiertas' },
-      { tipo: 'revisar', n: sinRevisar.length, ids: sinRevisar.map(j => j.id),
+      { tipo: 'revisar', n: sinRevisar.length, ids: sinRevisar.map(j => j.id), corto: sinRevisar.length + ' sin revisar',
         texto: sinRevisar.length === 1 ? '1 jornada cerrada tiene puntos sin revisar' : sinRevisar.length + ' jornadas cerradas tienen puntos sin revisar' }
     ].filter(a => a.n > 0);
 

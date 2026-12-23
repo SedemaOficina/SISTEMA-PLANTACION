@@ -68,6 +68,13 @@ def abrir_sup(pg):
     esperar(pg, "!!SRP.supervision.modelo", 8000)
     pg.evaluate("SRP.supervision.abrirTodo()"); pg.wait_for_timeout(400)
 
+def descargar(pg, boton):
+    # Las descargas de Supervisión van dentro de «Descargar»: se abre antes de tocar
+    pg.evaluate("document.getElementById('sup-acciones').open = true"); pg.click(boton)
+
+def descarga_visible(pg, boton):
+    pg.evaluate("document.getElementById('sup-acciones').open = true"); return pg.is_visible(boton)
+
 def anio_con_datos(pg, espera=1500):
     """Supervisión en «Año». A principios de enero el año en curso todavía no tiene jornadas cerradas y se
     ve vacío: entonces se pasa al anterior, para probar con datos cualquier día."""
@@ -1496,8 +1503,8 @@ with sync_playwright() as p:
     # Fotografías vive dentro de Supervisión
     pg.click('.pestana[data-vista=supervision]'); pg.wait_for_timeout(700)
     abrir_sup(pg)
-    ok(pg.is_visible('#btn-sup-fotos'),'el coordinador ve las Fotografías, dentro de Supervisión')
-    pg.click('#btn-sup-fotos'); pg.wait_for_timeout(600)
+    ok(descarga_visible(pg, '#btn-sup-fotos'),'el coordinador ve las Fotografías, dentro de Supervisión')
+    descargar(pg, '#btn-sup-fotos'); pg.wait_for_timeout(600)
     ok(pg.get_attribute('.pestana[data-vista=supervision]','aria-current')=='page','y Supervisión queda marcada mientras las ve')
     ok(pg.is_visible('#vista-galeria') and pg.locator('#galeria-rejilla .galeria-foto').count()>=1,'la galería muestra las fotografías de su cuadrilla: %d' % pg.locator('#galeria-rejilla .galeria-foto').count())
     ok(pg.inner_text('#galeria-cuenta').startswith('1 fotograf') or pg.inner_text('#galeria-cuenta')[0].isdigit(),'con la cuenta y el peso: '+pg.inner_text('#galeria-cuenta'))
@@ -2842,7 +2849,7 @@ with sync_playwright() as p:
     abrir_sup(pg19)
     s19=pg19.evaluate("""() => ({ titulo: document.getElementById('titulo-supervision').textContent, semana: document.querySelector('#sup-tipos [aria-pressed=true]').dataset.tipo,
       etiqueta: document.getElementById('sup-etiqueta').textContent, cifras: [...document.querySelectorAll('.sup-cifra')].map(c => c.querySelector('b').textContent + ' ' + c.querySelector('span').textContent),
-      siguiente: document.getElementById('sup-siguiente').disabled, atender: document.querySelector('.sup-atender') ? document.querySelector('.sup-atender').innerText : '',
+      siguiente: document.getElementById('sup-siguiente').disabled, atender: document.querySelector('.sup-atender') ? document.querySelector('.sup-atender').textContent : '',
       cabo: !document.getElementById('caja-sup-cabo').hidden, fotos: !document.getElementById('btn-sup-fotos').hidden, porCabo: !!document.querySelector('.sup-tabla-cabos') })""")
     ok(s19['titulo']=='Mi avance' and s19['semana']=='semana' and s19['etiqueta'].startswith('Semana del ') and s19['siguiente'],
        'Mi avance abre en la semana en curso, sin poder avanzar al futuro: %s' % {k: s19[k] for k in ('titulo','etiqueta','siguiente')})
@@ -2890,7 +2897,7 @@ with sync_playwright() as p:
     # La coordinación entra a Supervisión, primera en su barra, con su cuadrilla
     entrar19('u-coord-1')
     nav19=pg19.evaluate("[...document.querySelectorAll('#navegacion .pestana')].filter(b => !b.hidden).map(b => b.textContent.trim())")
-    ok(nav19==['Nuevo registro','Jornadas','Registros','Supervisión'] and pg19.evaluate("SRP.app.vista")=='supervision' and pg19.is_visible('#btn-sup-fotos'),
+    ok(nav19==['Nuevo registro','Jornadas','Registros','Supervisión'] and pg19.evaluate("SRP.app.vista")=='supervision' and descarga_visible(pg19, '#btn-sup-fotos'),
        'la coordinación entra a Supervisión, que va al final de su barra, después de Registros; Fotografías va dentro: %s' % nav19)
     c19=pg19.evaluate("[...document.querySelectorAll('.sup-tabla-cabos tbody tr')].map(t => t.innerText.replace(/\\s+/g, ' '))")
     ok(any('Fulana' in x for x in c19),'la tabla por cabo trae a su cabo: %s' % c19[:2])
@@ -2898,7 +2905,7 @@ with sync_playwright() as p:
     ok(pg19.is_visible('#vista-jornadas') and pg19.evaluate("document.getElementById('jornada-cabo').value")=='u-cabo-1','tocar un cabo lleva a sus jornadas')
     pg19.click('.pestana[data-vista=supervision]'); pg19.wait_for_timeout(700)
     abrir_sup(pg19)
-    pg19.click('#btn-sup-fotos'); pg19.wait_for_timeout(600)
+    descargar(pg19, '#btn-sup-fotos'); pg19.wait_for_timeout(600)
     pg19.click('#btn-galeria-volver'); pg19.wait_for_timeout(600)
     ok(pg19.is_visible('#vista-supervision'),'de Fotografías se vuelve a Supervisión')
     # Administración: Catálogos y Usuarios, en el menú de la cuenta
@@ -2942,7 +2949,7 @@ with sync_playwright() as p:
     abrir_sup(pg20)
     ok(pg20.is_visible('#vista-supervision') and 'Mi avance' in pg20.inner_text('.pestana[data-vista=supervision]'),'los informes por periodo se generan en la pestaña Mi avance')
     def pdf20():
-        with pg20.expect_download() as d: pg20.click('#btn-sup-pdf')
+        with pg20.expect_download() as d: descargar(pg20, '#btn-sup-pdf')
         ruta=sal('informe_prueba.pdf'); d.value.save_as(ruta)
         t=' '.join((p.extract_text() or '') for p in _Pdf(ruta).pages)
         return d.value.suggested_filename, ' '.join(t.split()), os.path.getsize(ruta)
@@ -2959,7 +2966,7 @@ with sync_playwright() as p:
     ok(n2=='Informe_mensual_'+HOY[:7]+'_Cuauhtemoc.pdf' and 'ALCALDÍA CUAUHTÉMOC' in t2 and 'POR COLONIA' in t2 and 'POR QUIÉN REGISTRÓ' in t2 and 'Fulana' in t2
        and 'Coordinación: Perengano' in t2 and 'Documento de prueba' in t2,
        'la coordinación descarga el informe mensual de una alcaldía, con sus colonias y la tabla por cabo: %s' % n2)
-    with pg20.expect_download() as dc: pg20.click('#btn-sup-csv')
+    with pg20.expect_download() as dc: descargar(pg20, '#btn-sup-csv')
     dc.value.save_as(sal('arboles_prueba.csv'))
     csv20=open(sal('arboles_prueba.csv'), encoding='utf-8', newline='').read()
     lineas=csv20.lstrip('﻿').strip().split('\r\n')
@@ -3033,22 +3040,22 @@ with sync_playwright() as p:
     abrir_sup(pg21)
     pg21.click('#sup-tipos .chip[data-tipo=anio]'); pg21.wait_for_timeout(300); pg21.click('#sup-anterior'); pg21.wait_for_timeout(900)
     ok(pg21.inner_text('#sup-etiqueta')=='Año '+ANT21 and pg21.locator('.sup-tabla-cabos tbody tr').count()==26,'la administración ve el año anterior completo: sus 20 cabos activos —también los que no trabajaron ese año, como el de la empresa, que empezó en 2026: así se ve quién falta— y las 6 coordinaciones que registraron')
-    LIS21="document.querySelectorAll('details[data-seccion=cabos] > .sup-seccion-cuerpo > .sup-tabla-caja tbody tr:not([hidden])').length"
+    LIS21="document.querySelectorAll('[data-seccion=cabos] > .sup-seccion-cuerpo > .sup-tabla-caja tbody tr:not([hidden])').length"
     vis21=pg21.evaluate(LIS21)
     mas21=pg21.locator('button[data-mas=cabos]')
-    ok(vis21==10 and mas21.count()==1 and re.fullmatch(r'Mostrar 10 más \(10 de [\d,]+\)', mas21.inner_text()) is not None,'de una lista larga —quienes tuvieron jornadas en el año— se ven los 10 primeros y «%s»' % (mas21.inner_text() if mas21.count() else '—'))
-    mas21.click(); pg21.wait_for_timeout(200)
-    ok(pg21.evaluate(LIS21)==20 and re.match(r'Mostrar \d+ más \(20 de ', mas21.inner_text()) is not None,'«Mostrar más» suma diez: %s' % mas21.inner_text())
     total21=int(mas21.get_attribute('data-total'))
-    pg21.evaluate("(() => { const b = document.querySelector('button[data-mas=cabos]'); b.dataset.vistas = String(Number(b.dataset.total) - 1); b.click(); })()"); pg21.wait_for_timeout(200)
-    todas21=pg21.evaluate(LIS21)
-    ok(todas21==total21 and todas21>20 and mas21.inner_text()=='Mostrar sólo las primeras 10','al llegar al final se ven las %d y el botón ofrece «Mostrar sólo las primeras 10»' % todas21)
+    ok(vis21==3 and mas21.count()==1 and mas21.inner_text()=='Ver la lista completa (%d)' % total21,'en «Por quién registró» se ven los 3 más recientes y «%s»' % (mas21.inner_text() if mas21.count() else '—'))
+    ult21=pg21.evaluate("""(() => { const u = {}; SRP.supervision.modelo.porCabo.forEach(x => { u[x.cabo_id] = x.ultima || ''; });
+      return [...document.querySelectorAll('[data-seccion=cabos] > .sup-seccion-cuerpo > .sup-tabla-caja tbody button[data-cabo]')].map(b => u[b.dataset.cabo]); })()""")
+    ok(len(ult21)==total21 and ult21==sorted(ult21, reverse=True),'ordenados del que registró más recientemente al más antiguo')
     mas21.click(); pg21.wait_for_timeout(200)
-    ok(pg21.evaluate(LIS21)==10,'y las vuelve a ocultar')
+    ok(pg21.evaluate(LIS21)==total21 and total21>20 and mas21.inner_text()=='Ver menos','el botón enseña la lista completa, %d, y ofrece «Ver menos»' % total21)
+    mas21.click(); pg21.wait_for_timeout(200)
+    ok(pg21.evaluate(LIS21)==3,'y vuelve a dejar 3')
     pg21.click('#sup-filtros summary'); pg21.wait_for_timeout(150); pg21.select_option('#sup-alcaldia','Gustavo A. Madero'); pg21.wait_for_timeout(700)
     col21=pg21.locator('button[data-mas=colonias]')
-    ok(col21.count()==1 and pg21.evaluate("document.querySelectorAll('#sup-cuerpo .sup-tabla tbody tr[data-extra=colonias]').length")>5,'las colonias de una alcaldía también se cortan en 10: «%s»' % (col21.inner_text() if col21.count() else '—'))
-    with pg21.expect_download() as d21: pg21.click('#btn-sup-pdf')
+    ok(col21.count()==1 and pg21.evaluate("document.querySelectorAll('#sup-cuerpo .sup-tabla tbody tr[data-extra=colonias]').length")>5,'las colonias de una alcaldía también se cortan, en 5: «%s»' % (col21.inner_text() if col21.count() else '—'))
+    with pg21.expect_download() as d21: descargar(pg21, '#btn-sup-pdf')
     d21.value.save_as(sal('demo_prueba.pdf'))
     from pypdf import PdfReader as _Pdf21
     txt21=' '.join(' '.join((p.extract_text() or '') for p in _Pdf21(sal('demo_prueba.pdf')).pages).split())
@@ -3065,7 +3072,7 @@ with sync_playwright() as p:
     entrar21('u-demo-c5')
     pg21.click('.pestana[data-vista=supervision]'); pg21.wait_for_timeout(500); pg21.click('#sup-tipos .chip[data-tipo=todo]'); pg21.wait_for_timeout(700)
     abrir_sup(pg21)
-    ok(pg21.inner_text('#titulo-supervision')=='Mi avance' and int(pg21.inner_text('.sup-cifra b').replace(',',''))>500 and 'jornada de un día anterior sigue abierta' in pg21.inner_text('#sup-cuerpo'),
+    ok(pg21.inner_text('#titulo-supervision')=='Mi avance' and int(pg21.inner_text('.sup-cifra b').replace(',',''))>500 and 'jornada de un día anterior sigue abierta' in pg21.text_content('#sup-cuerpo'),
        'una cabo de demostración ve Mi avance de casi tres años y su jornada abierta de antes')
     # Quitar: lo de demostración se va; lo propio se queda, y también la jornada donde se registró un árbol propio
     pg21.evaluate("""async () => { const a = await SRP.almacen.uno('plantaciones','demo-a-000010'); await SRP.almacen._tx(['plantaciones'],'readwrite', tx => tx.objectStore('plantaciones').put(Object.assign({}, a, { id: 'propio-a1', folio: null }))); }""")
@@ -3475,15 +3482,15 @@ with sync_playwright() as p:
     pg28.evaluate("SRP.app.mostrarVista('supervision')"); pg28.wait_for_timeout(700)
     abrir_sup(pg28)
     pg28.click('#sup-tipos .chip[data-tipo=todo]'); pg28.wait_for_timeout(1200); pg28.wait_for_selector('#sup-t-avance',state='attached',timeout=30000)
-    su28=pg28.evaluate("""(() => { const q = s => document.querySelector(s); const cab = id => [...document.querySelectorAll('details[data-seccion=' + id.replace('sup-t-', '') + '] thead th')].map(t => t.textContent);
+    su28=pg28.evaluate("""(() => { const q = s => document.querySelector(s); const cab = id => [...document.querySelectorAll('[data-seccion=' + id.replace('sup-t-', '') + '] thead th')].map(t => t.textContent);
       return { cifras: q('.sup-cifras').textContent, avance: q('#sup-t-avance').textContent, alc: cab('sup-t-alcaldias'), esp: cab('sup-t-especies'), prog: cab('sup-t-programas'),
-        barras: document.querySelectorAll('details[data-seccion=especies] tbody tr:not([hidden]) .sup-esp-barra').length,
-        filas: document.querySelectorAll('details[data-seccion=especies] tbody tr:not([hidden])').length,
+        barras: document.querySelectorAll('[data-seccion=especies] tbody tr:not([hidden]) .sup-esp-barra').length,
+        filas: document.querySelectorAll('[data-seccion=especies] tbody tr:not([hidden])').length,
         mas: (q('button[data-mas=especies]') || {}).textContent || '', nesp: SRP.supervision.modelo.porEspecie.length }; })()""")
     ok('de lo previsto' in su28['cifras'] and 'previstos en las jornadas' in su28['cifras'] and 'meta' not in su28['cifras'],'la cifra de avance dice «de lo previsto», no «meta»')
     ok(su28['avance'].startswith('Árboles plantados por'),'la gráfica de avance dice su unidad: %s' % su28['avance'][:40])
     ok('% del total' in su28['alc'] and '% del total' in su28['esp'] and '% del total' in su28['prog'],'las tablas por alcaldía, especie y programa dicen el %% del total: %s' % su28['esp'])
-    ok(su28['barras']==su28['filas'] and (su28['nesp']<=10 or (su28['filas']==10 and su28['mas'].startswith('Mostrar '))),'por especie, tabla y gráfica juntas, de diez en diez: %d filas, «%s»' % (su28['filas'], su28['mas']))
+    ok(su28['barras']==su28['filas'] and (su28['nesp']<=5 or (su28['filas']==5 and su28['mas'].startswith(('Mostrar ', 'Ver la lista completa')))),'por especie, tabla y gráfica juntas, las 5 primeras: %d filas, «%s»' % (su28['filas'], su28['mas']))
     pg28.evaluate("SRP.demo.quitar()")
     ok(not err28,'sin errores en consola: %s' % err28[:2])
     ctx28.close()
@@ -4244,16 +4251,16 @@ with sync_playwright() as p:
     izp44=next(f for f in t44['filas'] if f[0]=='Alcaldía Iztapalapa')
     pg44.click('#sup-filtros summary'); pg44.wait_for_timeout(150); pg44.select_option('#sup-organizacion','o-alc-09007'); pg44.wait_for_timeout(900)
     f44=[pg44.inner_text('.sup-cifra b >> nth=0'), pg44.locator('.sup-tabla-cabos tbody tr').count(), pg44.inner_text('#sup-filtros-texto'),
-         pg44.locator('details[data-seccion=instituciones]').count(), pg44.inner_text('.sup-cifra >> nth=2')]
+         pg44.locator('[data-seccion=instituciones]').count(), pg44.inner_text('.sup-cifra >> nth=2')]
     ok(f44[0]==izp44[1] and f44[1]==4 and f44[2]=='Más filtros (1)' and f44[3]==0 and '3 de 3' in f44[4],
        'con la institución elegida quedan sólo sus árboles, sus 3 cabos (2 de demostración y el de arranque) y su coordinador, que también registra; «3 de 3 cabos» no cuenta al coordinador; y no se desglosa: %s' % f44)
-    with pg44.expect_download() as dc44: pg44.click('#btn-sup-csv')
+    with pg44.expect_download() as dc44: descargar(pg44, '#btn-sup-csv')
     csv44=open(dc44.value.path(), encoding='utf-8').read()
     ok(dc44.value.suggested_filename=='Arboles_todo_ALC_IZP.csv' and csv44.split('\r\n')[0].startswith('﻿"Folio","Fecha de plantación","Jornada","Jornada compartida","Institución que ejecuta","Quién registró"') and '"Alcaldía Iztapalapa"' in csv44 and 'SEDEMA' not in csv44,
        'la tabla para Excel dice la institución que ejecuta y se nombra por ella: %s' % dc44.value.suggested_filename)
     pg44.select_option('#sup-organizacion',''); pg44.wait_for_timeout(900)
     anio_con_datos(pg44, 900)
-    with pg44.expect_download() as dp44: pg44.click('#btn-sup-pdf')
+    with pg44.expect_download() as dp44: descargar(pg44, '#btn-sup-pdf')
     dp44.value.save_as(sal('informe_org.pdf'))
     from pypdf import PdfReader as _Pdf44
     txt44=' '.join(' '.join((p.extract_text() or '') for p in _Pdf44(sal('informe_org.pdf')).pages).split())
@@ -4265,7 +4272,7 @@ with sync_playwright() as p:
     esperar(pg44, "!!(SRP.supervision.datos && SRP.supervision.datos.usuario && SRP.supervision.datos.usuario.id === 'u-demo-z2')", 6000); pg44.wait_for_timeout(300)
     z44=pg44.evaluate("""({ orgs: [...new Set(SRP.supervision.datos.jornadas.map(j => SRP.indicadores.organizacionDe(j)))],
       cabos: SRP.supervision.datos.jornadas.every(j => SRP.permisos.personasDe(j.dato || j).includes('u-demo-z2') || j.registros.some(r => r.cabo_id === 'u-demo-z2')) ? ['u-demo-z2'] : 'ajenas',
-      titulo: document.getElementById('titulo-supervision').textContent, filtro: !document.getElementById('caja-sup-organizacion').hidden, desglose: !!document.querySelector('details[data-seccion=instituciones]') })""")
+      titulo: document.getElementById('titulo-supervision').textContent, filtro: !document.getElementById('caja-sup-organizacion').hidden, desglose: !!document.querySelector('[data-seccion=instituciones]') })""")
     ok(z44=={'orgs':['o-alc-09007'],'cabos':['u-demo-z2'],'titulo':'Mi avance','filtro':False,'desglose':False},'un cabo de la alcaldía ve sólo las jornadas en que trabajó (suyas, en relevo o compartidas) en «Mi avance», sin filtro ni desglose de instituciones: %s' % z44)
     entrar44('u-admin-1')
     q44=pg44.evaluate("async () => { await SRP.demo.quitar(); return [!!(await SRP.almacen.catalogo('demo-org-empresa')), !!(await SRP.almacen.catalogo('o-alc-09007'))]; }")
@@ -5500,8 +5507,8 @@ with sync_playwright() as p:
     abrir_sup(pg60)
     anio_con_datos(pg60, 2500)
     esperar(pg60, "document.querySelectorAll('#sup-mapa-prioridad path.pri-colonia').length > 0", 15000)
-    s60=pg60.evaluate("""() => { const m = SRP.supervision.modelo, p = m.prioridad; const sec = document.querySelector('details[data-seccion=prioridad]');
-      return { suma: p.niveles.reduce((s, x) => s + x.n, 0) + p.sin, arboles: m.cifras.arboles, altas: 'altas' in p, resumen: sec.querySelector('summary').textContent, filas: [...sec.querySelectorAll('tbody tr td:first-child')].map(td => td.textContent.trim()),
+    s60=pg60.evaluate("""() => { const m = SRP.supervision.modelo, p = m.prioridad; const sec = document.querySelector('[data-seccion=prioridad]');
+      return { suma: p.niveles.reduce((s, x) => s + x.n, 0) + p.sin, arboles: m.cifras.arboles, altas: 'altas' in p, resumen: sec.querySelector('.sup-resumen').textContent, filas: [...sec.querySelectorAll('tbody tr td:first-child')].map(td => td.textContent.trim()),
         lema: sec.querySelector('.sup-prioridad-lema').textContent, mapa: sec.querySelectorAll('#sup-mapa-prioridad path.pri-colonia').length, col: Object.keys(p.colonias).length, nota: sec.querySelector('#sup-prioridad-colonias').textContent,
         ctl: [!!sec.querySelector('#sup-mapa-prioridad .pri-capas-boton'), !sec.querySelector('#sup-mapa-prioridad [data-pri=ver]'), sec.querySelectorAll('#sup-mapa-prioridad [data-pri=nivel]').length, getComputedStyle(sec.querySelector('#sup-mapa-prioridad .pane-prioritarias')).opacity], csv: /[Pp]rioridad/.test(SRP.informes.texto(m).split('\\r\\n')[0]),
         det: 'prioridad' in m.detalle[0], porArbol: (() => { const c = {}; SRP.supervision.datos.jornadas.filter(j => j.estatus !== 'abierta').forEach(j => j.registros.forEach(r => { const q = SRP.prioritarias.de(r.lat, r.lng); if (q) c[q.prioridad] = (c[q.prioridad] || 0) + 1; })); return p.niveles.every(x => (c[x.prioridad] || 0) >= x.n) && p.niveles.some(x => x.n); })() }; }""")
@@ -5509,7 +5516,7 @@ with sync_playwright() as p:
        'Supervisión cuenta cada árbol en la prioridad de la colonia donde quedó, cada nivel por separado (suman el total), y pinta las colonias con árboles: %s · %s de 2243 colonias' % (s60['lema'], s60['mapa']))
     ok(not s60['csv'] and not s60['det'],'la tabla de árboles para Excel no trae prioridad por árbol')
     ok(s60['ctl']==[True, True, 5, '0.9'],'el mapa de Supervisión lleva el control de niveles y opacidad, sin interruptor (ahí la capa es el mapa) y con su propia opacidad: %s' % s60['ctl'])
-    with pg60.expect_download() as d60: pg60.click('#btn-sup-pdf')
+    with pg60.expect_download() as d60: descargar(pg60, '#btn-sup-pdf')
     d60.value.save_as(sal('informe_prioridad.pdf'))
     from pypdf import PdfReader as _Pdf60
     t60=' '.join(' '.join((p.extract_text() or '') for p in _Pdf60(sal('informe_prioridad.pdf')).pages).split())
@@ -5827,7 +5834,7 @@ with sync_playwright() as p:
         d.value.save_as(ruta); rd = _Pdf64(ruta)
         emb = sorted({(x.idnum, str(x.get_object().get('/BaseFont'))) for pag in rd.pages for x in (pag['/Resources'].get('/Font') or {}).values() if '/DescendantFonts' in x.get_object()})
         return ' '.join(' '.join((pag.extract_text() or '') for pag in rd.pages).split()), emb, os.path.getsize(ruta)
-    t64, e64, p64 = pdf64(sal('informe_b150.pdf'), lambda: pg64.click('#btn-sup-pdf'))
+    t64, e64, p64 = pdf64(sal('informe_b150.pdf'), lambda: descargar(pg64, '#btn-sup-pdf'))
     ok(len(e64) == 3 and all('Roboto' in x[1] for x in e64) and '=1+1 Jacarandā' in t64 and p64 < 200000,
        'el informe en PDF lleva Roboto incrustada y escribe bien una letra con macrón: %s, %d KB' % ([x[1] for x in e64], p64 // 1024))
     ok(re.search(r'Generado el \d{2}-[A-Z]{3}-\d{4}, \d{2}:\d{2} h', t64) is not None and 'Árboles por jornada 1 ' in t64, 'el sello lleva la fecha como en todo el sistema y la hora de 24 horas: %s' % re.findall(r'Generado el [^P]{0,24}', t64)[:1])
@@ -6275,8 +6282,8 @@ with sync_playwright() as p:
     # Las fotografías del cabo: desde «Mi avance», sólo las suyas, con descarga
     pg70.evaluate("SRP.app.mostrarVista('supervision')"); pg70.wait_for_timeout(1200)
     abrir_sup(pg70)
-    ok(pg70.is_visible('#btn-sup-fotos') and pg70.evaluate("SRP.permisos.puede('galeria.descargar')"), '«Mi avance» del cabo trae «Fotografías»')
-    pg70.click('#btn-sup-fotos'); pg70.wait_for_timeout(1200)
+    ok(descarga_visible(pg70, '#btn-sup-fotos') and pg70.evaluate("SRP.permisos.puede('galeria.descargar')"), '«Mi avance» del cabo trae «Fotografías»')
+    descargar(pg70, '#btn-sup-fotos'); pg70.wait_for_timeout(1200)
     g70 = pg70.evaluate("[SRP.app.vista, SRP.galeria.fotos.map(r => r.id), document.getElementById('btn-galeria-volver').textContent.trim(), !document.getElementById('galeria-nota'), document.getElementById('btn-galeria-zip').disabled, document.getElementById('galeria-cuenta').textContent]")
     ok(g70[0] == 'galeria' and g70[1] == ['a70-1'] and g70[2] == 'Mi avance' and g70[3] is True and g70[4] is False and g70[5].startswith('1 fotografía'),
        'el cabo ve sólo sus fotografías, con «Descargar todas», y el regreso dice «Mi avance»: %s' % g70[:3])
@@ -6474,30 +6481,28 @@ with sync_playwright() as p:
     s75 = pg75.evaluate("""() => { const v = document.getElementById('vista-supervision'), q = x => [...v.querySelectorAll(x)];
       const acc = document.getElementById('sup-acciones'), cif = v.querySelector('.sup-cifras'), ava = document.getElementById('sup-t-avance');
       return { alto: v.scrollHeight, ancho: document.documentElement.scrollWidth, cifras: q('.sup-cifra').length,
-        secciones: q('details[data-seccion]').map(d => d.dataset.seccion), abiertas: q('details[data-seccion][open]').map(d => d.dataset.seccion),
-        resumenes: q('details[data-seccion] > summary .sup-resumen').every(x => x.textContent.trim().length > 3),
-        acciones: !!(cif.compareDocumentPosition(acc) & 4) && !!(acc.compareDocumentPosition(ava) & 4),
+        secciones: q('[data-seccion]').map(d => d.dataset.seccion), pestanas: q('[role=tab]').map(b => b.dataset.pestana),
+        visibles: q('[data-panel]:not([hidden])').map(d => d.dataset.panel), mapas: q('.leaflet-container').length,
+        acciones: !!(acc.compareDocumentPosition(cif) & 4) && !acc.open,
         activos: q('.sup-seccion-cuerpo > .sup-tabla-caja .sup-tabla-cabos tbody tr').length, sin: q('.sup-sin-jornadas tbody tr').length, cabos: SRP.supervision.modelo.porCabo.length,
         listaJornadas: !!document.getElementById('sup-t-jornadas'), enlace: !!v.querySelector('button[data-ver-jornadas]') }; }""")
-    ok(s75['alto'] <= 5 * 844 and s75['ancho'] <= 390 and s75['cifras'] == 4 and s75['abiertas'] == ['cabos'] and len(s75['secciones']) >= 6 and s75['resumenes'],
-       'en el teléfono, Supervisión cabe en pocas pantallas: cuatro cifras y los desgloses plegados, cada uno con su dato principal; sólo «Por cabo» abierto: %s px, %s' % (s75['alto'], s75['secciones']))
-    ok(s75['acciones'], 'las descargas van bajo las cifras, antes de la gráfica y de los desgloses')
+    ok(s75['alto'] <= 4 * 844 and s75['ancho'] <= 390 and s75['cifras'] == 4 and s75['pestanas'] == ['quien', 'donde', 'que', 'calidad'] and s75['visibles'] == ['quien'] and s75['mapas'] == 0 and len(s75['secciones']) >= 6,
+       'en el teléfono, Supervisión cabe en pocas pantallas: cuatro cifras y el detalle en pestañas, una a la vez: %s px, %s' % (s75['alto'], s75['secciones']))
+    ok(s75['acciones'], 'las descargas van arriba, junto al título, en «Descargar»')
     ok(s75['activos'] + s75['sin'] == s75['cabos'] and s75['activos'] > 0 and not s75['listaJornadas'] and s75['enlace'],
        '«Por cabo» lista a quienes tuvieron jornadas y junta aparte a los %s que no; la lista de jornadas da paso a un enlace' % s75['sin'])
-    pg75.click('details[data-seccion=alcaldias] > summary'); pg75.wait_for_timeout(900)
-    m75 = pg75.evaluate("""() => { const c = document.getElementById('sup-mapa').getBoundingClientRect(); const t = document.querySelector('details[data-seccion=alcaldias] .sup-tabla');
-      const r = [...t.querySelectorAll('tbody tr')].map(x => x.getBoundingClientRect()); const td = t.querySelector('tbody td').getBoundingClientRect();
+    pg75.click('[data-pestana=donde]'); pg75.wait_for_timeout(900)
+    m75 = pg75.evaluate("""() => { const c = document.getElementById('sup-mapa').getBoundingClientRect(); const t = document.querySelector('[data-seccion=alcaldias] .sup-tabla');
+      const r = [...t.querySelectorAll('tbody tr:not([hidden])')].map(x => x.getBoundingClientRect()); const td = t.querySelector('tbody td').getBoundingClientRect();
       return [c.width > 200 && c.height > 200, !!document.querySelector('#sup-mapa path.sup-alcaldia'), r.every(x => x.right <= 390), td.width > 150, document.documentElement.scrollWidth]; }""")
-    ok(m75[:4] == [True, True, True, True] and m75[4] <= 390, 'al abrir «Por alcaldía» se dibuja su mapa y la tabla se lee en renglones, sin partir nombres ni salirse de lado: %s' % m75)
-    # Cerrar y volver a abrir una sección con mapa lo dibuja de nuevo, sin errores
-    for sec75 in ('prioridad', 'alcaldias'):
-        for _ in range(3 if sec75 == 'prioridad' else 2):
-            pg75.click('details[data-seccion=%s] > summary' % sec75); pg75.wait_for_timeout(500)
+    ok(m75[:4] == [True, True, True, True] and m75[4] <= 390, 'en «Dónde» se dibuja el mapa por alcaldía y la tabla se lee en renglones, sin partir nombres ni salirse de lado: %s' % m75)
+    # Pasar de un mapa a otro dibuja sólo el que queda a la vista, sin errores
+    for sec75 in ('prioridad', 'alcaldias', 'prioridad', 'alcaldias', 'prioridad'):
+        pg75.click('[data-donde=%s]' % sec75); pg75.wait_for_timeout(500)
     r75 = pg75.evaluate("[!!document.querySelector('#sup-mapa-prioridad path.pri-colonia'), !!document.querySelector('#sup-mapa path.sup-alcaldia'), SRP.prioritarias.controles.length]")
-    ok(r75[0] and r75[1] and r75[2] <= 2 and err75 == [], 'cerrar y reabrir «Por prioridad» y «Por alcaldía» vuelve a dibujar sus mapas, sin errores: %s %s' % (r75, err75[:1]))
-    pg75.click('details[data-seccion=prioridad] > summary'); pg75.wait_for_timeout(400)
+    ok(r75[0] and not r75[1] and r75[2] <= 2 and err75 == [], 'al cambiar de desglose sólo queda dibujado su mapa, sin errores: %s %s' % (r75, err75[:1]))
     mes_con_datos(pg75)
-    ok(sorted(pg75.evaluate("[...document.querySelectorAll('details[data-seccion][open]')].map(d => d.dataset.seccion)")) == ['alcaldias', 'cabos'], 'lo que se abrió sigue abierto al cambiar de periodo')
+    ok(pg75.evaluate("[SRP.supervision.pestana, SRP.supervision.donde]") == ['donde', 'prioridad'], 'la pestaña y el desglose elegidos se respetan al cambiar de periodo')
     p75 = pg75.evaluate("[SRP.supervision.periodo.desde, SRP.supervision.periodo.hasta]")
     pg75.click('button[data-ver-jornadas]'); pg75.wait_for_timeout(1500)
     j75 = pg75.evaluate("[SRP.app.vista, SRP.jornadas.filtro.desde, SRP.jornadas.filtro.hasta, document.querySelector('#jornada-atajos [data-atajo=periodo]').getAttribute('aria-pressed'), SRP.jornadas.lista.every(j => j.fecha >= SRP.jornadas.filtro.desde && j.fecha <= SRP.jornadas.filtro.hasta)]")
@@ -6508,22 +6513,23 @@ with sync_playwright() as p:
     pg75.evaluate("SRP.app.mostrarVista('supervision')"); esperar(pg75, "!!SRP.supervision.modelo && !!document.querySelector('.sup-cifras')", 8000)
     pg75.click('#sup-tipos .chip[data-tipo=todo]'); pg75.wait_for_timeout(1500)
     c75 = pg75.evaluate("""() => { const v = document.getElementById('vista-supervision'), q = x => [...v.querySelectorAll(x)];
-      return { titulo: document.getElementById('titulo-supervision').textContent, cifras: q('.sup-cifra').length, abiertas: q('details[data-seccion][open]').length,
-        secciones: q('details[data-seccion]').map(d => d.dataset.seccion), csv: document.getElementById('btn-sup-csv').hidden,
-        calidad: document.getElementById('sup-t-calidad').textContent, texto: v.querySelector('details[data-seccion=calidad]').textContent, alto: v.scrollHeight }; }""")
-    ok(c75['titulo'] == 'Mi avance' and c75['cifras'] == 3 and c75['abiertas'] == 0 and 'solicitudes' not in c75['secciones'] and 'cabos' not in c75['secciones'] and c75['csv']
+      return { titulo: document.getElementById('titulo-supervision').textContent, cifras: q('.sup-cifra').length, pestanas: q('[role=tab]').map(b => b.textContent),
+        secciones: q('[data-seccion]').map(d => d.dataset.seccion), csv: document.getElementById('btn-sup-csv').hidden,
+        calidad: document.getElementById('sup-t-calidad').textContent, texto: v.querySelector('[data-seccion=calidad]').textContent, alto: v.scrollHeight }; }""")
+    ok(c75['titulo'] == 'Mi avance' and c75['cifras'] == 3 and c75['pestanas'] == ['Dónde', 'Qué se plantó', 'Mis registros'] and 'solicitudes' not in c75['secciones'] and 'cabos' not in c75['secciones'] and c75['csv']
        and c75['calidad'] == 'Mis registros' and 'Eliminados' not in c75['texto'] and 'Ediciones' not in c75['texto'] and c75['alto'] <= 3 * 844,
-       '«Mi avance» del cabo: tres cifras, todo plegado, sin pedidos, eliminados, ediciones ni CSV: %s px, %s' % (c75['alto'], c75['secciones']))
-    pg75.click('details[data-seccion=alcaldias] > summary'); pg75.click('details[data-seccion=prioridad] > summary'); pg75.wait_for_timeout(1200)
-    ok(pg75.evaluate("!!document.querySelector('#sup-mapa .leaflet-pane, #sup-mapa.leaflet-container') && !!document.querySelector('#sup-mapa-prioridad .leaflet-pane, #sup-mapa-prioridad.leaflet-container')"),
-       'el cabo conserva los dos mapas, dentro de sus secciones')
+       '«Mi avance» del cabo: tres cifras y tres pestañas, sin pedidos, eliminados, ediciones ni CSV: %s px, %s' % (c75['alto'], c75['secciones']))
+    pg75.click('[data-donde=alcaldias]'); pg75.wait_for_timeout(900)
+    a75 = pg75.evaluate("!!document.querySelector('#sup-mapa.leaflet-container')")
+    pg75.click('[data-donde=prioridad]'); pg75.wait_for_timeout(900)
+    ok(a75 and pg75.evaluate("!!document.querySelector('#sup-mapa-prioridad.leaflet-container')"), 'el cabo conserva los dos mapas, uno a la vez')
     pg75.set_viewport_size({'width': 1280, 'height': 900})
     pg75.evaluate("SRP.sesion.iniciar(SRP.ref.usuarioPorId['u-admin-1'])"); pg75.reload(); pg75.wait_for_timeout(1800)
     pg75.evaluate("SRP.app.mostrarVista('supervision')"); esperar(pg75, "!!SRP.supervision.modelo && !!document.querySelector('.sup-seccion')", 8000); pg75.wait_for_timeout(600)
     # En «Todo», para que haya tablas sea el día que sea: la semana en curso puede no tener jornadas cerradas
     pg75.click('#sup-tipos .chip[data-tipo=todo]'); esperar(pg75, "!!document.querySelector('.sup-tabla thead')", 8000)
-    ok(pg75.evaluate("[...document.querySelectorAll('details[data-seccion]')].every(d => d.open) && getComputedStyle(document.querySelector('.sup-tabla thead')).position !== 'absolute'"),
-       'con ancho, los desgloses se muestran abiertos y las tablas conservan sus columnas')
+    ok(pg75.evaluate("[...document.querySelectorAll('[data-panel]:not([hidden])')].map(d => d.dataset.panel).join() === 'quien' && getComputedStyle(document.querySelector('.sup-tabla thead')).position !== 'absolute'"),
+       'con ancho también se ve una pestaña a la vez y las tablas conservan sus columnas')
     ok(err75 == [], 'sin errores de consola: %s' % err75[:2])
     ctx75.close()
 
@@ -7914,12 +7920,12 @@ with sync_playwright() as p:
     ok(q100['cab'] == ['Colonia', 'Bosque urbano', 'Calle', 'Entre calles', 'Red vial'], 'la tabla para Excel suma el bosque, la calle, entre qué calles, la red vial y quién la atiende: %s' % q100['cab'])
     pg100.evaluate("SRP.app.mostrarVista('supervision')"); pg100.wait_for_timeout(1500)
     pg100.click('#sup-tipos .chip[data-tipo=anio]'); pg100.wait_for_timeout(1200)
-    s100 = pg100.evaluate("""() => { const d = document.querySelector('details[data-seccion=calles]'); if (!d) return null;
-      return [d.querySelector('summary').textContent, [...d.querySelectorAll('.sup-subtitulo')].map(x => x.textContent), d.querySelector('p.nota:last-child').textContent]; }""")
+    s100 = pg100.evaluate("""() => { const d = document.querySelector('[data-seccion=calles]'); if (!d) return null;
+      return [d.querySelector('.sup-resumen').textContent, [...d.querySelectorAll('.sup-subtitulo')].map(x => x.textContent), d.querySelector('p.nota:last-child').textContent]; }""")
     ok(s100 and 'en vialidades primarias' in s100[0] and len(s100[1]) >= 2 and s100[1][0].startswith('Vialidades primarias · Gobierno de CDMX') and s100[1][1].startswith('Calles secundarias · Alcaldía ') and 'versión 1.0.0' in s100[2],
        'Supervisión trae «Por calle»: una lista por red, con quién la atiende, y de dónde sale la capa: %s' % (s100 and s100[1]))
     # Una calle sin ninguna que la cruce, como una autopista, no lleva tramo: se busca en todas, no en la primera, que cambia con la fecha
-    ok(pg100.evaluate("(() => { const t = [...document.querySelectorAll('details[data-seccion=calles] .sup-tramos')].filter(x => /^(entre|a la altura de) /.test(x.textContent)); return t.length; })()") >= 5,
+    ok(pg100.evaluate("(() => { const t = [...document.querySelectorAll('[data-seccion=calles] .sup-tramos')].filter(x => /^(entre|a la altura de) /.test(x.textContent)); return t.length; })()") >= 5,
        'bajo cada calle, entre qué calles quedaron sus árboles')
     ok(not err100, 'sin errores en consola: %s' % err100[:2])
     ctx100.close()
@@ -8255,8 +8261,8 @@ with sync_playwright() as p:
     pg104.evaluate("id => SRP.sesion.iniciar(SRP.ref.usuarioPorId[id])", 'u-dir-1'); pg104.reload(); pg104.wait_for_selector('html[data-listo]'); aceptar_avisos(pg104)
     pg104.evaluate("SRP.app.mostrarVista('supervision')"); pg104.wait_for_function("() => !!document.querySelector('#sup-tipos .chip[data-tipo=todo]')", timeout=20000)
     pg104.evaluate("document.querySelector('#sup-tipos .chip[data-tipo=todo]').click()")
-    pg104.wait_for_function("() => SRP.supervision.modelo && SRP.supervision.modelo.periodo.tipo === 'todo' && !!document.querySelector('details[data-seccion=calles]')", timeout=30000)
-    CALLES104 = """() => { const m = SRP.supervision.modelo, total = m.cifras.arboles, num = t => Number(t.replace(/,/g, '')), sec = document.querySelector('details[data-seccion=calles]');
+    pg104.wait_for_function("() => SRP.supervision.modelo && SRP.supervision.modelo.periodo.tipo === 'todo' && !!document.querySelector('[data-seccion=calles]')", timeout=30000)
+    CALLES104 = """() => { const m = SRP.supervision.modelo, total = m.cifras.arboles, num = t => Number(t.replace(/,/g, '')), sec = document.querySelector('[data-seccion=calles]');
       const tablas = [...sec.querySelectorAll('table.sup-tabla')], celdas = tr => [...tr.querySelectorAll('td')].map(td => td.textContent);
       const redes = [...tablas[0].querySelectorAll('tbody tr')].map(celdas).filter(f => f[2] !== '—');
       const listas = tablas.slice(1).map(t => [...t.querySelectorAll('tbody tr')].map(tr => [tr.querySelector('td').firstChild.textContent, num(celdas(tr)[1]), celdas(tr)[2]]));
@@ -8285,7 +8291,7 @@ with sync_playwright() as p:
     c104b = pg104.evaluate(CALLES104)
     ok(c104b['nMalas'] == 0 and all(s[0] == s[1] and s[2] == s[3] for s in c104b['suman']), 'con «Compartidas», igual: cada calle con su porcentaje y cada lista suma su red: %s' % c104b['suman'])
     # El informe PDF dice lo mismo que la pantalla
-    with pg104.expect_download() as d104: pg104.click('#btn-sup-pdf')
+    with pg104.expect_download() as d104: descargar(pg104, '#btn-sup-pdf')
     ruta104 = sal('informe_cifras_104.pdf'); d104.value.save_as(ruta104)
     t104 = ' '.join(' '.join((p.extract_text() or '') for p in _Pdf104(ruta104).pages).split())
     ok('Cabos que trabajaron %d de %d' % (k104['activos'], k104['asignados']) in t104 and 'Red Nacional de Caminos 2025 (INEGI, SICT, IMT)' in t104
