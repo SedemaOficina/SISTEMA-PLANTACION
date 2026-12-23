@@ -241,7 +241,7 @@
         <button type="button" id="btn-sup-quitar" class="btn btn-reiniciar" hidden>Quitar filtros</button></div>
       <ul id="sup-fichas" class="filtros-activos" data-visible="true" aria-label="Filtros activos"></ul>
       <div class="filtros zona-filtros">
-        <div id="sup-tipos" class="chips chips-cinco" role="group" aria-label="Periodo">
+        <div id="sup-tipos" class="chips chips-cinco sup-periodo" role="group" aria-label="Periodo">
           <button type="button" class="chip" data-tipo="semana">Semana</button>
           <button type="button" class="chip" data-tipo="mes">Mes</button>
           <button type="button" class="chip" data-tipo="anio">Año</button>
@@ -253,12 +253,12 @@
           <p id="sup-etiqueta" class="sup-etiqueta" aria-live="polite"></p>
           <button type="button" id="sup-siguiente" class="btn btn-icono-solo btn-secundario" aria-label="Periodo siguiente"></button>
         </div>
-        <form id="form-sup-rango" class="filtros-periodo" novalidate hidden>
+        <form id="form-sup-rango" class="filtros-periodo sup-ancho" novalidate hidden>
           <div class="campo campo-corto"><label for="sup-desde">Desde</label><input type="date" id="sup-desde" data-vacio="Elija la fecha"></div>
           <div class="campo campo-corto"><label for="sup-hasta">Hasta</label><input type="date" id="sup-hasta" data-vacio="Elija la fecha"></div>
           <button type="submit" id="btn-sup-rango" class="btn btn-primario btn-chico">Aplicar</button>
         </form>
-        <details id="sup-filtros" class="acordeon-filtros">
+        <details id="sup-filtros" class="sup-ancho acordeon-filtros">
           <summary><span id="sup-filtros-texto">Más filtros</span></summary>
           <div class="filtros-listas acordeon-cuerpo">
             <!-- El mismo orden que en Jornadas y Registros: quién registró, tipo de jornada, programa, alcaldía, institución -->

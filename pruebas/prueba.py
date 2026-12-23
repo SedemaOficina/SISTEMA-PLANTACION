@@ -8701,6 +8701,14 @@ with sync_playwright() as p:
         t110[vista110] = pg110.evaluate(M110, det110)
     ok(all(m['panel'] <= 390 and not m['desborda'] and m['renglones'] == 2 + (m['campos'] - 2) // 2 for m in t110.values()),
        'en el teléfono, «Más filtros» queda dentro de la pantalla con sus listas de dos en dos (la tercera, sola): %s' % t110)
+    # Un mapa de Supervisión que se oculta antes de encuadrarse no se descompone (acercamiento infinito, «Invalid LatLng»)
+    pg110.evaluate("SRP.app.mostrarVista('supervision')"); pg110.wait_for_timeout(1200)
+    z110 = pg110.evaluate("""async () => { const s = SRP.supervision, pausa = () => new Promise(r => setTimeout(r, 200)), z = [];
+      for (const [donde, mapa] of [['alcaldias', 'mapa'], ['prioridad', 'mapaPrioridad']]) {
+        SRP.app.mostrarVista('supervision'); s.pestana = 'donde'; s.donde = donde; s.mostrar(); SRP.app.mostrarVista('jornadas'); await pausa();
+        const m = s[mapa]; SRP.app.mostrarVista('supervision'); m.invalidateSize(); z.push(String(m._zoom)); }
+      return z; }""")
+    ok('Infinity' not in z110 and 'NaN' not in z110, 'un mapa de Supervisión oculto antes de encuadrarse no queda con un acercamiento imposible: %s' % z110)
     ok(not err110, 'sin errores en la página: %s' % err110[:2])
     ctx110.close()
 

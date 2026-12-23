@@ -1299,7 +1299,6 @@ dialog::backdrop { background: var(--velo-oscuro); }
 .sup-pestanas button { min-height: var(--toque); padding: var(--e-2) var(--e-3); border: 0; border-bottom: 4px solid transparent; background: none; color: var(--gris); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .sup-pestanas button[aria-selected="true"] { color: var(--acento); border-bottom-color: var(--acento); }
 .sup-pestanas button:focus-visible { outline-offset: -3px; }
-@media (max-width: 500px) { .sup-pestanas { display: grid; grid-template-columns: 1fr 1fr; } }
 .sup-donde { margin-top: var(--e-3); }
 .sup-seccion > .titulo-bloque { margin-bottom: 0; }
 .sup-resumen { margin: 0 0 var(--e-2); font-size: var(--t-s); color: var(--gris); overflow-wrap: anywhere; }
@@ -1473,9 +1472,9 @@ dialog::backdrop { background: var(--velo-oscuro); }
   .sup-dos, .sup-panel[data-panel="que"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--e-6); align-items: start; }
   /* El periodo y sus flechas, en un renglón */
   .vista-supervision .zona-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); }
-  .vista-supervision .zona-filtros > #sup-tipos { flex: 1 1 30rem; }
+  .vista-supervision .zona-filtros > .sup-periodo { flex: 1 1 30rem; }
   .vista-supervision .sup-navegar { flex: 1 1 16rem; }
-  .vista-supervision .zona-filtros > #form-sup-rango, .vista-supervision .zona-filtros > #sup-filtros { flex-basis: 100%; }
+  .vista-supervision .zona-filtros > .sup-ancho { flex-basis: 100%; }
 }
 @media (max-width: 700px) {
   /* Jornada activa compacta: nombre, avance y acciones a la vista; lo demás, en «Ver detalle» */
@@ -1536,8 +1535,9 @@ dialog::backdrop { background: var(--velo-oscuro); }
   .cfg-valor.editable .cfg-cifra { grid-area: cifra; text-align: left; white-space: normal; }
 }
 @media (max-width: 480px) {
+  .sup-pestanas { display: grid; grid-template-columns: 1fr 1fr; }
   /* Paginador en teléfono chico: Anterior y Siguiente sólo con su flecha, a todo el ancho */
-  .paginador-botones { width: 100%; justify-content: space-between; gap: var(--e-1); }
+  .paginador-botones { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: var(--e-1); }
   /* A todo lo ancho, los botones de las orillas tocan el borde: miden 44 px y el área no crece a los lados */
   .paginador-botones .btn { min-width: 44px; padding-left: var(--e-2); padding-right: var(--e-2); }
   .paginador-botones .btn::after { inset: -2px 0; }

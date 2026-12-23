@@ -613,6 +613,16 @@ SRP.mapa = {
     return m;
   },
 
+  /* Encuadra sólo un mapa que se ve. Oculto mide cero: Leaflet le pondría un acercamiento infinito y al volver a verse
+     daría «Invalid LatLng». Dice si encuadró. */
+  encuadrarVisible(m, limites, opciones) {
+    m.invalidateSize();
+    const t = m.getContainer();
+    if (!t.clientWidth || !t.clientHeight) return false;
+    m.fitBounds(limites, opciones);
+    return true;
+  },
+
   /* El tamaño de un mapa recién creado se ajusta cuando su contenedor ya tiene el suyo. Si el mapa se quita
      antes (la ficha se cerró), el ajuste ya no corre: sobre un mapa quitado y oculto, Leaflet da error. */
   ajustarLuego(m, ms) {

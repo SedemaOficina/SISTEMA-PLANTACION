@@ -493,7 +493,7 @@ SRP.supervision = {
       }
     }).addTo(this.mapa);
     const m = this.mapa;
-    setTimeout(() => { if (this.mapa === m) { m.invalidateSize(); m.fitBounds(capa.getBounds(), { padding: [6, 6] }); } }, 30);
+    setTimeout(() => { if (this.mapa === m) SRP.mapa.encuadrarVisible(m, capa.getBounds(), { padding: [6, 6] }); }, 30);
   },
 
   /* El mapa de colonias por prioridad: sin mosaicos, como el de alcaldías, con el contorno de las
@@ -512,7 +512,7 @@ SRP.supervision = {
     let caja2 = alc.getBounds();
     if (elegida) alc.eachLayer(l => { if (l.feature.properties.nombre === elegida) caja2 = l.getBounds(); });
     const m = this.mapaPrioridad;
-    setTimeout(() => { if (this.mapaPrioridad === m) { m.invalidateSize(); m.fitBounds(caja2, { padding: [6, 6] }); } }, 30);
+    setTimeout(() => { if (this.mapaPrioridad === m) SRP.mapa.encuadrarVisible(m, caja2, { padding: [6, 6] }); }, 30);
   },
 
   alTocar(e) {
