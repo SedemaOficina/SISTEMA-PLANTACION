@@ -5306,3 +5306,10 @@
     textos y manuales dicen cómo recuperar la contraseña por correo y dejan la contraseña temporal como respaldo.
   · **Qué se vigila.** Mientras el correo siga en modo lista, «¿Olvidó su contraseña?» la ve todo el mundo pero el código sólo
     llega a las direcciones de prueba, y un alta con invitación a otra dirección no crea la cuenta: hay que desmarcar la casilla.
+
+- **D373. Supervisión reparte el detalle en pestañas.** 23-12-2026, 1.0.14.
+  · **Por qué.** Liber: «muy confuso, mucha información, muchas cosas desplegadas».
+  · **Qué se decidió.** Cuatro pestañas y una a la vez; «Por quién registró» enseña los tres más recientes; las descargas
+    van en «Descargar»; las cargas históricas no cuentan en el aviso de árboles en bosque de otra cuenta.
+  · **Qué se descartó.** Dejar la misma página con los desgloses sólo plegados. Los eliminados y editados por persona
+    quedan sólo como totales en «Calidad del dato».

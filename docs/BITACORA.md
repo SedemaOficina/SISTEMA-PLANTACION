@@ -8145,3 +8145,11 @@ especies de los bosques; y falta saber si `territorio` ya trae una capa de bosqu
 - **Para la próxima rama nueva.** Las pruebas del servidor necesitan `servidor/local/datos-app.json`, que no está en git: sin él
   `datos.test.js` se omite y caen 7 pruebas de recepción y fotografías.
 - **Entrega.** Sólo la aplicación (9 archivos cambian); paquete en `servidor/local/srp-sia-1.0.13`, sin subir.
+
+## Bloque 290 — Supervisión en pestañas (23-12-2026, 1.0.14)
+
+- **Qué.** El detalle de Supervisión y de Mi avance va en pestañas (Quién plantó, Dónde, Qué se plantó, Calidad del dato o
+  Mis registros), con un mapa a la vez, listas cortas, avisos cortos en «Qué atender» y las descargas arriba (D373).
+- **Aviso de bosques.** Las jornadas de carga masiva ya no cuentan como «en bosque, de otra cuenta».
+- **Encontrado.** En pantallas de más de 700 px todos los desgloses nacían abiertos (unos 8,800 px de alto).
+- **Entrega.** Sólo la aplicación.
