@@ -8154,11 +8154,11 @@ especies de los bosques; y falta saber si `territorio` ya trae una capa de bosqu
 - **Encontrado.** En pantallas de más de 700 px todos los desgloses nacían abiertos (unos 8,800 px de alto).
 - **Entrega.** Sólo la aplicación.
 
-## Bloque 291 — El mapa oculto, el paginador y la norma de la hoja (23-12-2026, sin entregar)
+## Bloque 291 — El mapa oculto, el paginador y la norma de la hoja (23-12-2026, dentro de la 1.0.14)
 
 - **Mapa.** Un mapa de Supervisión oculto antes de encuadrarse quedaba con acercamiento infinito («Invalid LatLng»); ahora
   sólo se encuadra el que se ve (`SRP.mapa.encuadrarVisible`). Lo marcaba GitHub desde la 1.0.12.
 - **Paginador.** Se salía de la pantalla si se angostaba después de dibujarse; baja de renglón.
 - **Hoja de estilos.** Las reglas de las pestañas no cumplían la norma (#id, un corte de 500 px, @media fuera de su
-  sección). La 1.0.14 entregada las lleva así; no cambia lo que se ve. Antes de entregar se corren también
+  sección). Se corrigieron antes de que el SIA instalara la 1.0.14 (etiqueta entrega-2026-12-23b). Antes de entregar se corren también
   `auditoria_css.py`, `auditoria.py` y `revisar.py`, no sólo la suite.
